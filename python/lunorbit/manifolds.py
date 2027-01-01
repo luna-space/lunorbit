@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Invariant manifolds of the three-body problem's periodic orbits (spec 0038), on `lunorbit.three_body`'s orbits.
+"""Invariant manifolds of the three-body problem's periodic orbits, on `lunorbit.three_body`'s orbits.
 
 The trajectories that leave an unstable periodic orbit without a burn (its unstable manifold) or come to it without one
 (its stable manifold): `manifold` flies strands of them from places along the orbit, `Manifold.section` gives their
@@ -46,10 +46,10 @@ _LEAST = 1.001  # a multiplier nearer 1 grows by less than a thousandth a revolu
 
 @dataclasses.dataclass(frozen=True)
 class Strand:
-    """One trajectory of a manifold (section 3): its place on the orbit (`phase`, in revolutions from the orbit's start)
-    and the side or angle it leaves at [rad], the state it starts at beside the orbit [km, km/s, turning axes], the time
-    it is flown [s], negative backward (a stable manifold's), where it ended ("duration", or the body whose surface it
-    met) and its trajectory, a scenario's document, with the flight."""
+    """One trajectory of a manifold: its place on the orbit (`phase`, in revolutions from the orbit's start) and the
+    side or angle it leaves at [rad], the state it starts at beside the orbit [km, km/s, turning axes], the time it is
+    flown [s], negative backward (a stable manifold's), where it ended ("duration", or the body whose surface it met)
+    and its trajectory, a scenario's document, with the flight."""
 
     system: tb.System
     phase: float
@@ -71,7 +71,7 @@ class Strand:
 
 @dataclasses.dataclass(frozen=True)
 class Section:
-    """Where a manifold's strands cross a surface (section 4), an array a column: each crossing's strand (its index in
+    """Where a manifold's strands cross a surface, an array a column: each crossing's strand (its index in
     `Manifold.strands`), `phase` and `angle`, the `time` from the strand's start [s], whether the function rises with
     time, the states [km, km/s] and nondimensional."""
 
@@ -88,9 +88,9 @@ class Section:
 
 @dataclasses.dataclass(frozen=True)
 class Manifold:
-    """An orbit's unstable or stable manifold, flown (section 3): the orbit, `kind`, the multiplier (the monodromy
-    matrix's eigenvalue), how its strands start and end (`manifold`'s arguments; `radii` the surfaces' [km]) and the
-    strands, by phase and then by angle."""
+    """An orbit's unstable or stable manifold, flown: the orbit, `kind`, the multiplier (the monodromy matrix's
+    eigenvalue), how its strands start and end (`manifold`'s arguments; `radii` the surfaces' [km]) and the strands,
+    by phase and then by angle."""
 
     orbit: tb.PeriodicOrbit
     kind: str
@@ -183,8 +183,8 @@ def _partials(system: tb.System, flight: Flight, variables: Sequence[str]) -> li
 
 def _along(orbit: tb.PeriodicOrbit, kind: str, phases: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """The orbit's states at the phases and the transition matrices from its start to them, and to a whole revolution:
-    forward for the unstable manifold, backward (the phase's time less a period) for the stable (section 2), all
-    nondimensional: one flight with its partials, an arc from each phase to the next."""
+    forward for the unstable manifold, backward (the phase's time less a period) for the stable, all nondimensional:
+    one flight with its partials, an arc from each phase to the next."""
     system = orbit.system
     backward = kind == "stable"
     travel = (1.0 - phases) if backward else phases  # revolutions flown from the start
@@ -204,8 +204,8 @@ def _along(orbit: tb.PeriodicOrbit, kind: str, phases: np.ndarray) -> tuple[np.n
 
 
 def _eigenvector(matrix: np.ndarray, kind: str, mode: int) -> tuple[float | complex, np.ndarray]:
-    """The multiplier of the orbit's monodromy matrix and its eigenvector at the start (section 2), from the matrix of
-    the revolution flown away from the orbit, whose growing directions are the manifold's: `mode` 0 the fastest."""
+    """The multiplier of the orbit's monodromy matrix and its eigenvector at the start, from the matrix of the
+    revolution flown away from the orbit, whose growing directions are the manifold's: `mode` 0 the fastest."""
     values, vectors = np.linalg.eig(matrix)
     growing = [k for k in np.argsort(-np.abs(values)) if abs(values[k]) > _LEAST]
     growing = [k for k in growing if values[k].imag >= 0.0]  # a complex pair is one direction of the spiral
@@ -226,7 +226,7 @@ def _eigenvector(matrix: np.ndarray, kind: str, mode: int) -> tuple[float | comp
 
 
 def _seeds(orbit: tb.PeriodicOrbit, kind: str, phases, angles, displacement: float, norm: str, mode: int):
-    """(1) to (3): the multiplier and the strands' starts, one for each phase and angle [km, km/s]."""
+    """The multiplier and the strands' starts, one for each phase and angle [km, km/s]."""
     system = orbit.system
     phases = np.asarray(phases, dtype=float)
     states, matrices, whole = _along(orbit, kind, phases)
@@ -262,8 +262,9 @@ def _radii(system: tb.System, given: Mapping[str, float] | None) -> dict[str, fl
 
 def _strand(system: tb.System, phase: float, angle: float, state: np.ndarray, time: float, radii: dict[str, float],
             rtol: float, atol: float) -> Strand:
-    """(3) flown for `time` [s], or until the first surface it meets. The surfaces come first, the secondary's and then
-    the primary's until then: a flight through a body's centre ends there only after very many vanishing steps."""
+    """A strand's start flown for `time` [s], or until the first surface it meets. The surfaces come first, the
+    secondary's and then the primary's until then: a flight through a body's centre ends there only after very many
+    vanishing steps."""
     backward = time < 0.0
 
     def fly(end: EndCondition, search: float):
@@ -313,7 +314,7 @@ def manifold(
     threads: int = 0,
 ) -> Manifold:
     """The unstable manifold of a periodic orbit (`kind` "unstable", its strands flown forward) or the stable one
-    ("stable", backward), for `duration` [s] or until a body's surface (sections 2 and 3).
+    ("stable", backward), for `duration` [s] or until a body's surface.
 
     The strands start at `strands` places equally spaced in time along the orbit, or at `phases` (in revolutions from
     the orbit's start, in [0, 1)), each `displacement` [km] beside it: on both sides (`angles` 0 and pi; at the
@@ -361,9 +362,9 @@ def write_section(section: Section, path) -> None:
 
 @dataclasses.dataclass(frozen=True)
 class Connection:
-    """A free transfer between two orbits (section 5): the strand that leaves the one and the strand that comes to the
-    other, each until the surface where they meet, their states there [km, km/s], the time from the one's start to the
-    other's [s] and what they miss each other by at the surface [km, km/s]."""
+    """A free transfer between two orbits: the strand that leaves the one and the strand that comes to the other, each
+    until the surface where they meet, their states there [km, km/s], the time from the one's start to the other's [s]
+    and what they miss each other by at the surface [km, km/s]."""
 
     departure: Strand
     arrival: Strand
@@ -538,9 +539,9 @@ def connections(
     rtol: float = 1e-13,
     atol: float = 1e-13,
 ) -> list[Connection]:
-    """The free transfers from one orbit to another in the bodies' plane (section 5): where the unstable manifold of the
-    first and the stable one of the second, of the same Jacobi constant, cross the line at `x` [km, from the barycentre;
-    the secondary's by default] in the same state, each at its `crossing`-th crossing. Every one the two manifolds'
+    """The free transfers from one orbit to another in the bodies' plane: where the unstable manifold of the first and
+    the stable one of the second, of the same Jacobi constant, cross the line at `x` [km, from the barycentre; the
+    secondary's by default] in the same state, each at its `crossing`-th crossing. Every one the two manifolds'
     strands show (more strands show more), refined to `tolerance` (nondimensional) and flown again, the shortest
     first."""
     system = departure.orbit.system

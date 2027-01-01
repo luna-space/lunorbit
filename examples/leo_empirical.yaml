@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# The estimation model of docs/guide/orbit-determination.md, as a file for the run file leo_od.yaml (spec 0018): the
-# drag model of the propagation guide (leo_drag.yaml) with the empirical accelerations aR, aT, aN (spec 0014 (13)).
+# The estimation model of docs/guide/orbit-determination.md, as a file for the run file leo_od.yaml: the
+# drag model of the propagation guide (leo_drag.yaml) with the empirical accelerations aR, aT, aN.
 schema_version: 1
 bodies:
   - name: Earth

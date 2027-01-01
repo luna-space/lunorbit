@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/problems.md (the interface's acceptance script A8, ADR-0036): a burn solved so that
-the orbit reaches a target. A timeline with an impulse whose size is free, the apogee after it as a problem's
-constraint, the solve, the burn's size read, the answer flown, and another target from the answer. Run by ctest when
-the Python bindings are built:
+"""The program behind docs/guide/problems.md: a burn solved so that the orbit reaches a target. A timeline with an
+impulse whose size is free, the apogee after it as a problem's constraint, the solve, the burn's size read, the answer
+flown, and another target from the answer. Run by ctest when the Python bindings are built:
 
     PYTHONPATH=build/gate/python python examples/targeting.py
 """

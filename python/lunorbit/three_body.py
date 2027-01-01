@@ -1,20 +1,20 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Periodic orbits of the circular restricted three-body problem on the scenario documents (spec 0033).
+"""Periodic orbits of the circular restricted three-body problem on the scenario documents.
 
-Y1, the system: `System.of(universe, dynamics)` gives a three-body dynamics' units (1), `libration_points` and
-`jacobi` (2), `linear_modes` (3), `lyapunov_guess` (4) and `halo_guess` (Richardson's, (8) to (12)). Y2, periodic
-orbits: `catalogue` and `seed` (JPL's catalogue, a seed of each family in the wheel, section 3.5); `correct`
-(section 4.1: half a revolution of an orbit symmetric about the x-z plane, or a whole one closed, for any other) gives a
-`PeriodicOrbit`, `orbit_draft` the same problem as files to review first (4.5), `monodromy` its monodromy matrix
-and `stability` its multipliers, stability indices (6) and Broucke's (alpha, beta) (7); `continue_family` follows its
-family (4.3: pseudo-arclength or a natural parameter, the bifurcations and folds located), `out_of_plane` steps onto
-the family that branches from a planar orbit, `write_family` and `read_family` keep a family as CSV (4.4). `fly` gives
-a state flown for a time in the turning axes. Y4 (spec 0034 section 3): `to_ephemeris` places an orbit's revolutions
-in a universe's ephemerides, (3) at each patch's epoch, and solves them as one trajectory of patches that meet
-(`EphemerisOrbit`, its perilunes and apolunes). Spec 0036 section 6: `two_impulse_transfer` solves the least delta v
-transfer between two circles, one about each body, from `lunorbit.orbits.patched_conic`'s guess (`Transfer`).
+The system: `System.of(universe, dynamics)` gives a three-body dynamics' units, `libration_points` and `jacobi`,
+`linear_modes`, `lyapunov_guess` and `halo_guess` (Richardson's). Periodic orbits: `catalogue` and `seed` (JPL's
+catalogue, a seed of each family in the wheel); `correct` (half a revolution of an orbit symmetric about the x-z
+plane, or a whole one closed, for any other) gives a `PeriodicOrbit`, `orbit_draft` the same problem as files to
+review first, `monodromy` its monodromy matrix and `stability` its multipliers, stability indices and Broucke's
+(alpha, beta); `continue_family` follows its family (pseudo-arclength or a natural parameter, the bifurcations and
+folds located), `out_of_plane` steps onto the family that branches from a planar orbit, `write_family` and
+`read_family` keep a family as CSV. `fly` gives a state flown for a time in the turning axes. In a universe's
+ephemerides: `to_ephemeris` places an orbit's revolutions there, turned and scaled at each patch's epoch, and solves
+them as one trajectory of patches that meet (`EphemerisOrbit`, its perilunes and apolunes). `two_impulse_transfer`
+solves the least delta v transfer between two circles, one about each body, from `lunorbit.orbits.patched_conic`'s
+guess (`Transfer`).
 
 Everything flies in the engine: these functions build a trajectory and a problem (`lunorbit.problem`), solve them and
 read the rows, the variables and the Jacobian; their own arithmetic is the units, the closed forms and NumPy's linear
@@ -106,10 +106,10 @@ class NotConverged(RuntimeError):
 
 @dataclasses.dataclass(frozen=True)
 class System:
-    """A three-body dynamics of a universe and its units, (1): mu = mu2 / (mu1 + mu2), l* the bodies' distance, t* =
-    1 / n. The states are in `axes` (turning with `primary` and `secondary`) about `center` (their barycentre); a
-    trajectory flies in `dynamics` with `spacecraft`, from `epoch` (the bodies' circles'; the turning axes' dynamics
-    does not depend on it)."""
+    """A three-body dynamics of a universe and its units: mu = mu2 / (mu1 + mu2), l* the bodies' distance, t* = 1 / n.
+    The states are in `axes` (turning with `primary` and `secondary`) about `center` (their barycentre); a trajectory
+    flies in `dynamics` with `spacecraft`, from `epoch` (the bodies' circles'; the turning axes' dynamics does not
+    depend on it)."""
 
     universe: Universe
     dynamics: str
@@ -243,8 +243,8 @@ def jacobi(state: Sequence[float], mu: float) -> float:
 
 @dataclasses.dataclass(frozen=True)
 class LinearModes:
-    """The linearised motion at a collinear point (3): its x, c2, the in-plane exponent lambda and frequency omega_p,
-    the vertical frequency omega_v, and kappa, y's amplitude over x's in the planar periodic solution (4)."""
+    """The linearised motion at a collinear point: its x, c2, the in-plane exponent lambda and frequency omega_p, the
+    vertical frequency omega_v, and kappa, y's amplitude over x's in the planar periodic solution."""
 
     point: int
     x: float
@@ -266,7 +266,7 @@ class LinearModes:
 
 
 def linear_modes(mu: float, point: int) -> LinearModes:
-    """(3) at L1, L2 or L3."""
+    """The frequencies and the shape of the linear motion at L1, L2 or L3."""
     if point not in (1, 2, 3):
         raise ValueError(f"L{point}: a collinear point is L1, L2 or L3")
     x = float(libration_points(mu)[point - 1][0])
@@ -294,8 +294,8 @@ class Guess:
 
 
 def lyapunov_guess(system: System, point: int, amplitude: float) -> Guess:
-    """(4) at t = 0: the planar linear periodic solution about L1, L2 or L3 of `amplitude` [km] along x, from the x
-    axis on the primary's side, and its period."""
+    """The state at t = 0: the planar linear periodic solution about L1, L2 or L3 of `amplitude` [km] along x, from
+    the x axis on the primary's side, and its period."""
     m = linear_modes(system.mu, point)
     a = amplitude / system.length
     state = system.to_km([m.x - a, 0.0, 0.0, 0.0, m.kappa * a * m.in_plane, 0.0])
@@ -304,9 +304,9 @@ def lyapunov_guess(system: System, point: int, amplitude: float) -> Guess:
 
 @dataclasses.dataclass(frozen=True)
 class Richardson:
-    """Richardson's third-order solution about L1 or L2 (Richardson 1980; spec 0033 (8) to (12)), in the point's
-    coordinates: lengths in gamma, the point's distance from the secondary, the time the system's. `amplitude_x` is
-    the in-plane amplitude the out-of-plane one asks (11); `state` the solution at tau_1 = 0, on the x-z plane."""
+    """Richardson's third-order solution about L1 or L2 (Richardson 1980), in the point's coordinates: lengths in
+    gamma, the point's distance from the secondary, the time the system's. `amplitude_x` is the in-plane amplitude the
+    out-of-plane one asks (11); `state` the solution at tau_1 = 0, on the x-z plane."""
 
     point: int
     x: float
@@ -336,7 +336,7 @@ class Richardson:
     delta: float
 
     def amplitude_x(self, az: float) -> float:
-        """(11): A_x of A_z (both in gamma); NaN where no halo has that A_z."""
+        """A_x of A_z (both in gamma), by the halo's condition; NaN where no halo has that A_z."""
         ax2 = -(self.delta + self.l2 * az**2) / self.l1
         return math.sqrt(ax2) if ax2 > 0.0 else math.nan
 
@@ -345,7 +345,7 @@ class Richardson:
         return self.lam * (1.0 + self.s1 * ax**2 + self.s2 * az**2)
 
     def state(self, ax: float, az: float, dn: float) -> np.ndarray:
-        """(10) at tau_1 = 0: x, z and vy (y, vx and vz zero) in gamma and the system's time."""
+        """The third-order solution at tau_1 = 0: x, z and vy (y, vx and vz zero) in gamma and the system's time."""
         x = (self.a21 * ax**2 + self.a22 * az**2 - ax + self.a23 * ax**2 - self.a24 * az**2 + self.a31 * ax**3
              - self.a32 * ax * az**2)
         z = dn * (az - 2.0 * self.d21 * ax * az + self.d32 * az * ax**2 - self.d31 * az**3)
@@ -355,7 +355,7 @@ class Richardson:
 
 
 def richardson(mu: float, point: int) -> Richardson:
-    """The coefficients of Richardson's solution about L1 or L2 (8), (9)."""
+    """The coefficients of Richardson's solution about L1 or L2."""
     if point not in (1, 2):
         raise ValueError(f"L{point}: Richardson's halo is about L1 or L2")
     x = float(libration_points(mu)[point - 1][0])
@@ -407,8 +407,8 @@ def halo_guess(system: System, point: int, amplitude_z: float, branch: str = "so
     """Richardson's third-order halo about L1 or L2 (3.4) of out-of-plane amplitude `amplitude_z` [km], at its x-z
     plane crossing on the primary's side (tau_1 = 0), and its period; of the `southern` branch, its crossing farther
     from the x-y plane below it, or the `northern` (`PeriodicOrbit.branch`: about L2 the farther is the other
-    crossing). Corrected with z held it converges in a few iterations to A_z of some 50 000 km at the
-    Earth and the Moon's L1 and 30 000 km at L2 (spec 0033 increment 33.3); continuation goes further."""
+    crossing). Corrected with z held it converges in a few iterations to A_z of some 50 000 km at the Earth and the
+    Moon's L1 and 30 000 km at L2; continuation goes further."""
     if branch not in ("southern", "northern"):
         raise ValueError(f"halo_guess: branch '{branch}' is 'southern' or 'northern'")
     r = richardson(system.mu, point)
@@ -431,10 +431,10 @@ _BRANCHES = {"northern": "N", "southern": "S"}
 
 @dataclasses.dataclass(frozen=True)
 class CatalogueFamily:
-    """A family of JPL's catalogue as the seed holds it (spec 0033 section 3.5): the API's names (`family`; the
-    libration `point`, 0 where it has none; `branch`, "" where it has none), the family's `count` in the catalogue, and
-    the seed's members in the catalogue's order (by C): each one's place `index` in it, its nondimensional state
-    (`states`, n x 6), `jacobi`, `period` and `stability` index."""
+    """A family of JPL's catalogue as the seed holds it: the API's names (`family`; the libration `point`, 0 where it
+    has none; `branch`, "" where it has none), the family's `count` in the catalogue, and the seed's members in the
+    catalogue's order (by C): each one's place `index` in it, its nondimensional state (`states`, n x 6), `jacobi`,
+    `period` and `stability` index."""
 
     family: str
     point: int
@@ -583,7 +583,7 @@ class PeriodicOrbit:
     @functools.cached_property
     def _extremes(self) -> tuple[float, float, float, float]:
         """The least and the greatest distance from the secondary and the least and the greatest z over a revolution
-        [km]: at its ends and where the radial velocity and vz are zero along the flight (spec 0037 section 3)."""
+        [km]: at its ends and where the radial velocity and vz are zero along the flight."""
         s = self.system
         trajectory = _arc(s, _REVOLUTION, self.state, [], EndCondition(duration=Adjustable(self.period)))
         flight = trajectory.fly(s.universe, rtol=1e-12, atol=1e-12)
@@ -658,7 +658,7 @@ def _flow(system: System, state) -> np.ndarray:
 
 
 def _arc(system: System, name: str, state, free, end) -> Trajectory:
-    """One arc `name` flown forward until `end` from its control point `name`_start (spec 0032 section 12.1)."""
+    """One arc `name` flown forward until `end` from its control point `name`_start."""
     start = Control(f"{name}_start", system.epoch, 1000.0, _cartesian(system, state, free, _scales(system)))
     arc = Arc(name, system.dynamics, end)
     return Trajectory(name=name, spacecraft=system.spacecraft, timeline=[start, arc])
@@ -703,7 +703,7 @@ def _perpendicular(system: System, state: np.ndarray) -> bool:
 
 
 def _section_of(state: np.ndarray) -> str:
-    """The closed form's section (4.1): y where the orbit crosses its plane fast enough, else the fastest."""
+    """The closed form's section: y where the orbit crosses its plane fast enough, else the fastest."""
     v = np.abs(state[3:])
     return "y" if v[1] >= 0.3 * np.linalg.norm(v) else "xyz"[int(np.argmax(v))]
 
@@ -899,9 +899,9 @@ def correct(
 
     `form` "half" flies the half revolution from a perpendicular crossing of the x-z plane until the next, its end
     perpendicular too (5); "closed" the whole revolution in `patches` arcs that meet, its end where it started (14),
-    the position component `section` held there (by default y where the orbit crosses its plane fast enough). None: the
-    half revolution for a perpendicular guess whose next crossing is at half its period (or that has no period), the
-    closed one for any other. With `linear` (half form alone: spec 0032's linear rows on the start's `x`, `z`, `vy` at
+    the position component `section` held there (by default y where the orbit crosses its plane fast enough). None:
+    the half revolution for a perpendicular guess whose next crossing is at half its period (or that has no period),
+    the closed one for any other. With `linear` (half form alone: linear rows on the start's `x`, `z`, `vy` at
     `timeline.half_start.orbit.*`) nothing is held. A planar guess (z and vz zero) stays planar.
 
     `tolerance` is the rows' in nondimensional units; where the arithmetic allows no better, an answer within `accept`
@@ -1075,8 +1075,8 @@ def fly(system: System, state: Sequence[float], duration: float, *, rtol: float 
 
 def monodromy(orbit: PeriodicOrbit, *, rtol: float = 1e-13, atol: float = 1e-13) -> np.ndarray:
     """The monodromy matrix (4.2): the Jacobian of a whole revolution's end components in the turning axes by the
-    start's six, from rows the start already meets (spec 0032 section 11.5 (3)); in km and km/s, rows and columns x to
-    vz (its eigenvalues are the nondimensional matrix's)."""
+    start's six, from rows the start already meets; in km and km/s, rows and columns x to vz (its eigenvalues are the
+    nondimensional matrix's)."""
     return orbit._monodromy.copy() if (rtol, atol) == (1e-13, 1e-13) else _monodromy(orbit, rtol, atol)
 
 
@@ -1117,7 +1117,7 @@ def _index(pair: complex) -> complex | float:
 
 
 def stability(orbit_or_matrix) -> Stability:
-    """(6) and (7) of an orbit's monodromy matrix (or of the matrix itself)."""
+    """The stability of an orbit by its monodromy matrix (or of the matrix itself)."""
     m = monodromy(orbit_or_matrix) if isinstance(orbit_or_matrix, PeriodicOrbit) else np.asarray(orbit_or_matrix)
     eigenvalues = np.linalg.eigvals(m)
     rest = sorted(eigenvalues, key=lambda w: abs(w - 1.0))
@@ -1188,8 +1188,8 @@ def tangent(orbit: PeriodicOrbit, previous: np.ndarray | None = None, jacobi_dir
 
 def _arclength_step(orbit: PeriodicOrbit, t: np.ndarray, ds: float, solve: dict) -> PeriodicOrbit:
     """The member ds along t from orbit (in the unknowns' scales): the predictor its guess, t . ( u - u0 ) = ds a
-    linear row (spec 0032 section 11.5 (2)); the period's term on the last arc's duration, the others' fixed. Raises
-    NotConverged too where the member found is more than half a step from the predictor."""
+    linear row; the period's term on the last arc's duration, the others' fixed. Raises NotConverged too where the
+    member found is more than half a step from the predictor."""
     system = orbit.system
     scales = _scales(system)
     moves = {n: ds * c * scales[n] for n, c in zip(_family_unknowns(orbit.form, orbit.section, orbit.planar), t)}
@@ -1261,8 +1261,8 @@ class Event:
 
 @dataclasses.dataclass
 class Family:
-    """A family of periodic orbits (4.3, 4.4): its members in order, their stability where asked, the events between
-    them and why the continuation stopped."""
+    """A family of periodic orbits: its members in order, their stability where asked, the events between them and why
+    the continuation stopped."""
 
     system: System
     members: list[PeriodicOrbit]
@@ -1491,12 +1491,12 @@ class Apsis:
 
 @dataclasses.dataclass(frozen=True)
 class EphemerisOrbit:
-    """An orbit's revolutions solved in a universe's ephemerides (spec 0034 section 3.3): the `solution` (its
-    trajectory, one arc a patch, `p0` to `p{N-1}`), each patch's `epochs` and `states` (in the turning axes about the
-    barycentre, the velocity relative to them [km, km/s]) as solved, the `guess`es (3) placed, the meetings' `gaps` in
-    position [km] and velocity [km/s] (one row a meeting), and the flight's `perilunes` and `apolunes` (each patch's
-    next ones, once, within the trajectory's span). `phases` are the patches' places on the `orbit` of the circular
-    problem it was made from, in revolutions from its crossing."""
+    """An orbit's revolutions solved in a universe's ephemerides: the `solution` (its trajectory, one arc a patch,
+    `p0` to `p{N-1}`), each patch's `epochs` and `states` (in the turning axes about the barycentre, the velocity
+    relative to them [km, km/s]) as solved, the `guess`es (3) placed, the meetings' `gaps` in position [km] and
+    velocity [km/s] (one row a meeting), and the flight's `perilunes` and `apolunes` (each patch's next ones, once,
+    within the trajectory's span). `phases` are the patches' places on the `orbit` of the circular problem it was made
+    from, in revolutions from its crossing."""
 
     orbit: PeriodicOrbit
     phases: np.ndarray
@@ -1579,9 +1579,9 @@ def _turning_axes(universe: Universe, primary: str, secondary: str, who: str) ->
 
 
 def _placed(relative: np.ndarray, rho: np.ndarray) -> tuple[np.ndarray, float, float]:
-    """Spec 0034 (3): a nondimensional state of the circular problem where the secondary's state about the primary is
-    `relative`, in the turning axes of date about the barycentre [km, km/s]; the bodies' distance [km] and the turn's
-    rate [rad/s] there."""
+    """A nondimensional state of the circular problem where the secondary's state about the primary is `relative`, in
+    the turning axes of date about the barycentre [km, km/s]; the bodies' distance [km] and the turn's rate [rad/s]
+    there."""
     r, v = relative[:3], relative[3:]
     length = float(np.linalg.norm(r))
     rate = float(np.dot(r, v)) / length
@@ -1605,17 +1605,16 @@ def ephemeris_draft(
     velocity: float = 1e-9,
     max_iterations: int = 100,
 ) -> EphemerisDraft:
-    """The orbit's revolutions in `universe`'s ephemerides (spec 0034 section 3.3), from its crossing (its `state`) at
-    `epoch`: `patches` places a revolution, evenly spaced in the orbit's time, the first `phase` of a revolution after
-    the crossing (by default half a patch's spacing: no patch at a crossing, at whose perilune the flight is the most
-    sensitive), over `revolutions`; each placed by (3) at the epoch t = epoch + ( tau - tau0 ) t* in the universe's axes
-    that turn with the orbit's two bodies (of date, about their barycentre: `center`, or the body of the barycentre's
-    NAIF id), from the bodies' distance l, its rate and the turn's rate n there (`Universe.state`); the start
-    of an arc of `dynamics` for its patch's time, its six components free (scales l / 1000 and l n / 100); each arc
-    meets the next within `position` [km] and `velocity` [km/s]. With `free_epochs` the inner arcs' epochs and every
-    duration but the last are free too. No objective: a solve is for a feasible trajectory, the least change from the
-    placed states. A draft (`lunorbit.problem.ScenarioDraft`): its documents to write, review and solve; `to_ephemeris` solves it at
-    once."""
+    """The orbit's revolutions in `universe`'s ephemerides, from its crossing (its `state`) at `epoch`: `patches`
+    places a revolution, evenly spaced in the orbit's time, the first `phase` of a revolution after the crossing (by
+    default half a patch's spacing: no patch at a crossing, at whose perilune the flight is the most sensitive), over
+    `revolutions`; each placed by (3) at the epoch t = epoch + ( tau - tau0 ) t* in the universe's axes that turn with
+    the orbit's two bodies (of date, about their barycentre: `center`, or the body of the barycentre's NAIF id), from
+    the bodies' distance l, its rate and the turn's rate n there (`Universe.state`); the start of an arc of `dynamics`
+    for its patch's time, its six components free (scales l / 1000 and l n / 100); each arc meets the next within
+    `position` [km] and `velocity` [km/s]. With `free_epochs` the inner arcs' epochs and every duration but the last
+    are free too. No objective: a solve is for a feasible trajectory, the least change from the placed states. A draft
+    (`lunorbit.problem.ScenarioDraft`): its documents to write, review and solve; `to_ephemeris` solves it at once."""
     system = orbit.system
     if revolutions < 1 or patches < 1:
         raise ValueError("to_ephemeris: at least one revolution and one patch")
@@ -1734,10 +1733,10 @@ def ephemeris_orbit(orbit: PeriodicOrbit, solution: pb.Solution, phases, *, gues
 
 @dataclasses.dataclass(frozen=True)
 class Transfer:
-    """A two-impulse transfer solved (spec 0036 section 6): the departure's place on its circle (its true longitude
-    about the primary in the bodies' plane, the secondary on +x at the epoch) [rad], each burn's delta v [km/s] and
-    in-plane angle in the TNW axes about the barycentre of the state before it [rad], the time of flight to the
-    perilune [s], the delta v's sum [km/s], the arrival's sense, the trajectory at the answer and the solve."""
+    """A two-impulse transfer solved: the departure's place on its circle (its true longitude about the primary in the
+    bodies' plane, the secondary on +x at the epoch) [rad], each burn's delta v [km/s] and in-plane angle in the TNW
+    axes about the barycentre of the state before it [rad], the time of flight to the perilune [s], the delta v's sum
+    [km/s], the arrival's sense, the trajectory at the answer and the solve."""
 
     departure_place: float
     departure_delta_v: float
@@ -1752,7 +1751,7 @@ class Transfer:
 
 
 def _tnw_angle(r: np.ndarray, v: np.ndarray, d: np.ndarray) -> float:
-    """The in-plane angle of the direction d in the TNW axes of the state ( r, v ), spec 0032's spherical law."""
+    """The in-plane angle of the direction d in the TNW axes of the state ( r, v ), a trajectory's spherical law."""
     h = np.cross(r, v)
     momentum = h / np.linalg.norm(h)
     along = v / np.linalg.norm(v)
@@ -1797,15 +1796,15 @@ def transfer_draft(
     speed_tolerance: float = 1e-9,
     max_iterations: int = 100,
 ) -> ScenarioDraft:
-    """The first guess of the least delta v two-impulse transfer (spec 0036 section 6) in a three-body dynamics from the
-    circle of `departure_radius` about the primary to the circle of `arrival_radius` about the secondary, both in the
-    bodies' plane, the first counter-clockwise: a control point on the first circle at the bodies' epoch, its place
-    free; an impulse; a coast until the perilune (the secondary's radial velocity zero, rising); an impulse; each burn's
-    delta v and in-plane angle (TNW) free. The arrival's circle by rows after the second burn: its radius, zero radial
+    """The first guess of the least delta v two-impulse transfer in a three-body dynamics from the circle of
+    `departure_radius` about the primary to the circle of `arrival_radius` about the secondary, both in the bodies'
+    plane, the first counter-clockwise: a control point on the first circle at the bodies' epoch, its place free; an
+    impulse; a coast until the perilune (the secondary's radial velocity zero, rising); an impulse; each burn's delta
+    v and in-plane angle (TNW) free. The arrival's circle by rows after the second burn: its radius, zero radial
     velocity, the circular speed (`tolerance` [km] and `speed_tolerance` [km/s]); the objective the delta v's sum. The
-    guess is `lunorbit.orbits.patched_conic`'s (in `time_of_flight` [s] where given, else its slowest), counter-clockwise about
-    the secondary where `prograde`. A draft (`lunorbit.problem.ScenarioDraft`): its documents to write, review and solve;
-    `two_impulse_transfer` solves it at once."""
+    guess is `lunorbit.orbits.patched_conic`'s (in `time_of_flight` [s] where given, else its slowest),
+    counter-clockwise about the secondary where `prograde`. A draft (`lunorbit.problem.ScenarioDraft`): its documents
+    to write, review and solve; `two_impulse_transfer` solves it at once."""
     gm = {b.name: b.gm for b in system.universe.bodies}
     mu1, mu2 = gm[system.primary], gm[system.secondary]
     if guess is None:

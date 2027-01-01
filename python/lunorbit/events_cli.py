@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The command line of the wheel for orbit events (spec 0024): one events file.
+"""The command line of the wheel for orbit events: one events file.
 
     lunorbit-events EVENTS.yaml [--directory DIR]
 

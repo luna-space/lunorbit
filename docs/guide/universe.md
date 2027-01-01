@@ -10,11 +10,11 @@ where its bodies and stations are and how its axes are turned. The complete prog
 PYTHONPATH=build/gate/python python examples/universe.py
 ```
 
-It uses the lunar universe of the [scenario documents' page](scenarios.md), section 9
+It uses the universe of the [page about the Moon](moon.md)
 ([`examples/scenario/moon/universe.yaml`](../../examples/scenario/moon/universe.yaml)): the Earth, the Moon and the Sun
-from DE440, the Moon's mean Earth axes, the axes that turn with the Earth and the Moon, a station near the Moon's
-south pole and one at Canberra. The document's fields are in the [reference](../reference/universe.md); how to write
-one is that page's section 1. The design is spec 0042, section 4.2.
+from DE440, the Moon's mean Earth axes, the axes that turn with the Earth and the Moon, a station near the Moon's south
+pole and one at Canberra. The document's fields are in the [reference](../reference/universe.md); how to write one is on
+[the scenario documents' page](scenarios.md), section 1.
 
 ## 1. A universe from its file
 

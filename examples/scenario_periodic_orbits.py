@@ -3,7 +3,7 @@
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Periodic orbits of the Earth-Moon three-body problem, of any family: a guess from JPL's catalogue written as scenario
 files to review, then solved; the family followed from it; another family in one call. The program behind
-docs/guide/scenarios.md section 8, "Orbits of every family".
+docs/guide/three-body.md section 3.
 
     PYTHONPATH=build/gate/python python examples/scenario_periodic_orbits.py            # writes into ./orbits_out
     PYTHONPATH=build/gate/python python examples/scenario_periodic_orbits.py --out DIR

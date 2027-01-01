@@ -97,9 +97,9 @@ print(f"in full sunlight {sunlit.total() / flight.span.total():.0%} of the time,
 | `lunorbit.problem` | Free values, constraints, an objective, the solve, scans | [Problems](https://github.com/luna-space/lunorbit/blob/main/docs/guide/problems.md), [Scenario documents](https://github.com/luna-space/lunorbit/blob/main/docs/guide/scenarios.md) |
 | `lunorbit.od` | Orbit determination from navigation fixes, the prediction, the run files | [Orbit determination in Python](https://github.com/luna-space/lunorbit/blob/main/docs/guide/od.md) |
 | `lunorbit.products` | Orbit files (CCSDS OEM), passes and pointing, TLEs | [Orbit files, passes and TLEs](https://github.com/luna-space/lunorbit/blob/main/docs/guide/products.md) |
-| `lunorbit.plan` | The manoeuvre planner's runs | [The commands](https://github.com/luna-space/lunorbit/blob/main/docs/guide/commands.md) |
+| `lunorbit.plan` | The manoeuvre planner | [The manoeuvre planner](https://github.com/luna-space/lunorbit/blob/main/docs/guide/planning.md) |
 | `lunorbit.transfer` | Low-thrust transfer design on averaged dynamics, its law flown and solved again | [Low-thrust transfers](https://github.com/luna-space/lunorbit/blob/main/docs/guide/transfers.md) |
-| `lunorbit.three_body`, `lunorbit.manifolds` | The circular restricted three-body problem: periodic orbits, families, manifolds | [Scenario documents](https://github.com/luna-space/lunorbit/blob/main/docs/guide/scenarios.md) |
+| `lunorbit.three_body`, `lunorbit.manifolds` | The circular restricted three-body problem: periodic orbits, families, manifolds | [The three-body problem](https://github.com/luna-space/lunorbit/blob/main/docs/guide/three-body.md) |
 | `lunorbit.config` | The documents' tables and schemas; tables of your own | [The reference](https://github.com/luna-space/lunorbit/blob/main/docs/reference/README.md) |
 | `lunorbit.data` | The public data files, fetched from their publishers | [Getting started](https://github.com/luna-space/lunorbit/blob/main/docs/guide/getting-started.md) |
 | `lunorbit.model` | The engine's model under a universe's dynamics | [The engine's model in Python](https://github.com/luna-space/lunorbit/blob/main/docs/guide/python.md) |

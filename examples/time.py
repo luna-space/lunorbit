@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/time.md (the interface's acceptance script A1, ADR-0036): epochs from text in each
-scale, their arithmetic and differences, the scales, the calendar and day numbers, a grid. Run by ctest when the
-Python bindings are built:
+"""The program behind docs/guide/time.md: epochs from text in each scale, their arithmetic and differences, the
+scales, the calendar and day numbers, a grid. Run by ctest when the Python bindings are built:
 
     PYTHONPATH=build/gate/python python examples/time.py
 """

@@ -61,7 +61,7 @@ void bind_stations( nb::module_& m )
     m.attr( "wgs84_equatorial_radius" ) = tf::wgs84.equatorial_radius;
     m.attr( "wgs84_flattening" ) = tf::wgs84.flattening;
 
-    nb::class_< tf::LookAngles< double > >( m, "LookAngles", "What a station sees of a satellite (spec 0022 (4))." )
+    nb::class_< tf::LookAngles< double > >( m, "LookAngles", "What a station sees of a satellite." )
         .def_ro( "azimuth", &tf::LookAngles< double >::azimuth, "From north towards east, in [0, 2 pi) [rad]." )
         .def_ro( "elevation", &tf::LookAngles< double >::elevation, "Above the horizontal plane [rad]." )
         .def_ro( "range", &tf::LookAngles< double >::range, "[km]" )
@@ -85,7 +85,7 @@ void bind_stations( nb::module_& m )
         "latitude"_a, "longitude"_a, "height"_a, nb::kw_only(), "equatorial_radius"_a = tf::wgs84.equatorial_radius,
         "flattening"_a = tf::wgs84.flattening,
         "The station's position in ITRF [km] from its geodetic latitude, longitude [rad] and height [km] on the "
-        "ellipsoid (default WGS84; spec 0022 (1))." );
+        "ellipsoid (default WGS84)." );
     m.def(
         "topocentric_axes",
         []( double latitude, double longitude )
@@ -100,7 +100,7 @@ void bind_stations( nb::module_& m )
         },
         "latitude"_a, "longitude"_a,
         "The station's east, north and up unit vectors in ITRF components, as the rows of a matrix: it takes an ITRF "
-        "vector to east, north, up (spec 0022 (3))." );
+        "vector to east, north, up." );
     m.def(
         "look_angles",
         []( const lunorbit::Vec3d& r, const lunorbit::Vec3d& v, double latitude, double longitude, double height,
@@ -114,12 +114,11 @@ void bind_stations( nb::module_& m )
         "r"_a, "v"_a, "latitude"_a, "longitude"_a, "height"_a, nb::kw_only(),
         "equatorial_radius"_a = tf::wgs84.equatorial_radius, "flattening"_a = tf::wgs84.flattening,
         "The satellite at r [km] with velocity v [km/s] (ITRF, v in the rotating axes) seen from the station: "
-        "azimuth, elevation, range and range rate (spec 0022 (2), (4)). Geometric and instantaneous: no light time, "
-        "no refraction." );
+        "azimuth, elevation, range and range rate. Geometric and instantaneous: no light time, no refraction." );
     m.def(
         "doppler_shift", &tf::doppler_shift< double >, "range_rate"_a, "frequency"_a,
-        "The one-way Doppler shift [Hz] of a downlink at `frequency` [Hz] for a range rate [km/s], to first order "
-        "in v / c (spec 0022 (5))." );
+        "The one-way Doppler shift [Hz] of a downlink at `frequency` [Hz] for a range rate [km/s], to first order in "
+        "v / c." );
     m.def(
         "mask_elevation",
         []( double azimuth, double constant, std::vector< std::pair< double, double > > horizon )
@@ -146,7 +145,7 @@ void bind_stations( nb::module_& m )
         },
         "azimuth"_a, "constant"_a = 0.0, "horizon"_a = std::vector< std::pair< double, double > >{},
         "The station's mask at `azimuth` [rad, in [0, 2 pi)]: `constant` without a horizon, else straight lines "
-        "between the horizon's (azimuth, elevation) points [rad], round through north (spec 0022 (6))." );
+        "between the horizon's (azimuth, elevation) points [rad], round through north." );
 }
 
 } // namespace

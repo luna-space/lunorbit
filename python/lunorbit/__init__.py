@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""lunorbit: flight dynamics (Python bindings; ADR-0036, spec 0042).
+"""lunorbit: flight dynamics (Python bindings).
 
 The package itself holds the few names every script uses: `Epoch` with `DAY`, `HOUR` and `MINUTE`, `Universe`,
 `Trajectory`, `Problem`, `propagate`, `solve`, `quantity` and `Error`. The rest is by area: `lunorbit.time`,

@@ -1,6 +1,4 @@
-"""
-The native part of lunorbit.products (spec 0042 section 4.5): see that module.
-"""
+"""The native part of lunorbit.products: see that module."""
 
 from collections.abc import Iterable, Iterator, Sequence
 import os
@@ -208,7 +206,7 @@ class OemSegment:
         """6x6 matrices [km^2, km^2/s, km^2/s^2]."""
 
     def epoch(self, i: int) -> lunorbit._lunorbit.Epoch:
-        """The time tag of state i as an Epoch (TDB; spec 0017 (1))."""
+        """The time tag of state i as an Epoch (TDB)."""
 
     def interpolate(self, tag: str) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
@@ -277,7 +275,7 @@ class OemSegmentList:
 
 class Oem:
     """
-    A CCSDS Orbit Ephemeris Message (spec 0017): its header and its segments. `load` and `read` give one from a KVN file or its text, `write` and `save` the text; lunorbit.products.oem makes a flight's, a prediction's `oem` its own.
+    A CCSDS Orbit Ephemeris Message: its header and its segments. `load` and `read` give one from a KVN file or its text, `write` and `save` the text; lunorbit.products.oem makes a flight's, a prediction's `oem` its own.
     """
 
     def __init__(self) -> None: ...
@@ -331,7 +329,7 @@ class Oem:
 
 def _oem_epochs(start: lunorbit._lunorbit.Epoch | str, stop: lunorbit._lunorbit.Epoch | str, *, step: float, time_system: str) -> list[lunorbit._lunorbit.Epoch]:
     """
-    The epochs of an OEM's time tags (spec 0017, 'The product'): whole multiples of `step` seconds of `time_system` from the first at or after `start` to the last at or before `stop`.
+    The epochs of an OEM's time tags: whole multiples of `step` seconds of `time_system` from the first at or after `start` to the last at or before `stop`.
     """
 
 def _states_oem(states: Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')], start: lunorbit._lunorbit.Epoch | str, stop: lunorbit._lunorbit.Epoch | str, *, step: float, time_system: str, center: str, frame: str, itrf_name: str, object_name: str, originator: str, object_id: str, creation_date: str | None, version: str, interpolation_degree: int, comments: Sequence[str], breaks: Sequence[lunorbit._lunorbit.Epoch | str]) -> Oem:
@@ -341,7 +339,7 @@ def _states_oem(states: Annotated[NDArray[numpy.float64], dict(shape=(None, 6), 
 
 class PassPoint:
     """
-    What a station sees of the spacecraft at an instant (spec 0022 (4)): the direction in its horizon system, the range and its rate, the light time of the sight asked for.
+    What a station sees of the spacecraft at an instant: the direction in its horizon system, the range and its rate, the light time of the sight asked for.
     """
 
     @property
@@ -372,7 +370,7 @@ class PassPoint:
 
 class Pass:
     """
-    A pass of the spacecraft over a station (spec 0022): from where it rises above the station's mask (`aos`) to where it sets below it (`los`), with the highest elevation and the least range between them.
+    A pass of the spacecraft over a station: from where it rises above the station's mask (`aos`) to where it sets below it (`los`), with the highest elevation and the least range between them.
     """
 
     @property
@@ -415,12 +413,12 @@ class Pass:
 
 def _passes(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, station: str, *, start: lunorbit._lunorbit.Epoch | str | None = ..., end: lunorbit._lunorbit.Epoch | str | None = ..., step: float = ..., light_time: str = ...) -> list[Pass]:
     """
-    A station's passes over an orbit ephemeris message's orbit (spec 0022, 'The method'), in time order: see lunorbit.products.passes.
+    A station's passes over an orbit ephemeris message's orbit, in time order: see lunorbit.products.passes.
     """
 
 def _pointing(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, station: str, epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, light_time: str = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 5), order='C')]:
     """
-    What a station sees of an orbit ephemeris message's orbit at epochs (spec 0022 (4)): a row an epoch of azimuth, elevation [rad], range [km], range rate [km/s] and light time [s]; see lunorbit.products.pointing.
+    What a station sees of an orbit ephemeris message's orbit at epochs: a row an epoch of azimuth, elevation [rad], range [km], range rate [km/s] and light time [s]; see lunorbit.products.pointing.
     """
 
 def _itrf_states(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, epochs: Sequence[lunorbit._lunorbit.Epoch | str] | None = ...) -> tuple[list[lunorbit._lunorbit.Epoch], Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')]]:
@@ -429,19 +427,19 @@ def _itrf_states(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, epoch
     """
 
 def passes_schema() -> str:
-    """The JSON Schema of passes files (spec 0022)."""
+    """The JSON Schema of passes files."""
 
 def passes_result_schema() -> str:
-    """The JSON Schema of passes documents (spec 0022)."""
+    """The JSON Schema of passes documents."""
 
 def _run_passes_reporting(path: str | os.PathLike, directory: str | os.PathLike | None = ...) -> object:
     """
-    run_passes for the command line (spec 0022): {'document', 'directory'}, or for a failed run {'stage', 'text', 'error_document'} (the error document's path, None if it could not be written).
+    run_passes for the command line: {'document', 'directory'}, or for a failed run {'stage', 'text', 'error_document'} (the error document's path, None if it could not be written).
     """
 
 def run_passes(path: str | os.PathLike, *, directory: str | os.PathLike | None = ...) -> object:
     """
-    Runs a passes file (spec 0022): each station's passes over the orbit (an ephemeris, or a run's prediction continued for up to seven days and written as an OEM), with light time if asked, and the pointing table; the passes document as a dictionary. Products go to the file's products directory or `directory`; a failure raises lunorbit.Error and leaves error.json there.
+    Runs a passes file: each station's passes over the orbit (an ephemeris, or a run's prediction continued for up to seven days and written as an OEM), with light time if asked, and the pointing table; the passes document as a dictionary. Products go to the file's products directory or `directory`; a failure raises lunorbit.Error and leaves error.json there.
     """
 
 def read_passes_result(path: str | os.PathLike) -> object:
@@ -449,7 +447,7 @@ def read_passes_result(path: str | os.PathLike) -> object:
 
 class Tle:
     """
-    A two-line element set (spec 0023): SGP4's mean elements at an epoch with the object's identifiers, the fields in the units its lines write them in (degrees, revolutions a day, B* in 1/Earth radii). `read` gives one from its lines, `write` the lines; `state` is SGP4's orbit from it.
+    A two-line element set: SGP4's mean elements at an epoch with the object's identifiers, the fields in the units its lines write them in (degrees, revolutions a day, B* in 1/Earth radii). `read` gives one from its lines, `write` the lines; `state` is SGP4's orbit from it.
     """
 
     def __init__(self) -> None: ...
@@ -602,7 +600,7 @@ class Tle:
     @overload
     def state(self, epoch: lunorbit._lunorbit.Epoch | str, *, frame: str = ..., universe: lunorbit._lunorbit.universe.Universe | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
-        SGP4's state at an epoch, [x, y, z, vx, vy, vz] in km and km/s about the Earth (spec 0023): along TEME, SGP4's own axes, or with `universe` (its Earth orientation) in 'ITRF' (the velocity relative to it) or 'GCRF'. A list or a grid of epochs gives a row an epoch. Near-Earth orbits alone (a period under 225 minutes).
+        SGP4's state at an epoch, [x, y, z, vx, vy, vz] in km and km/s about the Earth: along TEME, SGP4's own axes, or with `universe` (its Earth orientation) in 'ITRF' (the velocity relative to it) or 'GCRF'. A list or a grid of epochs gives a row an epoch. Near-Earth orbits alone (a period under 225 minutes).
         """
 
     @overload
@@ -615,7 +613,7 @@ class Tle:
 
 class TleFit:
     """
-    SGP4's elements fitted to an orbit (spec 0023 (3)): the TLE, the span fitted, and the TLE's position errors against the orbit over it.
+    SGP4's elements fitted to an orbit: the TLE, the span fitted, and the TLE's position errors against the orbit over it.
     """
 
     @property
@@ -684,61 +682,61 @@ class TleFit:
 
 def _fit_tle(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, *, epoch: lunorbit._lunorbit.Epoch | str | None = ..., start: lunorbit._lunorbit.Epoch | str | None = ..., end: lunorbit._lunorbit.Epoch | str | None = ..., step: float = ..., estimate_bstar: bool = ..., bstar: float = ..., max_iterations: int = ..., name: str = ..., catalog: int = ..., classification: str = ..., international_designator: str = ..., element_set: int = ..., revolution: int = ...) -> TleFit:
     """
-    SGP4's elements fitted to an orbit ephemeris message's orbit (spec 0023 (3)): see lunorbit.products.fit_tle.
+    SGP4's elements fitted to an orbit ephemeris message's orbit: see lunorbit.products.fit_tle.
     """
 
 def tle_schema() -> str:
-    """The JSON Schema of TLE descriptions (spec 0023)."""
+    """The JSON Schema of TLE descriptions."""
 
 def tle_result_schema() -> str:
-    """The JSON Schema of TLE documents (spec 0023)."""
+    """The JSON Schema of TLE documents."""
 
 def _run_tle_reporting(path: str | os.PathLike, directory: str | os.PathLike | None = ...) -> object:
     """
-    run_tle for the command line (spec 0023): {'document', 'directory'}, or for a failed run {'stage', 'text', 'error_document'}.
+    run_tle for the command line: {'document', 'directory'}, or for a failed run {'stage', 'text', 'error_document'}.
     """
 
 def run_tle(path: str | os.PathLike, *, directory: str | os.PathLike | None = ...) -> object:
     """
-    Runs a TLE description (spec 0023): SGP4's elements fitted to the orbit (an ephemeris, or a run's prediction continued, two days when not said), written as a TLE and an OMM; the document (the orbit, the elements, the fit's errors, the TLE's lines) as a dictionary. A failure raises lunorbit.Error and leaves error.json in the products' directory.
+    Runs a TLE description: SGP4's elements fitted to the orbit (an ephemeris, or a run's prediction continued, two days when not said), written as a TLE and an OMM; the document (the orbit, the elements, the fit's errors, the TLE's lines) as a dictionary. A failure raises lunorbit.Error and leaves error.json in the products' directory.
     """
 
 def read_tle_result(path: str | os.PathLike) -> object:
     """A TLE document (JSON) as a dictionary, validated."""
 
 def events_schema() -> str:
-    """The JSON Schema of events files (spec 0024)."""
+    """The JSON Schema of events files."""
 
 def events_result_schema() -> str:
-    """The JSON Schema of events documents (spec 0024)."""
+    """The JSON Schema of events documents."""
 
 def _run_events_reporting(path: str | os.PathLike, directory: str | os.PathLike | None = ...) -> object:
     """
-    run_events for the command line (spec 0024): {'document', 'directory'}, or for a failed run {'stage', 'text', 'error_document'} (the error document's path, None if it could not be written).
+    run_events for the command line: {'document', 'directory'}, or for a failed run {'stage', 'text', 'error_document'} (the error document's path, None if it could not be written).
     """
 
 def run_events(path: str | os.PathLike, *, directory: str | os.PathLike | None = ...) -> object:
     """
-    Runs an events file (spec 0024): the eclipses, the node crossings with the beta angle and the orbits of an orbit (an ephemeris, or a run's prediction continued for up to seven days and written as an OEM), and the ground track's table if asked; the events document as a dictionary. Products go to the file's products directory or `directory`; a failure raises lunorbit.Error and leaves error.json there.
+    Runs an events file: the eclipses, the node crossings with the beta angle and the orbits of an orbit (an ephemeris, or a run's prediction continued for up to seven days and written as an OEM), and the ground track's table if asked; the events document as a dictionary. Products go to the file's products directory or `directory`; a failure raises lunorbit.Error and leaves error.json there.
     """
 
 def read_events_result(path: str | os.PathLike) -> object:
     """An events document (JSON) as a dictionary, validated."""
 
 def ephemeris_schema() -> str:
-    """The JSON Schema of ephemeris conversion files (spec 0025)."""
+    """The JSON Schema of ephemeris conversion files."""
 
 def ephemeris_result_schema() -> str:
-    """The JSON Schema of ephemeris conversion documents (spec 0025)."""
+    """The JSON Schema of ephemeris conversion documents."""
 
 def _run_ephemeris_reporting(path: str | os.PathLike, directory: str | os.PathLike | None = ...) -> object:
     """
-    run_ephemeris for the command line (spec 0025): {'document', 'directory'}, or for a failed run {'stage', 'text', 'error_document'} (the error document's path, None if it could not be written).
+    run_ephemeris for the command line: {'document', 'directory'}, or for a failed run {'stage', 'text', 'error_document'} (the error document's path, None if it could not be written).
     """
 
 def run_ephemeris(path: str | os.PathLike, *, directory: str | os.PathLike | None = ...) -> object:
     """
-    Runs an ephemeris conversion file (spec 0025): an OEM written again in GCRF or the Earth-fixed frame, at another step, inside a window, with or without its covariances, and a state of it at an epoch as a CCSDS OPM with its osculating Keplerian elements; the document as a dictionary. Products go to the file's products directory or `directory`; a failure raises lunorbit.Error and leaves error.json there.
+    Runs an ephemeris conversion file: an OEM written again in GCRF or the Earth-fixed frame, at another step, inside a window, with or without its covariances, and a state of it at an epoch as a CCSDS OPM with its osculating Keplerian elements; the document as a dictionary. Products go to the file's products directory or `directory`; a failure raises lunorbit.Error and leaves error.json there.
     """
 
 def read_ephemeris_result(path: str | os.PathLike) -> object:

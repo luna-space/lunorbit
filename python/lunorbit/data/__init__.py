@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The public data files a universe names, fetched from their publishers (spec 0042 section 4.7).
+"""The public data files a universe names, fetched from their publishers.
 
 A universe's document names its files: ephemerides, constants, the Earth's orientation, a gravity field. This module
 knows where the public ones are published and puts them into a directory of your choice:

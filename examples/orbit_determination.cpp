@@ -182,7 +182,7 @@ int run( const std::filesystem::path& drag_path )
     // [products]
 
     // [run]
-    // The same OD from a run file (spec 0018): the model with the empirical term (leo_empirical.yaml), the fixes as a
+    // The same OD from a run file: the model with the empirical term (leo_empirical.yaml), the fixes as a
     // file (leo_fixes.csv, the ones simulated above), what is estimated, the prediction and the products; the
     // products' directory overridden here. `lunorbit-od examples/leo_od.yaml` does the same from the command line.
     const auto run =

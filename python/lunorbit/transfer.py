@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Low-thrust transfers: the averaged design, its law flown, the attitude along it (spec 0042 section 4.5, part 2).
+"""Low-thrust transfers: the averaged design, its law flown, the attitude along it.
 
 A transfer between two orbits about one body at low thrust, over many revolutions, is designed in the averaged
 dynamics: the state is the mean orbit ( p, f, g, h, k ) and the mass, and each revolution's thrust direction follows
@@ -117,9 +117,9 @@ del _native
 def moon_equator_axes(
     universe: Universe, epoch: Epoch, *, model: str = "pa", dynamics: str | None = None
 ) -> np.ndarray:
-    """The axes of a low-thrust transfer about the Moon (spec 0041 (7)): z the Moon's pole in its `model` axes (`pa`:
-    DE440's principal axes, the Moon's field's; `me`; `iau`) at `epoch`, fixed; x ICRF's x turned onto that equator, as
-    the Earth's equator axes take it. The rotation from ICRF to them, by rows: the `axes` of `fly_transfer`,
+    """The axes of a low-thrust transfer about the Moon: z the Moon's pole in its `model` axes (`pa`: DE440's
+    principal axes, the Moon's field's; `me`; `iau`) at `epoch`, fixed; x ICRF's x turned onto that equator, as the
+    Earth's equator axes take it. The rotation from ICRF to them, by rows: the `axes` of `fly_transfer`,
     `full_shooting` and `coasting_mean` about the Moon, and the `frame` of `AveragedBodies( center='moon' )`.
 
     The universe is the flight's: the Moon's body (named `Moon` or NAIF 301) and the files its `model` needs; `dynamics`

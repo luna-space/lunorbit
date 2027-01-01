@@ -1,6 +1,4 @@
-"""
-The native part of lunorbit.od (spec 0042 section 4.5): see that module.
-"""
+"""The native part of lunorbit.od: see that module."""
 
 from collections.abc import Mapping, Sequence
 import os
@@ -19,7 +17,7 @@ import lunorbit._lunorbit.universe
 
 class Prediction:
     """
-    The predicted orbit and its covariance (spec 0017 (2) to (4)): what OdResult.predict gives. It holds the result it continues.
+    The predicted orbit and its covariance: what OdResult.predict gives. It holds the result it continues.
     """
 
     @property
@@ -40,7 +38,7 @@ class Prediction:
 
     @property
     def parameters(self) -> dict[str, float]:
-        """The prediction's parameter values by name (eq. (3))."""
+        """The prediction's parameter values by name."""
 
     @overload
     def state(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
@@ -54,7 +52,7 @@ class Prediction:
     @overload
     def covariance(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='C')]:
         """
-        The state's 6 x 6 covariance at an epoch (ICRF), eq. (4); a list or a grid of epochs gives n x 6 x 6.
+        The state's 6 x 6 covariance at an epoch (ICRF); a list or a grid of epochs gives n x 6 x 6.
         """
 
     @overload
@@ -62,7 +60,7 @@ class Prediction:
 
     def oem(self, start: lunorbit._lunorbit.Epoch | str, stop: lunorbit._lunorbit.Epoch | str, *, object_name: str, originator: str, step: float = ..., covariance_every: int = ..., time_system: str = ..., frame: str = ..., itrf_name: str = ..., covariance_frame: str = ..., object_id: str = ..., creation_date: str | None = ..., version: str = ..., interpolation_degree: int = ..., comments: Sequence[str] = ...) -> lunorbit._lunorbit._products.Oem:
         """
-        The prediction over [start, stop] as an OEM of one segment (spec 0017, 'The product'): time tags every `step` seconds (a whole number) of `time_system` (UTC, TAI, TT, GPS or TDB), states in GCRF or ITRF (REF_FRAME `itrf_name`), a covariance at every `covariance_every`-th tag in RTN or REF_FRAME, LAGRANGE interpolation of the degree (0: none); creation_date (UTC, text) defaults to now.
+        The prediction over [start, stop] as an OEM of one segment: time tags every `step` seconds (a whole number) of `time_system` (UTC, TAI, TT, GPS or TDB), states in GCRF or ITRF (REF_FRAME `itrf_name`), a covariance at every `covariance_every`-th tag in RTN or REF_FRAME, LAGRANGE interpolation of the degree (0: none); creation_date (UTC, text) defaults to now.
         """
 
     def __repr__(self) -> str: ...
@@ -169,18 +167,18 @@ class FixSet:
     @staticmethod
     def load(path: str | os.PathLike, *, sigma_r: float = ..., sigma_v: float = ...) -> FixSet:
         """
-        Fixes from a fixes file (spec 0018: comments, a header with epoch, x, y, z and optionally vx, vy, vz; epochs in GPS, UTC, TAI or TT; ITRF, km and km/s), with the given sigmas.
+        Fixes from a fixes file (comments, a header with epoch, x, y, z and optionally vx, vy, vz; epochs in GPS, UTC, TAI or TT; ITRF, km and km/s), with the given sigmas.
         """
 
     def save(self, path: str | os.PathLike) -> None:
-        """The fixes written as a fixes file (spec 0018), which load reads back."""
+        """The fixes written as a fixes file, which load reads back."""
 
     def __repr__(self) -> str: ...
 
 @overload
 def simulate_fixes(universe: lunorbit._lunorbit.universe.Universe, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit, epoch: lunorbit._lunorbit.Epoch | str, epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., sigma_r: float = ..., sigma_v: float = ..., velocities: bool = ..., outlier_fraction: float = ..., outlier_size: float = ..., antenna: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., seed: int = ...) -> FixSet:
     """
-    Navigation fixes in ITRF at `epochs` (a list or a grid, not before `epoch`) of an orbit flown from `epoch` in one of the universe's dynamics (spec 0015, "Simulator"): `orbit` a Keplerian, Cartesian or asymptote orbit as propagate's; `dynamics` and `spacecraft` the universe's first where none is named; `mass` [kg] at `epoch`, needed where a term of the dynamics has one (drag, radiation pressure). The universe needs earth_orientation. Gaussian noise per axis (sigma_r [km], sigma_v [km/s]; no velocities with velocities=False) and optional outliers: a fraction of the fixes moved by outlier_size [km] in a random direction; `antenna`: the fixes' constant offset [km] in the orbit's RTN axes. Reproducible from the seed.
+    Navigation fixes in ITRF at `epochs` (a list or a grid, not before `epoch`) of an orbit flown from `epoch` in one of the universe's dynamics: `orbit` a Keplerian, Cartesian or asymptote orbit as propagate's; `dynamics` and `spacecraft` the universe's first where none is named; `mass` [kg] at `epoch`, needed where a term of the dynamics has one (drag, radiation pressure). The universe needs earth_orientation. Gaussian noise per axis (sigma_r [km], sigma_v [km/s]; no velocities with velocities=False) and optional outliers: a fraction of the fixes moved by outlier_size [km] in a random direction; `antenna`: the fixes' constant offset [km] in the orbit's RTN axes. Reproducible from the seed.
     """
 
 @overload
@@ -192,7 +190,7 @@ def simulate_fixes(model: lunorbit._lunorbit.model.Model, epoch: lunorbit._lunor
 @overload
 def initial_state(universe: lunorbit._lunorbit.universe.Universe, fixes: FixSet, epoch: lunorbit._lunorbit.Epoch | str, *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., degree: int = ..., window: float = ..., refine: float = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
     """
-    The state at `epoch` about the dynamics' centre in ICRF [km, km/s] from the fixes (spec 0015, "Initial state"): a polynomial of degree at most `degree` fitted to the fixes within `window` seconds of the epoch, then the state alone fitted in the dynamics to the fixes of the `refine` seconds after it (0: the polynomial's state). `dynamics`, `spacecraft` and `mass` as estimate's.
+    The state at `epoch` about the dynamics' centre in ICRF [km, km/s] from the fixes: a polynomial of degree at most `degree` fitted to the fixes within `window` seconds of the epoch, then the state alone fitted in the dynamics to the fixes of the `refine` seconds after it (0: the polynomial's state). `dynamics`, `spacecraft` and `mass` as estimate's.
     """
 
 @overload
@@ -245,7 +243,7 @@ class Estimated:
 
 class Manoeuvre:
     """
-    An impulsive manoeuvre (spec 0019) at a TDB epoch inside the arc: delta_v in the orbit's RTN axes [km/s], applied as given (estimated=False) or estimated from it as the initial and a priori value, with a priori sigmas (0: none). Its mass change (spec 0019 (3), (4)): delta_mass [kg], negative, the propellant spent as reported, or specific_impulse [s], with which the rocket equation gives it from the burn's own delta_v; neither: the mass stays.
+    An impulsive manoeuvre at a TDB epoch inside the arc: delta_v in the orbit's RTN axes [km/s], applied as given (estimated=False) or estimated from it as the initial and a priori value, with a priori sigmas (0: none). Its mass change: delta_mass [kg], negative, the propellant spent as reported, or specific_impulse [s], with which the rocket equation gives it from the burn's own delta_v; neither: the mass stays.
     """
 
     def __init__(self, epoch: lunorbit._lunorbit.Epoch | str, *, delta_v: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., sigma: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimated: bool = ..., delta_mass: float = ..., specific_impulse: float = ...) -> None: ...
@@ -273,7 +271,7 @@ class Manoeuvre:
     def __repr__(self) -> str: ...
 
 class ManoeuvreResult:
-    """A manoeuvre as estimated or applied (spec 0019)."""
+    """A manoeuvre as estimated or applied."""
 
     @property
     def epoch(self) -> lunorbit._lunorbit.Epoch: ...
@@ -401,14 +399,14 @@ class OdResult:
 
     @property
     def used(self) -> Annotated[NDArray[numpy.bool_], dict(shape=(None,), order='C')]:
-        """Per fix: False when edited (spec 0015 (8))."""
+        """Per fix: False when edited."""
 
     @property
     def edited(self) -> int: ...
 
     @property
     def edit_threshold(self) -> float:
-        """Of the normalised residual, eq. (8); inf without editing."""
+        """Of the normalised residual; inf without editing."""
 
     @property
     def rms(self) -> float:
@@ -425,9 +423,7 @@ class OdResult:
 
     @property
     def converged(self) -> bool:
-        """
-        Whether the iteration converged; false: the last of max_iterations (spec 0015 revision 8).
-        """
+        """Whether the iteration converged; false: the last of max_iterations."""
 
     @property
     def history(self) -> list[Iteration]: ...
@@ -440,13 +436,11 @@ class OdResult:
 
     @property
     def manoeuvres(self) -> list[ManoeuvreResult]:
-        """The manoeuvres (spec 0019)."""
+        """The manoeuvres."""
 
     @property
     def segments(self) -> list[SegmentStatistics]:
-        """
-        Per segment, the position residuals of the fixes used (spec 0019, 'Detection').
-        """
+        """Per segment, the position residuals of the fixes used."""
 
     @overload
     def state(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
@@ -459,7 +453,7 @@ class OdResult:
 
     def predict(self, until: lunorbit._lunorbit.Epoch | str | float, *, start: lunorbit._lunorbit.Epoch | str | None = ..., values: Mapping[str, float] = ..., consider: Mapping[str, float] = ..., consider_relative: Mapping[str, float] = ..., mean_hours: float = ..., covariance_scale: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> Prediction:
         """
-        The estimated orbit predicted from `start` (default: the arc's end) to `until`, an epoch or a duration from there (seconds, or a text with its unit: '6 h'), in the dynamics it was estimated in (spec 0017 (2) to (4)): parameters in `values` as given, the others from the estimate (one per segment: the mean over the segments of the last `mean_hours` before `start`) or nominal; `consider`: standard deviations of consider parameters by name, `consider_relative`: as shares of their predicted values; the estimate's covariance scaled by `covariance_scale` squared. method, step, order, rtol and atol as estimate's.
+        The estimated orbit predicted from `start` (default: the arc's end) to `until`, an epoch or a duration from there (seconds, or a text with its unit: '6 h'), in the dynamics it was estimated in: parameters in `values` as given, the others from the estimate (one per segment: the mean over the segments of the last `mean_hours` before `start`) or nominal; `consider`: standard deviations of consider parameters by name, `consider_relative`: as shares of their predicted values; the estimate's covariance scaled by `covariance_scale` squared. method, step, order, rtol and atol as estimate's.
         """
 
     def __repr__(self) -> str: ...
@@ -467,7 +461,7 @@ class OdResult:
 @overload
 def estimate(universe: lunorbit._lunorbit.universe.Universe, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str | float, fixes: FixSet, *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_sigma: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_covariance: Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')] | None = ..., estimated: Sequence[Estimated | str] = ..., boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., manoeuvres: Sequence[Manoeuvre] = ..., segment_length: float | None = ..., use_velocities: bool = ..., edit: float = ..., max_iterations: int = ..., epsilon: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., antenna: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimate_antenna: str = ..., antenna_sigma: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., edit_iterations: int = ..., edit_cap: float = ...) -> OdResult:
     """
-    Batch least-squares orbit determination from the fixes over [start, end] in one of the universe's dynamics (spec 0015; spec 0042 section 4.5), `end` an epoch or a duration from `start` (seconds, or a text with its unit: '12 h'): `dynamics` and `spacecraft` the universe's first where none is named, `mass` [kg] at `start`, needed where a term of the dynamics has one (drag, radiation pressure); the model is the one a flight of the universe flies in, and the universe needs earth_orientation. Estimated: x0, the state at `start` about the dynamics' centre in ICRF (default: from the fixes, initial_state), and the `estimated` parameters of the dynamics (names or Estimated; `mass` where a term has one), in segments split at `boundaries` or every `segment_length` seconds (x0_sigma: diagonal a priori sigmas, or x0_covariance: a full 6x6 a priori covariance, spec 0018 (1)); positions only unless use_velocities; fixes edited beyond `edit` times the median-scaled normalised residual (0: no editing), decided in the first `edit_iterations` linearisations after the first and then frozen, at most `edit_cap` of the fixes (spec 0015 revision 8); after max_iterations the last iterate is the result with `converged` false. method ('dop853' or 'stormer_cowell'), step, order, rtol and atol: the integrator. `antenna`: the fixes' offset from the centre of mass in the orbit's RTN axes [km], known; the letters of `estimate_antenna` ("RN": radial and cross-track) estimated from it, with `antenna_sigma` as a priori sigmas (the along-track component is barely observable: known, or with a sigma). `manoeuvres`: impulsive manoeuvres (Manoeuvre) at epochs inside the arc, applied as given or estimated (spec 0019).
+    Batch least-squares orbit determination from the fixes over [start, end] in one of the universe's dynamics, `end` an epoch or a duration from `start` (seconds, or a text with its unit: '12 h'): `dynamics` and `spacecraft` the universe's first where none is named, `mass` [kg] at `start`, needed where a term of the dynamics has one (drag, radiation pressure); the model is the one a flight of the universe flies in, and the universe needs earth_orientation. Estimated: x0, the state at `start` about the dynamics' centre in ICRF (default: from the fixes, initial_state), and the `estimated` parameters of the dynamics (names or Estimated; `mass` where a term has one), in segments split at `boundaries` or every `segment_length` seconds (x0_sigma: diagonal a priori sigmas, or x0_covariance: a full 6x6 a priori covariance); positions only unless use_velocities; fixes edited beyond `edit` times the median-scaled normalised residual (0: no editing), decided in the first `edit_iterations` linearisations after the first and then frozen, at most `edit_cap` of the fixes; after max_iterations the last iterate is the result with `converged` false. method ('dop853' or 'stormer_cowell'), step, order, rtol and atol: the integrator. `antenna`: the fixes' offset from the centre of mass in the orbit's RTN axes [km], known; the letters of `estimate_antenna` ("RN": radial and cross-track) estimated from it, with `antenna_sigma` as a priori sigmas (the along-track component is barely observable: known, or with a sigma). `manoeuvres`: impulsive manoeuvres (Manoeuvre) at epochs inside the arc, applied as given or estimated.
     """
 
 @overload
@@ -550,9 +544,7 @@ class State:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class RunArc:
     """The arc, in GPS time."""
@@ -600,13 +592,11 @@ class RunArc:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Segments:
     """
-    The arc's segments (spec 0014): by a length from the start (a last segment shorter than half the length joins the one before it), or by boundaries.
+    The arc's segments: by a length from the start (a last segment shorter than half the length joins the one before it), or by boundaries.
     """
 
     def __init__(self, *, length: float | str = 0.0, boundaries: Sequence[object] = ..., min_fixes: int = 1) -> None: ...
@@ -661,9 +651,7 @@ class Segments:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Fixes:
     """The navigation fixes: files, sampling and weighting."""
@@ -673,7 +661,7 @@ class Fixes:
     @property
     def files(self) -> lunorbit._lunorbit.universe.PathList:
         """
-        SP3 files (with `satellite`) or fixes files (spec 0018), all of one kind, in time order; relative paths resolve against the directory of the run file.
+        SP3 files (with `satellite`) or fixes files, all of one kind, in time order; relative paths resolve against the directory of the run file.
         """
 
     @files.setter
@@ -745,9 +733,7 @@ class Fixes:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Rtn:
     """Three lengths in the orbit's radial, along-track and cross-track axes."""
@@ -802,13 +788,11 @@ class Rtn:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Antenna:
     """
-    The fixes' offset from the centre of mass in the orbit's RTN axes (spec 0015 (2a)): known, or estimated from these values as the initial and a priori values.
+    The fixes' offset from the centre of mass in the orbit's RTN axes: known, or estimated from these values as the initial and a priori values.
     """
 
     def __init__(self, *, radial: float | str = 0.0, along_track: float | str = 0.0, cross_track: float | str = 0.0, estimated: str = '', sigma: Rtn | dict | None = None) -> None: ...
@@ -875,12 +859,10 @@ class Antenna:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Dop853:
-    """DOP853 (spec 0003) with relative and absolute tolerances."""
+    """DOP853 with relative and absolute tolerances."""
 
     def __init__(self, *, rtol: float = 1e-12, atol: float = 1e-12) -> None: ...
 
@@ -925,12 +907,10 @@ class Dop853:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class StormerCowell:
-    """Stormer-Cowell at a fixed step (spec 0013)."""
+    """Stormer-Cowell at a fixed step."""
 
     def __init__(self, *, step: float | str = 0.0, order: int = 10) -> None: ...
 
@@ -975,12 +955,10 @@ class StormerCowell:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Settings:
-    """The estimator's settings (spec 0015)."""
+    """The estimator's settings."""
 
     def __init__(self, *, integrator: str | Dop853 | StormerCowell | dict = ..., max_iterations: int = 10, epsilon: float = 0.01, edit: float = 4.0, edit_iterations: int = 3, edit_cap: float = 0.1) -> None: ...
 
@@ -994,7 +972,7 @@ class Settings:
     @property
     def max_iterations(self) -> int:
         """
-        Gauss-Newton iterations; beyond them the last is the result, not converged (spec 0015 revision 8).
+        Gauss-Newton iterations; beyond them the last is the result, not converged.
         """
 
     @max_iterations.setter
@@ -1009,7 +987,7 @@ class Settings:
 
     @property
     def edit(self) -> float:
-        """Editing threshold k (spec 0015 (8)); 0: no editing."""
+        """Editing threshold k; 0: no editing."""
 
     @edit.setter
     def edit(self, arg: float, /) -> None: ...
@@ -1017,7 +995,7 @@ class Settings:
     @property
     def edit_iterations(self) -> int:
         """
-        Linearisations after the first that decide the edits; then they are frozen (spec 0015 revision 8).
+        Linearisations after the first that decide the edits; then they are frozen.
         """
 
     @edit_iterations.setter
@@ -1026,7 +1004,7 @@ class Settings:
     @property
     def edit_cap(self) -> float:
         """
-        The largest share of the fixes edited, those with the largest residuals; 0: no cap (spec 0015 revision 8).
+        The largest share of the fixes edited, those with the largest residuals; 0: no cap.
         """
 
     @edit_cap.setter
@@ -1059,9 +1037,7 @@ class Settings:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class NamedValue:
     """A model parameter's value, by name, in the parameter's own unit."""
@@ -1109,9 +1085,7 @@ class NamedValue:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class NamedSigma:
     """A model parameter's standard deviation, by name, in its own unit."""
@@ -1159,13 +1133,11 @@ class NamedSigma:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Consider:
     """
-    A consider parameter of the prediction (spec 0017 (4)): its standard deviation in its own unit, or a share of its value in the prediction (revision 2).
+    A consider parameter of the prediction: its standard deviation in its own unit, or a share of its value in the prediction.
     """
 
     def __init__(self, *, name: str = '', sigma: float = 0.0, relative: float = 0.0) -> None: ...
@@ -1220,12 +1192,10 @@ class Consider:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class PredictionDescription:
-    """The prediction past the arc and its covariance (spec 0017)."""
+    """The prediction past the arc and its covariance."""
 
     def __init__(self, *, duration: float | str = 0.0, from_: object | None = None, values: Sequence[NamedValue] | Sequence[str | dict] = ..., consider: Sequence[Consider] | Sequence[str | dict] = ..., mean_over: float | str = 21600.0, covariance_scale: float = 1.0) -> None: ...
 
@@ -1245,16 +1215,14 @@ class PredictionDescription:
 
     @property
     def values(self) -> list[NamedValue]:
-        """Parameters given for the prediction (spec 0017 (3))."""
+        """Parameters given for the prediction."""
 
     @values.setter
     def values(self, arg: Sequence[NamedValue] | Sequence[str | dict], /) -> None: ...
 
     @property
     def consider(self) -> list[Consider]:
-        """
-        Consider parameters: standard deviations, not estimated (spec 0017 (4)).
-        """
+        """Consider parameters: standard deviations, not estimated."""
 
     @consider.setter
     def consider(self, arg: Sequence[Consider] | Sequence[str | dict], /) -> None: ...
@@ -1302,12 +1270,10 @@ class PredictionDescription:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class OemProduct:
-    """The ephemeris as a CCSDS OEM (spec 0017, 'The product')."""
+    """The ephemeris as a CCSDS OEM."""
 
     def __init__(self, *, file: str | os.PathLike = ..., object_name: str = '', object_id: str = 'UNKNOWN', originator: str = '', time_system: str = 'UTC', step: float | str = 60.0, covariance_every: int = 5, frame: str = 'GCRF', covariance_frame: str = 'RTN', interpolation_degree: int = 8, start: object | None = None, stop: object | None = None, start_before_end: float | str = 0.0, comments: Sequence[str] = ...) -> None: ...
 
@@ -1438,13 +1404,11 @@ class OemProduct:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Previous:
     """
-    The previous run's products as this run's start and a priori (spec 0018): its result document, whose OEM (GCRF, with a covariance) must cover this run's t0.
+    The previous run's products as this run's start and a priori: its result document, whose OEM (GCRF, with a covariance) must cover this run's t0.
     """
 
     def __init__(self, *, result: str | os.PathLike = ..., x0: bool = True, covariance: bool = False, parameters: Sequence[str] = ..., antenna: bool = False) -> None: ...
@@ -1515,13 +1479,11 @@ class Previous:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class RtnVelocity:
     """
-    Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF (spec 0027), x, y and z instead.
+    Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF, x, y and z instead.
     """
 
     def __init__(self, *, radial: float | str = 0.0, along_track: float | str = 0.0, cross_track: float | str = 0.0, x: float | str = 0.0, y: float | str = 0.0, z: float | str = 0.0) -> None: ...
@@ -1595,13 +1557,11 @@ class RtnVelocity:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class ThrustVector:
     """
-    A finite burn's thrust (spec 0027) in the orbit's radial, along-track and cross-track axes, or in ICRF (x, y, z), by the manoeuvre's frame.
+    A finite burn's thrust in the orbit's radial, along-track and cross-track axes, or in ICRF (x, y, z), by the manoeuvre's frame.
     """
 
     def __init__(self, *, radial: float | str = 0.0, along_track: float | str = 0.0, cross_track: float | str = 0.0, x: float | str = 0.0, y: float | str = 0.0, z: float | str = 0.0) -> None: ...
@@ -1675,12 +1635,10 @@ class ThrustVector:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class ProfileStep:
-    """One level of a finite burn's thrust profile (spec 0027)."""
+    """One level of a finite burn's thrust profile."""
 
     def __init__(self, *, until: float | str = 0.0, level: float = 1.0) -> None: ...
 
@@ -1727,13 +1685,11 @@ class ProfileStep:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class DeltaVPrior:
     """
-    An a priori of the velocity change a finite burn executed (spec 0027): its thrust's magnitude by the rocket equation, the direction as given.
+    An a priori of the velocity change a finite burn executed: its thrust's magnitude by the rocket equation, the direction as given.
     """
 
     def __init__(self, *, value: float | str = 0.0, sigma: float | str = 0.0) -> None: ...
@@ -1779,13 +1735,11 @@ class DeltaVPrior:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class ManoeuvreDescription:
     """
-    A manoeuvre (spec 0019) at an epoch inside the arc, estimated from these values as the initial and a priori values, or applied as given; after the arc's end, planned, applied in the prediction. Impulsive: the velocity change in the orbit's RTN axes, or in ICRF (x, y, z) with frame icrf; its mass change is delta_mass or comes from specific_impulse, with neither the mass stays. Finite, with a duration (spec 0027): the thrust of the spacecraft's thruster in the frame over the duration, with an optional profile of levels and an a priori of the velocity change executed; the propellant from the thruster's specific impulse.
+    A manoeuvre at an epoch inside the arc, estimated from these values as the initial and a priori values, or applied as given; after the arc's end, planned, applied in the prediction. Impulsive: the velocity change in the orbit's RTN axes, or in ICRF (x, y, z) with frame icrf; its mass change is delta_mass or comes from specific_impulse, with neither the mass stays. Finite, with a duration: the thrust of the spacecraft's thruster in the frame over the duration, with an optional profile of levels and an a priori of the velocity change executed; the propellant from the thruster's specific impulse.
     """
 
     def __init__(self, *, epoch: object = ..., frame: str = 'rtn', radial: float | str = 0.0, along_track: float | str = 0.0, cross_track: float | str = 0.0, x: float | str = 0.0, y: float | str = 0.0, z: float | str = 0.0, sigma: RtnVelocity | dict | None = None, estimated: bool = True, delta_mass: float | str = 0.0, specific_impulse: float | str = 0.0, duration: float | str = 0.0, thruster: str = '', thrust: ThrustVector | dict | None = None, thrust_sigma: ThrustVector | dict | None = None, profile: Sequence[ProfileStep] | Sequence[str | dict] = ..., delta_v: DeltaVPrior | dict | None = None) -> None: ...
@@ -1863,7 +1817,7 @@ class ManoeuvreDescription:
     @property
     def delta_mass(self) -> float:
         """
-        The mass change of the burn, negative: the propellant spent as reported (spec 0019 (3)). [kg]
+        The mass change of the burn, negative: the propellant spent as reported. [kg]
         """
 
     @delta_mass.setter
@@ -1872,7 +1826,7 @@ class ManoeuvreDescription:
     @property
     def specific_impulse(self) -> float:
         """
-        The thruster's specific impulse: the mass change by the rocket equation from the burn's own velocity change, the estimated one where it is estimated (spec 0019 (4)). [s]
+        The thruster's specific impulse: the mass change by the rocket equation from the burn's own velocity change, the estimated one where it is estimated. [s]
         """
 
     @specific_impulse.setter
@@ -1880,7 +1834,7 @@ class ManoeuvreDescription:
 
     @property
     def duration(self) -> float:
-        """A finite burn's duration (spec 0027); absent: an impulse. [s]"""
+        """A finite burn's duration; absent: an impulse. [s]"""
 
     @duration.setter
     def duration(self, arg: float | str, /) -> None: ...
@@ -1949,9 +1903,7 @@ class ManoeuvreDescription:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Products:
     """The products and where they go."""
@@ -2013,13 +1965,11 @@ class Products:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class RunDescription:
     """
-    An OD run (spec 0018): the model, the arc, the fixes, what is estimated, the products.
+    An OD run: the model, the arc, the fixes, what is estimated, the products.
     """
 
     def __init__(self, *, name: str = '', model: str | os.PathLike = ..., arc: RunArc | dict = ..., segments: Segments | dict | None = None, fixes: Fixes | dict = ..., x0: State | dict | None = None, x0_sigma: State | dict | None = None, estimated: Sequence[Estimated] | Sequence[str | dict] = ..., antenna: Antenna | dict | None = None, manoeuvres: Sequence[ManoeuvreDescription] | Sequence[str | dict] = ..., previous: Previous | dict | None = None, settings: Settings | dict = ..., prediction: PredictionDescription | dict | None = None, products: Products | dict = ...) -> None: ...
@@ -2033,9 +1983,7 @@ class RunDescription:
 
     @property
     def model(self) -> pathlib.Path:
-        """
-        The model file (spec 0007); its relative paths resolve against its directory.
-        """
+        """The model file; its relative paths resolve against its directory."""
 
     @model.setter
     def model(self, arg: str | os.PathLike, /) -> None: ...
@@ -2063,9 +2011,7 @@ class RunDescription:
 
     @property
     def x0(self) -> State | None:
-        """
-        The initial state at t0; none: from the fixes (spec 0015, 'Initial state').
-        """
+        """The initial state at t0; none: from the fixes."""
 
     @x0.setter
     def x0(self, arg: State | dict | None, /) -> None: ...
@@ -2093,7 +2039,7 @@ class RunDescription:
 
     @property
     def manoeuvres(self) -> list[ManoeuvreDescription]:
-        """Impulsive manoeuvres at epochs inside the arc (spec 0019)."""
+        """Impulsive manoeuvres at epochs inside the arc."""
 
     @manoeuvres.setter
     def manoeuvres(self, arg: Sequence[ManoeuvreDescription] | Sequence[str | dict], /) -> None: ...
@@ -2153,21 +2099,17 @@ class RunDescription:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
     @staticmethod
     def load(path: str | os.PathLike) -> RunDescription:
         """
-        A run file read (spec 0018); its relative paths stay as written, against the file's directory when it is run. Errors name the field and its line.
+        A run file read; its relative paths stay as written, against the file's directory when it is run. Errors name the field and its line.
         """
 
     @staticmethod
     def read(text: str, *, file: str = ...) -> RunDescription:
-        """
-        A run description from YAML text (spec 0018); `file` names the text in errors.
-        """
+        """A run description from YAML text; `file` names the text in errors."""
 
     def write(self) -> str:
         """
@@ -2210,12 +2152,12 @@ class RunResult:
 
 def run(path: str | os.PathLike, *, directory: str | os.PathLike | None = ...) -> RunResult:
     """
-    Runs a run file (spec 0018): the OD, the prediction and the products, into the file's products directory or `directory`; errors name the field and its line. The run file names a model file, as lunorbit-od reads it (spec 0018).
+    Runs a run file: the OD, the prediction and the products, into the file's products directory or `directory`; errors name the field and its line. The run file names a model file, as lunorbit-od reads it.
     """
 
 def _run_reporting(path: str | os.PathLike, directory: str | os.PathLike | None = ...) -> object:
     """
-    run for the command line (spec 0018, increment 4): the RunResult, or for a failed run a dictionary with its stage, the error as text and the error document's path (None if it could not be written).
+    run for the command line: the RunResult, or for a failed run a dictionary with its stage, the error as text and the error document's path (None if it could not be written).
     """
 
 def error_schema() -> str:

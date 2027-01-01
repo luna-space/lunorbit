@@ -171,12 +171,11 @@ struct lunorbit::config::Describe< lunorbit::problem::ConstraintForm >
 {
     using T = lunorbit::problem::ConstraintForm;
     static constexpr std::string_view name = "ConstraintForm";
-    static constexpr std::string_view doc =
-        "A constraint: a function at a point or over an arc within its relation (spec 0032 sections 1.3, 7.4).";
+    static constexpr std::string_view doc = "A constraint: a function at a point or over an arc within its relation.";
     static constexpr auto fields = std::tuple{
-        field( "function", &T::function, "The function (spec 0032 sections 7.4 and 9.2)." ),
+        field( "function", &T::function, "The function." ),
         field( "body", &T::body, "The orbit's body, one of the universe's; a function of a state's orbit only." ),
-        field( "station", &T::station, "The station, one of the universe's; a station's look only (section 9.3)." ),
+        field( "station", &T::station, "The station, one of the universe's; a station's look only." ),
         field(
             "axes", &T::axes,
             "The axes of a function that needs them: icrf, or the universe's named axes (the place: its body's "
@@ -189,10 +188,10 @@ struct lunorbit::config::Describe< lunorbit::problem::ConstraintForm >
         field(
             "since", &T::since,
             "With 'at': the function's change from this point to that one is what the relation holds, an epoch's a "
-            "duration (section 12.7)." ),
+            "duration." ),
         field( "over", &T::over, "The arc in flight over which it holds." ),
         field( "tolerance", &T::tolerance, "Its tolerance, in the function's unit (a duration for 'epoch')." ),
-        field( "places", &T::places, "Over an arc: its places per revolution (section 7.6); none: 8." ).at_least( 1.0 ),
+        field( "places", &T::places, "Over an arc: its places per revolution; none: 8." ).at_least( 1.0 ),
     };
 };
 
@@ -203,8 +202,7 @@ struct lunorbit::config::Describe< lunorbit::problem::ConstraintDescription >
     static constexpr std::string_view name = "Constraint";
     static constexpr std::string_view key = "name";
     static constexpr std::string_view doc =
-        "A constraint: a function at a point or over an arc within its relation, its values in the function's unit "
-        "(spec 0032 sections 1.3, 7.4, 7.5).";
+        "A constraint: a function at a point or over an arc within its relation, its values in the function's unit.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "Its name, its key in the problem's constraints." ),
         field( "function", &T::function, "The function." ),
@@ -233,9 +231,9 @@ struct lunorbit::config::Describe< lunorbit::problem::ObjectiveForm >
     static constexpr std::string_view doc = "The objective: a function at a point, minimised or maximised.";
     static constexpr auto fields = std::tuple{
         field( "goal", &T::goal, "minimise or maximise." ),
-        field( "function", &T::function, "The function (spec 0032 sections 7.4 and 9.2)." ),
+        field( "function", &T::function, "The function." ),
         field( "body", &T::body, "The orbit's body, one of the universe's; a function of a state's orbit only." ),
-        field( "station", &T::station, "The station, one of the universe's; a station's look only (section 9.3)." ),
+        field( "station", &T::station, "The station, one of the universe's; a station's look only." ),
         field(
             "axes", &T::axes,
             "The axes of a function that needs them: icrf, or the universe's named axes (the place: its body's "
@@ -256,10 +254,9 @@ struct lunorbit::config::Describe< lunorbit::problem::MatchingDescription >
 {
     using T = lunorbit::problem::MatchingDescription;
     static constexpr std::string_view name = "Matching";
-    static constexpr std::string_view doc =
-        "The tolerances of the rows that hold a meeting's two sides together (spec 0032 section 7.2).";
+    static constexpr std::string_view doc = "The tolerances of the rows that hold a meeting's two sides together.";
     static constexpr auto fields = std::tuple{
-        field( "at", &T::at, "In 'matches' only: the meeting, its match or control point (spec 0032 section 12.2)." ),
+        field( "at", &T::at, "In 'matches' only: the meeting, its match or control point." ),
         field( "elements", &T::elements, "The elements matched: cartesian or equinoctial." ),
         field( "position", &T::position, "Cartesian: the position's tolerance.", units::length ).above( 0.0 ),
         field( "velocity", &T::velocity, "Cartesian: the velocity's tolerance.", units::velocity ).above( 0.0 ),
@@ -277,7 +274,7 @@ struct lunorbit::config::Describe< lunorbit::problem::SolverDescription >
 {
     using T = lunorbit::problem::SolverDescription;
     static constexpr std::string_view name = "Solver";
-    static constexpr std::string_view doc = "LUNOPT's settings (spec 0032 section 7.5).";
+    static constexpr std::string_view doc = "LUNOPT's settings.";
     static constexpr auto fields = std::tuple{
         field( "max_iterations", &T::max_iterations, "The iterations' limit; none: 200." ).optional().at_least( 1.0 ),
         field( "max_seconds", &T::max_seconds, "The time limit; none: no limit.", units::time ).above( 0.0 ),
@@ -296,8 +293,7 @@ struct lunorbit::config::Describe< lunorbit::problem::SolverDescription >
         field( "threads", &T::threads, "The threads; none, or 0: the machine's." ).optional().at_least( 0.0 ),
         field(
             "place_rounds", &T::place_rounds,
-            "The rounds of places added where a constraint over an arc leaves its range between them (spec 0032 "
-            "section 7.6); none: 2." )
+            "The rounds of places added where a constraint over an arc leaves its range between them; none: 2." )
             .optional()
             .at_least( 0.0 ),
         field(
@@ -326,9 +322,7 @@ struct lunorbit::config::Describe< lunorbit::problem::ProblemDescription >
     static constexpr bool kind_required = true;
     static constexpr std::string_view doc =
         "A lunorbit problem: the objective, the constraints at a trajectory's points and over its arcs, the matching "
-        "of "
-        "its meetings and the solver's settings (spec 0032 section 7.5). Its unknowns are the trajectory's free "
-        "values.";
+        "of its meetings and the solver's settings. Its unknowns are the trajectory's free values.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "Its name, for messages and results." ),
         field( "objective", &T::objective, "minimise or maximise a function at a point; none: a feasible trajectory." ),
@@ -895,9 +889,8 @@ struct lunorbit::config::Line< lunorbit::problem::ConstraintDescription >
                 impl::head_pattern, impl::name_pattern ),
             false,
             "[mean] [BODY.]FUNCTION[(AXES)] or STATION.FUNCTION then '= V', '<= V', '>= V' or 'in (MIN, MAX)', then "
-            "'@ ARC.start', "
-            "'@ ARC.end', '@ CONTROL' or 'over ARC', after a point 'since POINT' for the change between the two, then "
-            "'| TOLERANCE' if not the function's default (spec 0032 sections 1.3 and 12.7).",
+            "'@ ARC.start', '@ ARC.end', '@ CONTROL' or 'over ARC', after a point 'since POINT' for the change "
+            "between the two, then '| TOLERANCE' if not the function's default.",
             { "Earth.semi_major_axis = 7578 km @ raise.end | 100 m", "Earth.eccentricity <= 0.002 @ raise.end",
               "Earth.perigee_radius >= 6850 km over raise",
               "Earth.inclination(icrf) in (52.9 deg, 53.1 deg) @ raise.end",

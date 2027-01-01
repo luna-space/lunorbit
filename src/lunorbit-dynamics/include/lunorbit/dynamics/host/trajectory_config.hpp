@@ -193,9 +193,8 @@ struct lunorbit::config::Describe< lunorbit::dynamics::CostatesLaw >
     static constexpr std::string_view name = "CostatesLaw";
     static constexpr std::string_view tag = "costates";
     static constexpr std::string_view doc =
-        "The averaged design's law (spec 0032 section 7.9): the thrust along the primer of the osculating equinoctial "
-        "elements ( p, f, g, h, k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, "
-        "linear between them.";
+        "The averaged design's law: the thrust along the primer of the osculating equinoctial elements ( p, f, g, h, "
+        "k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, linear between them.";
     static constexpr auto fields = std::tuple{
         field( "axes", &T::axes, "The elements' axes: icrf, or the universe's axes fixed at an epoch." ),
         field(
@@ -297,9 +296,9 @@ struct lunorbit::config::Describe< lunorbit::dynamics::AsymptoteOrbit >
     static constexpr std::string_view name = "AsymptoteOrbit";
     static constexpr std::string_view tag = "asymptote";
     static constexpr std::string_view doc =
-        "A hyperbola about a body by its asymptote (spec 0036 section 2.2): the periapsis radius, the speed at "
-        "infinity, the asymptote's direction in the frame's axes, the angle of B in the B-plane from T (along S x z) "
-        "towards R, and the true anomaly.";
+        "A hyperbola about a body by its asymptote: the periapsis radius, the speed at infinity, the asymptote's "
+        "direction in the frame's axes, the angle of B in the B-plane from T (along S x z) towards R, and the true "
+        "anomaly.";
     static constexpr auto fields = std::tuple{
         field( "center", &T::center, "The central body, one of the universe's." ),
         field( "frame", &T::frame, "The asymptote's axes, their z the B-plane's pole: icrf, or the universe's." ),
@@ -321,9 +320,8 @@ struct lunorbit::config::Describe< lunorbit::dynamics::CartesianOrbit >
     static constexpr std::string_view name = "CartesianOrbit";
     static constexpr std::string_view tag = "cartesian";
     static constexpr std::string_view doc =
-        "A Cartesian state about a body (spec 0032 section 10.1): the position in its axes and the velocity relative "
-        "to them (the transport term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial "
-        "components).";
+        "A Cartesian state about a body: the position in its axes and the velocity relative to them (the transport "
+        "term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial components).";
     static constexpr auto fields = std::tuple{
         field( "center", &T::center, "The central body, one of the universe's." ),
         field( "frame", &T::frame, "The components' axes: icrf, or the universe's named axes." ),
@@ -411,7 +409,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::EndConditionForm >
     using T = lunorbit::dynamics::EndConditionForm;
     static constexpr std::string_view name = "EndCondition";
     static constexpr std::string_view doc =
-        "Where an arc's propagation stops, one of a duration, an epoch and an event (spec 0032 section 12.1).";
+        "Where an arc's propagation stops, one of a duration, an epoch and an event.";
     static constexpr auto fields = std::tuple{
         field( "duration", &T::duration, "How long it flies, ahead or back: 0 or more.", units::time ).at_least( 0.0 ),
         field( "epoch", &T::epoch, "When it stops, in TDB." ),
@@ -831,9 +829,7 @@ struct lunorbit::config::Line< lunorbit::dynamics::EndCondition >
         any.items.push_back( Line< Epoch >::schema( unit ) );
         any.items.push_back( Line< lunorbit::dynamics::ArcEvent >::schema( unit ) );
         add( n, "anyOf", std::move( any ) );
-        add(
-            n, "description",
-            quoted( "Where the arc's propagation stops: a duration, an epoch or an event (spec 0032 section 12.1)." ) );
+        add( n, "description", quoted( "Where the arc's propagation stops: a duration, an epoch or an event." ) );
         return n;
     }
 };
@@ -845,8 +841,8 @@ struct lunorbit::config::Describe< lunorbit::dynamics::TimelineEntry >
     static constexpr std::string_view name = "TimelineEntry";
     static constexpr std::string_view key = "name";
     static constexpr std::string_view doc =
-        "A timeline's entry in time order (spec 0032 section 12.1): a control point (a state), an arc in flight "
-        "until its end, an impulse (section 7.3) or a match.";
+        "A timeline's entry in time order: a control point (a state), an arc in flight until its end, an impulse or a "
+        "match.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "Its name, unique in the timeline; addresses and constraints name it." ),
         field( "type", &T::type, "control, flight, impulse or match; left out: flight." ).optional(),
@@ -882,7 +878,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::TrajectoryDescription >
     static constexpr bool kind_required = true;
     static constexpr std::string_view doc =
         "A lunorbit trajectory: a spacecraft's timeline of control points, arcs and matches in time order, in a "
-        "universe's dynamics (spec 0032 sections 6 and 12).";
+        "universe's dynamics.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "Its name, for messages and results." ),
         field(

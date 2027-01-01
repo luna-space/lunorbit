@@ -215,17 +215,23 @@ add_test(NAME example_python_products
     COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/products.py")
 set_tests_properties(example_python_products PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")
 
+# The example behind docs/guide/planning.md.
+add_test(NAME example_python_planning
+    COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/planning.py"
+            "${PROJECT_SOURCE_DIR}/examples/leo_plan.yaml" --out "${CMAKE_CURRENT_BINARY_DIR}/plan_out")
+set_tests_properties(example_python_planning PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")
+
 # The example behind docs/guide/scenarios.md.
 add_test(NAME example_python_scenario
     COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/scenario.py"
             "${PROJECT_SOURCE_DIR}/examples/scenario/scenario.yaml")
 set_tests_properties(example_python_scenario PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")
-# Section 7 of docs/guide/scenarios.md: the Earth and the Moon.
+# Section 1 of docs/guide/three-body.md: the Earth and the Moon.
 add_test(NAME example_python_scenario_earth_moon
     COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/scenario_earth_moon.py"
             "${PROJECT_SOURCE_DIR}/examples/scenario/earth_moon/scenario.yaml")
 set_tests_properties(example_python_scenario_earth_moon PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")
-# Section 8 of docs/guide/scenarios.md: the three-body problem.
+# Sections 2 to 4 of docs/guide/three-body.md: the circular problem, its families, their manifolds.
 add_test(NAME example_python_scenario_cr3bp
     COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/scenario_cr3bp.py"
             "${PROJECT_SOURCE_DIR}/examples/scenario/cr3bp")
@@ -244,17 +250,17 @@ add_test(NAME example_python_scenario_moon
     COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/scenario_moon.py"
             "${PROJECT_SOURCE_DIR}/examples/scenario/moon")
 set_tests_properties(example_python_scenario_moon PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")
-# Section 10 of docs/guide/scenarios.md: transfers to the Moon.
+# Section 2 of docs/guide/moon.md: transfers to the Moon.
 add_test(NAME example_python_scenario_transfer
     COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/scenario_transfer.py"
             "${PROJECT_SOURCE_DIR}/examples/scenario/cr3bp")
 set_tests_properties(example_python_scenario_transfer PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")
-# Section 11 of docs/guide/scenarios.md: eclipses and the Sun's geometry.
+# Section 3 of docs/guide/moon.md: eclipses and the Sun's geometry.
 add_test(NAME example_python_scenario_eclipses
     COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/scenario_eclipses.py"
             "${PROJECT_SOURCE_DIR}/examples/scenario/moon")
 set_tests_properties(example_python_scenario_eclipses PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")
-# Section 12 of docs/guide/scenarios.md: a guess tool of one's own, scanned, and its impulses made finite burns.
+# docs/guide/guesses.md: a guess tool of one's own, scanned, and its impulses made finite burns.
 add_test(NAME example_python_scenario_guess
     COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/scenario_guess.py"
             --out "${CMAKE_CURRENT_BINARY_DIR}/guess_out")

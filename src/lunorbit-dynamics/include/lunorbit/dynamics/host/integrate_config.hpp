@@ -16,7 +16,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::Options >
 {
     using T = lunorbit::dynamics::Options;
     static constexpr std::string_view name = "IntegratorOptions";
-    static constexpr std::string_view doc = "DOP853's tolerances and limits (spec 0003).";
+    static constexpr std::string_view doc = "DOP853's tolerances and limits.";
     static constexpr auto fields = std::tuple{
         field( "rtol", &T::rtol, "The relative tolerance." ).optional().positive(),
         field( "atol", &T::atol, "The absolute tolerance." ).optional().positive(),

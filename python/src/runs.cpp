@@ -97,12 +97,12 @@ void bind_runs( nb::module_& od, nb::module_& plan )
                 return unwrap( est::read_run( unwrap( cfg::read_file( path ) ), path.string() ) );
             },
             "path"_a,
-            "A run file read (spec 0018); its relative paths stay as written, against the file's directory when it "
-            "is run. Errors name the field and its line." )
+            "A run file read; its relative paths stay as written, against the file's directory when it is run. Errors "
+            "name the field and its line." )
         .def_static(
             "read", []( std::string_view text, const std::string& file )
             { return unwrap( est::read_run( text, file ) ); }, "text"_a, nb::kw_only(), "file"_a = "",
-            "A run description from YAML text (spec 0018); `file` names the text in errors." )
+            "A run description from YAML text; `file` names the text in errors." )
         .def(
             "write", []( const est::RunDescription& d ) { return est::write_run( d ); },
             "Its document: block-style YAML that read reads back to the same description." )
@@ -147,9 +147,8 @@ void bind_runs( nb::module_& od, nb::module_& plan )
         "run", []( const std::filesystem::path& path, const std::optional< std::filesystem::path >& directory )
         { return PyRunResult{ std::make_shared< est::RunResult >( unwrap( est::run_file( path, directory ) ) ) }; },
         "path"_a, nb::kw_only(), "directory"_a = nb::none(), nb::call_guard< nb::gil_scoped_release >(),
-        "Runs a run file (spec 0018): the OD, the prediction and the products, into the file's products directory "
-        "or `directory`; errors name the field and its line. The run file names a model file, as lunorbit-od reads it "
-        "(spec 0018)." );
+        "Runs a run file: the OD, the prediction and the products, into the file's products directory or `directory`; "
+        "errors name the field and its line. The run file names a model file, as lunorbit-od reads it." );
     od.def(
         "_run_reporting",
         []( const std::filesystem::path& path, const std::optional< std::filesystem::path >& directory ) -> nb::object
@@ -171,11 +170,11 @@ void bind_runs( nb::module_& od, nb::module_& plan )
             return d;
         },
         "path"_a, "directory"_a = nb::none(),
-        "run for the command line (spec 0018, increment 4): the RunResult, or for a failed run a dictionary "
-        "with its stage, the error as text and the error document's path (None if it could not be written)." );
+        "run for the command line: the RunResult, or for a failed run a dictionary with its stage, the error as text "
+        "and the error document's path (None if it could not be written)." );
     od.def( "error_schema", &est::error_schema, "The JSON Schema of a failed run's error documents." );
-    plan.def( "schema", &est::plan_schema, "The JSON Schema of plan files (spec 0021)." );
-    plan.def( "result_schema", &est::plan_result_schema, "The JSON Schema of plan documents (spec 0021)." );
+    plan.def( "schema", &est::plan_schema, "The JSON Schema of plan files." );
+    plan.def( "result_schema", &est::plan_result_schema, "The JSON Schema of plan documents." );
     plan.def(
         "_run_reporting",
         []( const std::filesystem::path& path, const std::optional< std::filesystem::path >& directory ) -> nb::object
@@ -199,8 +198,8 @@ void bind_runs( nb::module_& od, nb::module_& plan )
             return d;
         },
         "path"_a, "directory"_a = nb::none(),
-        "run for the command line (spec 0021): {'document', 'directory'}, or for a failed plan {'stage', "
-        "'text', 'error_document'} (the error document's path, None if it could not be written)." );
+        "run for the command line: {'document', 'directory'}, or for a failed plan {'stage', 'text', "
+        "'error_document'} (the error document's path, None if it could not be written)." );
     plan.def(
         "run",
         []( const std::filesystem::path& path, const std::optional< std::filesystem::path >& directory )
@@ -217,9 +216,9 @@ void bind_runs( nb::module_& od, nb::module_& plan )
             return to_python( cfg::write_document( result->document, est::plan_result_schema_version ) );
         },
         "path"_a, nb::kw_only(), "directory"_a = nb::none(),
-        "Runs a plan file (spec 0021): the burns of its strategy solved for its targets, their uncertainty, the orbit "
-        "with them as an OEM; the plan document as a dictionary. Products go to the file's products directory or "
-        "`directory`; a failure raises lunorbit.Error and leaves error.json there." );
+        "Runs a plan file: the burns of its strategy solved for its targets, their uncertainty, the orbit with them "
+        "as an OEM; the plan document as a dictionary. Products go to the file's products directory or `directory`; a "
+        "failure raises lunorbit.Error and leaves error.json there." );
     plan.def(
         "read_result",
         []( const std::filesystem::path& path )

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# The trajectory behind docs/guide/scenarios.md section 7: from the x axis of the Earth and the Moon's turning axes,
+# The trajectory behind docs/guide/three-body.md section 1: from the x axis of the Earth and the Moon's turning axes,
 # 60 000 km from their barycentre, its speed along y free, until it crosses that axis again.
 schema_version: 2
 kind: trajectory

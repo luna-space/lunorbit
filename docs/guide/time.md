@@ -8,8 +8,6 @@ written in. The scales are `UTC`, `TAI`, `TT`, `TDB` and `GPS`; seconds are plai
 PYTHONPATH=build/gate/python python examples/time.py
 ```
 
-The design is spec 0042, section 4.1.
-
 ## 1. Epochs from text
 
 The text is the documents': a calendar date, or days from 2000-01-01T00:00:00 of the scale, then the scale. The

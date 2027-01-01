@@ -1,12 +1,12 @@
 # The trajectory: `kind: trajectory`
 
-<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->
+<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->
 
-A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]` (spec 0032 section 1.2). Limits are in the internal unit. The document's root type comes first.
+A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]`, explained in the guide's [scenario page](../guide/scenarios.md). Limits are in the internal unit. The document's root type comes first.
 
 ## Trajectory
 
-A lunorbit trajectory: a spacecraft's timeline of control points, arcs and matches in time order, in a universe's dynamics (spec 0032 sections 6 and 12).
+A lunorbit trajectory: a spacecraft's timeline of control points, arcs and matches in time order, in a universe's dynamics.
 
 A document: `kind: trajectory`.
 
@@ -18,7 +18,7 @@ A document: `kind: trajectory`.
 
 ## TimelineEntry
 
-A timeline's entry in time order (spec 0032 section 12.1): a control point (a state), an arc in flight until its end, an impulse (section 7.3) or a match.
+A timeline's entry in time order: a control point (a state), an arc in flight until its end, an impulse or a match.
 
 An entry of a list by name: `name` is its name.
 
@@ -57,7 +57,7 @@ An alternative: `type: keplerian`.
 
 ## CartesianOrbit
 
-A Cartesian state about a body (spec 0032 section 10.1): the position in its axes and the velocity relative to them (the transport term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial components).
+A Cartesian state about a body: the position in its axes and the velocity relative to them (the transport term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial components).
 
 An alternative: `type: cartesian`.
 
@@ -74,7 +74,7 @@ An alternative: `type: cartesian`.
 
 ## AsymptoteOrbit
 
-A hyperbola about a body by its asymptote (spec 0036 section 2.2): the periapsis radius, the speed at infinity, the asymptote's direction in the frame's axes, the angle of B in the B-plane from T (along S x z) towards R, and the true anomaly.
+A hyperbola about a body by its asymptote: the periapsis radius, the speed at infinity, the asymptote's direction in the frame's axes, the angle of B in the B-plane from T (along S x z) towards R, and the true anomaly.
 
 An alternative: `type: asymptote`.
 
@@ -137,7 +137,7 @@ An alternative: `type: stereographic`.
 
 ## CostatesLaw
 
-The averaged design's law (spec 0032 section 7.9): the thrust along the primer of the osculating equinoctial elements ( p, f, g, h, k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, linear between them.
+The averaged design's law: the thrust along the primer of the osculating equinoctial elements ( p, f, g, h, k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, linear between them.
 
 An alternative: `type: costates`.
 
@@ -158,7 +158,7 @@ A costate node's long form: what its line says, key by key.
 
 ## EndCondition
 
-Where an arc's propagation stops, one of a duration, an epoch and an event (spec 0032 section 12.1).
+Where an arc's propagation stops, one of a duration, an epoch and an event.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|

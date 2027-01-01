@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/scenarios.md section 7: a symmetric orbit in the Earth and the Moon's turning axes,
+"""The program behind docs/guide/three-body.md section 1: a symmetric orbit in the Earth and the Moon's turning axes,
 the half revolution's end found by its event and its start's speed by the solve. Run by ctest when the Python bindings
 are built:
 

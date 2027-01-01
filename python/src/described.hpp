@@ -500,7 +500,7 @@ nb::class_< T >& bind_table_methods( nb::class_< T >& c )
         "From a dictionary with the fields of a file (values with units as text)." );
     c.def_static(
         "table", []() { return to_python( cfg::tables< T >() ); },
-        "The field table as data (spec 0032 section 8.1): this type's and every type it reaches." );
+        "The field table as data: this type's and every type it reaches." );
     return c;
 }
 
@@ -630,21 +630,22 @@ std::string default_text( const M& v )
     }
 }
 
-// def __init__(self, *, key: type = default, ...) -> None, from the table.
+// def __init__(self, *, key: type = default, ...) -> None, from the table; a type without fields takes nothing (a bare
+// star before nothing is not Python).
 template< class T >
 std::string constructor_signature()
 {
-    std::string out = "def __init__(self, *";
+    std::string fields;
     const T defaults{};
     cfg::for_each_field< T >(
         [&]( const auto& f )
         {
             using M = std::remove_cvref_t< decltype( f ) >::member_type;
-            out += std::format(
+            fields += std::format(
                 ", {}: {} = {}", python_name( f.key ), field_annotation< M >( is_marked( f ) ),
                 default_text( defaults.*( f.member ) ) );
         } );
-    return out + ") -> None";
+    return std::format( "def __init__(self{}{}) -> None", fields.empty() ? "" : ", *", fields );
 }
 
 // Defines the constructors waiting for their signatures; module init calls it after every class is bound.

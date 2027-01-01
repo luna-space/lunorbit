@@ -291,7 +291,7 @@ struct LoadedModel
         if ( taken( "mass" ) )
         {
             return std::unexpected{ error(
-                "model", "the parameter 'mass' is not the spacecraft's mass_parameter: name it there (spec 0027)" ) };
+                "model", "the parameter 'mass' is not the spacecraft's mass_parameter: name it there" ) };
         }
         model.parameters.push_back( { .name = "mass", .value = spacecraft.mass } );
         spacecraft.mass_parameter = "mass";

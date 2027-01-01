@@ -655,7 +655,7 @@ namespace detail::transfer_impl
     {
         return std::unexpected{ Error{
             .component = "problem.transfer",
-            .message = std::format( "the path constraint {}: {} (spec 0028 (82))", path_name( c.function ), why ) } };
+            .message = std::format( "the path constraint {}: {}", path_name( c.function ), why ) } };
     };
     if ( std::isnan( c.min ) && std::isnan( c.max ) )
     {
@@ -1064,8 +1064,7 @@ struct TransferResult
     {
         return std::unexpected{ Error{ .component = "problem.transfer",
                                        .message = "a start given by its elements, a range at the target, path "
-                                                  "constraints, the Sun, the Moon or eclipses: the collocation's (spec "
-                                                  "0028 (56), (58), (82), (72), (74))" } };
+                                                  "constraints, the Sun, the Moon or eclipses: the collocation's" } };
     }
     const DenseProblem p = transfer_problem( s );
     Eigen::VectorXd objective = Eigen::VectorXd::Zero( static_cast< Eigen::Index >( transfer_unknowns( s ) ) );
@@ -1189,8 +1188,8 @@ template< class F >
     if ( s.model.sun_exclusion > 0.0 )
     {
         return error(
-            "a design with the zone about the Sun's line flown in dynamics: not built (spec 0028 (87)); the law flown "
-            "in the average has it" );
+            "a design with the zone about the Sun's line flown in dynamics: not built; the law flown in the average "
+            "has it" );
     }
     if ( !s.model.eclipses )
     {
@@ -1207,7 +1206,7 @@ template< class F >
     }
     return error(
         "a design with eclipses flown in dynamics without the body's shadow (a radiation pressure term with "
-        "occulters, spec 0028 (76))" );
+        "occulters)" );
 }
 
 } // namespace detail::transfer_impl
@@ -1347,15 +1346,15 @@ struct EnginePieces
         std::ranges::any_of( law.fractions, [&]( double phi ) { return phi != law.fractions.front(); } );
     if ( varying )
     {
-        return error( "the engine's switch flies one fraction for the whole law, not one a node (spec 0041 2.3)" );
+        return error( "the engine's switch flies one fraction for the whole law, not one a node" );
     }
     if ( s.model.placement != dynamics::Placement::Nodes )
     {
-        return error( "the engine's switch flies arcs about the nodes alone (spec 0030 (4))" );
+        return error( "the engine's switch flies arcs about the nodes alone" );
     }
     if ( s.model.pointing_r != 0.0 || s.model.pointing_t != 0.0 || s.model.pointing_n != 0.0 )
     {
-        return error( "the engine's switch flies the law without a pointing error (spec 0041 2.3)" );
+        return error( "the engine's switch flies the law without a pointing error" );
     }
     return std::nullopt;
 }
@@ -1445,8 +1444,7 @@ template< class F >
     const bool own = engine == FlightSwitch::Engine;
     if ( own && s.model.eclipses && !( light_threshold > 0.0 && light_threshold < 1.0 ) )
     {
-        return std::unexpected{ detail::transfer_impl::error(
-            "the light's threshold within ( 0, 1 ) (spec 0041 (2))" ) };
+        return std::unexpected{ detail::transfer_impl::error( "the light's threshold within ( 0, 1 )" ) };
     }
     if ( const auto refused = own ? detail::transfer_impl::engine_refused( s, *law ) : std::nullopt )
     {

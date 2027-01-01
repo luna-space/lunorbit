@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/orbits.md, sections 5 and 6 (the interface's acceptance script A9, ADR-0036):
-Lambert's problem between two positions, one solution, every solution and many problems at once; the transfers from
-the Earth to Mars over a grid of departures and arrivals, their least departure energy, and the table plotted. Run
-by ctest when the Python bindings are built:
+"""The program behind docs/guide/orbits.md, sections 5 and 6: Lambert's problem between two positions, one solution,
+every solution and many problems at once; the transfers from the Earth to Mars over a grid of departures and arrivals,
+their least departure energy, and the table plotted. Run by ctest when the Python bindings are built:
 
     PYTHONPATH=build/gate/python python examples/porkchop.py [porkchop.png]
 """

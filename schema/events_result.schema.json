@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "lunorbit orbit events result",
   "type": "object",
-  "description": "What `lunorbit-events` found (spec 0024, 'The file contract').",
+  "description": "What `lunorbit-events` found.",
   "properties": {
     "schema_version": {
       "const": 1,
@@ -130,7 +130,7 @@
     },
     "Eclipse": {
       "type": "object",
-      "description": "An eclipse by the Earth (spec 0024 (3)): its contacts in UTC, empty where it has none or is cut.",
+      "description": "An eclipse by the Earth: its contacts in UTC, empty where it has none or is cut.",
       "properties": {
         "penumbra_start": {
           "type": "string",
@@ -178,7 +178,7 @@
     },
     "Node": {
       "type": "object",
-      "description": "A crossing of the equator (spec 0024 (4)-(7)).",
+      "description": "A crossing of the equator.",
       "properties": {
         "epoch": {
           "type": "string",

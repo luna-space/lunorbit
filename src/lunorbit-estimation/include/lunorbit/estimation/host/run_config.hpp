@@ -484,8 +484,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::SegmentsDescription >
     using T = lunorbit::estimation::SegmentsDescription;
     static constexpr std::string_view name = "Segments";
     static constexpr std::string_view doc =
-        "The arc's segments (spec 0014): by a length from the start (a last segment shorter than half the length "
-        "joins the one before it), or by boundaries.";
+        "The arc's segments: by a length from the start (a last segment shorter than half the length joins the one "
+        "before it), or by boundaries.";
     static constexpr auto fields = std::tuple{
         field( "length", &T::length, "Segment length; 0: boundaries.", units::time ).optional(),
         field( "boundaries", &T::boundaries, "Interior boundaries, increasing, inside the arc (GPS)." ).optional(),
@@ -506,8 +506,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::FixesDescription >
     static constexpr auto fields = std::tuple{
         field(
             "files", &T::files,
-            "SP3 files (with `satellite`) or fixes files (spec 0018), all of one kind, in time order; relative "
-            "paths resolve against the directory of the run file." ),
+            "SP3 files (with `satellite`) or fixes files, all of one kind, in time order; relative paths resolve "
+            "against the directory of the run file." ),
         field( "satellite", &T::satellite, "The satellite's ID in the SP3 files, such as L47." ).optional(),
         field(
             "step", &T::step,
@@ -543,8 +543,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::AntennaDescription >
     using T = lunorbit::estimation::AntennaDescription;
     static constexpr std::string_view name = "Antenna";
     static constexpr std::string_view doc =
-        "The fixes' offset from the centre of mass in the orbit's RTN axes (spec 0015 (2a)): known, or estimated "
-        "from these values as the initial and a priori values.";
+        "The fixes' offset from the centre of mass in the orbit's RTN axes: known, or estimated from these values as "
+        "the initial and a priori values.";
     static constexpr auto fields = std::tuple{
         field( "radial", &T::radial, "Radial offset.", units::length ),
         field(
@@ -561,7 +561,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::Dop853Description >
 {
     using T = lunorbit::estimation::Dop853Description;
     static constexpr std::string_view name = "Dop853";
-    static constexpr std::string_view doc = "DOP853 (spec 0003) with relative and absolute tolerances.";
+    static constexpr std::string_view doc = "DOP853 with relative and absolute tolerances.";
     static constexpr std::string_view tag = "dop853";
     static constexpr auto fields = std::tuple{
         field( "rtol", &T::rtol, "Relative tolerance." ).optional(),
@@ -574,7 +574,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::StormerCowellDescriptio
 {
     using T = lunorbit::estimation::StormerCowellDescription;
     static constexpr std::string_view name = "StormerCowell";
-    static constexpr std::string_view doc = "Stormer-Cowell at a fixed step (spec 0013).";
+    static constexpr std::string_view doc = "Stormer-Cowell at a fixed step.";
     static constexpr std::string_view tag = "stormer_cowell";
     static constexpr auto fields = std::tuple{
         field( "step", &T::step, "The step; 0: the step rule.", units::time ).optional(),
@@ -587,23 +587,22 @@ struct lunorbit::config::Describe< lunorbit::estimation::SettingsDescription >
 {
     using T = lunorbit::estimation::SettingsDescription;
     static constexpr std::string_view name = "Settings";
-    static constexpr std::string_view doc = "The estimator's settings (spec 0015).";
+    static constexpr std::string_view doc = "The estimator's settings.";
     static constexpr auto fields = std::tuple{
         field( "integrator", &T::integrator, "The integrator." ).optional(),
         field(
             "max_iterations", &T::max_iterations,
-            "Gauss-Newton iterations; beyond them the last is the result, not converged (spec 0015 revision 8)." )
+            "Gauss-Newton iterations; beyond them the last is the result, not converged." )
             .optional(),
         field( "epsilon", &T::epsilon, "Convergence: the largest step in formal standard deviations." ).optional(),
-        field( "edit", &T::edit, "Editing threshold k (spec 0015 (8)); 0: no editing." ).optional(),
+        field( "edit", &T::edit, "Editing threshold k; 0: no editing." ).optional(),
         field(
             "edit_iterations", &T::edit_iterations,
-            "Linearisations after the first that decide the edits; then they are frozen (spec 0015 revision 8)." )
+            "Linearisations after the first that decide the edits; then they are frozen." )
             .optional(),
         field(
             "edit_cap", &T::edit_cap,
-            "The largest share of the fixes edited, those with the largest residuals; 0: no cap (spec 0015 "
-            "revision 8)." )
+            "The largest share of the fixes edited, those with the largest residuals; 0: no cap." )
             .optional(),
     };
 };
@@ -638,8 +637,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::ConsiderDescription >
     using T = lunorbit::estimation::ConsiderDescription;
     static constexpr std::string_view name = "Consider";
     static constexpr std::string_view doc =
-        "A consider parameter of the prediction (spec 0017 (4)): its standard deviation in its own unit, or a share "
-        "of its value in the prediction (revision 2).";
+        "A consider parameter of the prediction: its standard deviation in its own unit, or a share of its value in "
+        "the prediction.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "The parameter." ),
         field( "sigma", &T::sigma, "Its standard deviation." ).optional(),
@@ -665,8 +664,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::Estimated >
         field( "sigma", &T::sigma, "A priori standard deviation, in the parameter's unit; 0: none." ).optional(),
         field(
             "step", &T::step,
-            "With per_segment: one value per step of this length from the arc's start, for the segments whose "
-            "middle the step holds (spec 0015 (4a)); none: one value per segment.",
+            "With per_segment: one value per step of this length from the arc's start, for the segments whose middle "
+            "the step holds; none: one value per segment.",
             units::time )
             .optional(),
     };
@@ -677,13 +676,12 @@ struct lunorbit::config::Describe< lunorbit::estimation::PredictionDescription >
 {
     using T = lunorbit::estimation::PredictionDescription;
     static constexpr std::string_view name = "Prediction";
-    static constexpr std::string_view doc = "The prediction past the arc and its covariance (spec 0017).";
+    static constexpr std::string_view doc = "The prediction past the arc and its covariance.";
     static constexpr auto fields = std::tuple{
         field( "duration", &T::duration, "How far past `from` the prediction runs.", units::time ),
         field( "from", &T::from, "Where it starts, inside the arc (GPS); none: the arc's end." ),
-        field( "values", &T::values, "Parameters given for the prediction (spec 0017 (3))." ).optional(),
-        field( "consider", &T::consider, "Consider parameters: standard deviations, not estimated (spec 0017 (4))." )
-            .optional(),
+        field( "values", &T::values, "Parameters given for the prediction." ).optional(),
+        field( "consider", &T::consider, "Consider parameters: standard deviations, not estimated." ).optional(),
         field(
             "mean_over", &T::mean_over,
             "A parameter estimated per segment: the mean over the segments of this time before `from`.", units::time )
@@ -697,7 +695,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::OemDescription >
 {
     using T = lunorbit::estimation::OemDescription;
     static constexpr std::string_view name = "OemProduct";
-    static constexpr std::string_view doc = "The ephemeris as a CCSDS OEM (spec 0017, 'The product').";
+    static constexpr std::string_view doc = "The ephemeris as a CCSDS OEM.";
     static constexpr auto fields = std::tuple{
         field( "file", &T::file, "The file, in the products' directory." ),
         field( "object_name", &T::object_name, "OBJECT_NAME." ),
@@ -727,8 +725,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::RtnVelocityDescription 
     using T = lunorbit::estimation::RtnVelocityDescription;
     static constexpr std::string_view name = "RtnVelocity";
     static constexpr std::string_view doc =
-        "Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF (spec "
-        "0027), x, y and z instead.";
+        "Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF, x, y and "
+        "z instead.";
     static constexpr auto fields = std::tuple{
         field( "radial", &T::radial, "Radial.", units::velocity ).optional(),
         field( "along_track", &T::along_track, "Along-track.", units::velocity ).optional(),
@@ -745,8 +743,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::ThrustVectorDescription
     using T = lunorbit::estimation::ThrustVectorDescription;
     static constexpr std::string_view name = "ThrustVector";
     static constexpr std::string_view doc =
-        "A finite burn's thrust (spec 0027) in the orbit's radial, along-track and cross-track axes, or in ICRF (x, "
-        "y, z), by the manoeuvre's frame.";
+        "A finite burn's thrust in the orbit's radial, along-track and cross-track axes, or in ICRF (x, y, z), by the "
+        "manoeuvre's frame.";
     static constexpr auto fields = std::tuple{
         field( "radial", &T::radial, "Radial.", units::force ).optional(),
         field( "along_track", &T::along_track, "Along-track.", units::force ).optional(),
@@ -762,7 +760,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::ProfileStepDescription 
 {
     using T = lunorbit::estimation::ProfileStepDescription;
     static constexpr std::string_view name = "ProfileStep";
-    static constexpr std::string_view doc = "One level of a finite burn's thrust profile (spec 0027).";
+    static constexpr std::string_view doc = "One level of a finite burn's thrust profile.";
     static constexpr auto fields = std::tuple{
         field(
             "until", &T::until, "Until this time after the burn's start; absent: the burn's end (the last step only).",
@@ -778,8 +776,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::DeltaVDescription >
     using T = lunorbit::estimation::DeltaVDescription;
     static constexpr std::string_view name = "DeltaVPrior";
     static constexpr std::string_view doc =
-        "An a priori of the velocity change a finite burn executed (spec 0027): its thrust's magnitude by the rocket "
-        "equation, the direction as given.";
+        "An a priori of the velocity change a finite burn executed: its thrust's magnitude by the rocket equation, "
+        "the direction as given.";
     static constexpr auto fields = std::tuple{
         field( "value", &T::value, "The velocity change.", units::velocity ),
         field( "sigma", &T::sigma, "Its standard deviation.", units::velocity ),
@@ -792,13 +790,12 @@ struct lunorbit::config::Describe< lunorbit::estimation::ManoeuvreDescription >
     using T = lunorbit::estimation::ManoeuvreDescription;
     static constexpr std::string_view name = "Manoeuvre";
     static constexpr std::string_view doc =
-        "A manoeuvre (spec 0019) at an epoch inside the arc, estimated from these values as the initial and a priori "
-        "values, or applied as given; after the arc's end, planned, applied in the prediction. Impulsive: the "
-        "velocity change in the orbit's RTN axes, or in ICRF (x, y, z) with frame icrf; its mass change is "
-        "delta_mass or comes from specific_impulse, with neither the mass stays. Finite, with a duration (spec "
-        "0027): the thrust of the spacecraft's thruster in the frame over the duration, with an optional profile of "
-        "levels and an a priori of the velocity change executed; the propellant from the thruster's specific "
-        "impulse.";
+        "A manoeuvre at an epoch inside the arc, estimated from these values as the initial and a priori values, or "
+        "applied as given; after the arc's end, planned, applied in the prediction. Impulsive: the velocity change in "
+        "the orbit's RTN axes, or in ICRF (x, y, z) with frame icrf; its mass change is delta_mass or comes from "
+        "specific_impulse, with neither the mass stays. Finite, with a duration: the thrust of the spacecraft's "
+        "thruster in the frame over the duration, with an optional profile of levels and an a priori of the velocity "
+        "change executed; the propellant from the thruster's specific impulse.";
     static constexpr auto fields = std::tuple{
         field( "epoch", &T::epoch, "The epoch (GPS); of a finite burn, its start." ),
         field( "frame", &T::frame, "rtn (the default) or icrf (wheel off-loading)." ).optional(),
@@ -811,17 +808,16 @@ struct lunorbit::config::Describe< lunorbit::estimation::ManoeuvreDescription >
         field( "sigma", &T::sigma, "A priori standard deviations of the components; none: none." ),
         field( "estimated", &T::estimated, "Estimated (true) or applied as given." ).optional(),
         field(
-            "delta_mass", &T::delta_mass,
-            "The mass change of the burn, negative: the propellant spent as reported (spec 0019 (3)).", units::mass )
+            "delta_mass", &T::delta_mass, "The mass change of the burn, negative: the propellant spent as reported.",
+            units::mass )
             .optional(),
         field(
             "specific_impulse", &T::specific_impulse,
             "The thruster's specific impulse: the mass change by the rocket equation from the burn's own velocity "
-            "change, the estimated one where it is estimated (spec 0019 (4)).",
+            "change, the estimated one where it is estimated.",
             units::time )
             .optional(),
-        field( "duration", &T::duration, "A finite burn's duration (spec 0027); absent: an impulse.", units::time )
-            .optional(),
+        field( "duration", &T::duration, "A finite burn's duration; absent: an impulse.", units::time ).optional(),
         field( "thruster", &T::thruster, "A finite burn's thruster, one of the model's spacecraft's." ).optional(),
         field( "thrust", &T::thrust, "A finite burn's thrust in the frame, at level 1." ),
         field(
@@ -838,8 +834,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::PreviousDescription >
     using T = lunorbit::estimation::PreviousDescription;
     static constexpr std::string_view name = "Previous";
     static constexpr std::string_view doc =
-        "The previous run's products as this run's start and a priori (spec 0018): its result document, whose OEM "
-        "(GCRF, with a covariance) must cover this run's t0.";
+        "The previous run's products as this run's start and a priori: its result document, whose OEM (GCRF, with a "
+        "covariance) must cover this run's t0.";
     static constexpr auto fields = std::tuple{
         field( "result", &T::result, "The previous result document; relative to the directory of the run file." ),
         field( "x0", &T::x0, "x0 from the previous OEM at t0." ).optional(),
@@ -875,18 +871,18 @@ struct lunorbit::config::Describe< lunorbit::estimation::RunDescription >
     static constexpr std::string_view name = "Run";
     static constexpr std::string_view kind = "run";
     static constexpr std::string_view doc =
-        "An OD run (spec 0018): the model, the arc, the fixes, what is estimated, the products.";
+        "An OD run: the model, the arc, the fixes, what is estimated, the products.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "A name, in the result." ).optional(),
-        field( "model", &T::model, "The model file (spec 0007); its relative paths resolve against its directory." ),
+        field( "model", &T::model, "The model file; its relative paths resolve against its directory." ),
         field( "arc", &T::arc, "The arc." ),
         field( "segments", &T::segments, "Segments; none: one." ),
         field( "fixes", &T::fixes, "The fixes." ),
-        field( "x0", &T::x0, "The initial state at t0; none: from the fixes (spec 0015, 'Initial state')." ),
+        field( "x0", &T::x0, "The initial state at t0; none: from the fixes." ),
         field( "x0_sigma", &T::x0_sigma, "A priori standard deviations of x0; none: no a priori." ),
         field( "estimated", &T::estimated, "The model parameters to estimate; the others stay nominal." ).optional(),
         field( "antenna", &T::antenna, "The fixes' offset from the centre of mass." ),
-        field( "manoeuvres", &T::manoeuvres, "Impulsive manoeuvres at epochs inside the arc (spec 0019)." ).optional(),
+        field( "manoeuvres", &T::manoeuvres, "Impulsive manoeuvres at epochs inside the arc." ).optional(),
         field( "previous", &T::previous, "The previous run's products as the start and a priori." ),
         field( "settings", &T::settings, "The estimator's settings." ).optional(),
         field( "prediction", &T::prediction, "The prediction past the arc." ),
@@ -970,7 +966,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::ParameterRecord >
         field( "values", &T::values, "Its values." ),
         field(
             "first_segment", &T::first_segment,
-            "For a parameter with steps of its own (spec 0015 (4a)): the first segment of each value." )
+            "For a parameter with steps of its own: the first segment of each value." )
             .optional(),
     };
 };
@@ -994,7 +990,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::EstimateRecord >
 {
     using T = lunorbit::estimation::EstimateRecord;
     static constexpr std::string_view name = "Estimate";
-    static constexpr std::string_view doc = "The estimates (spec 0015): q with its covariance.";
+    static constexpr std::string_view doc = "The estimates: q with its covariance.";
     static constexpr auto fields = std::tuple{
         field( "columns", &T::columns, "The names of the columns of q." ),
         field( "q", &T::q, "The estimates." ),
@@ -1012,10 +1008,10 @@ struct lunorbit::config::Describe< lunorbit::estimation::ManoeuvreRecord >
 {
     using T = lunorbit::estimation::ManoeuvreRecord;
     static constexpr std::string_view name = "ManoeuvreRecord";
-    static constexpr std::string_view doc = "A manoeuvre as estimated or applied (spec 0019).";
+    static constexpr std::string_view doc = "A manoeuvre as estimated or applied.";
     static constexpr auto fields = std::tuple{
         field( "epoch", &T::epoch, "TDB." ),
-        field( "frame", &T::frame, "rtn (the default) or icrf: the axes of delta_v (spec 0027)." ).optional(),
+        field( "frame", &T::frame, "rtn (the default) or icrf: the axes of delta_v." ).optional(),
         field( "delta_v", &T::delta_v, "In the frame's axes [km/s]." ),
         field( "sigma", &T::sigma, "Formal standard deviations [km/s]; 0 when applied as given." ),
         field( "significance", &T::significance, "|delta_v| / sigma per component." ),
@@ -1024,9 +1020,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::ManoeuvreRecord >
             "planned", &T::planned,
             "After the arc's end: applied in the prediction, with the sigma given as its uncertainty." )
             .optional(),
-        field(
-            "delta_mass", &T::delta_mass,
-            "The mass change of the burn [kg], where the run models a mass change (spec 0019 (3), (4))." )
+        field( "delta_mass", &T::delta_mass, "The mass change of the burn [kg], where the run models a mass change." )
             .optional(),
         field( "mass", &T::mass, "The mass after the burn [kg], where the run models a mass change." ).optional(),
     };
@@ -1037,7 +1031,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::FiniteBurnRecord >
 {
     using T = lunorbit::estimation::FiniteBurnRecord;
     static constexpr std::string_view name = "FiniteBurnRecord";
-    static constexpr std::string_view doc = "A finite burn as estimated, applied or planned (spec 0027).";
+    static constexpr std::string_view doc = "A finite burn as estimated, applied or planned.";
     static constexpr auto fields = std::tuple{
         field( "start", &T::start, "TDB: the burn's start, as described." ),
         field( "end", &T::end, "TDB: its end, as described." ),
@@ -1054,8 +1048,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::FiniteBurnRecord >
         field( "delta_v", &T::delta_v, "Its velocity change by the rocket equation [km/s]." ),
         field(
             "part_start", &T::part_start,
-            "TDB: where the part of the burn this run holds starts (the arc's start for a burn across it; spec 0027 "
-            "(8)). The masses, the propellant and the velocity change are of that part." )
+            "TDB: where the part of the burn this run holds starts (the arc's start for a burn across it). The "
+            "masses, the propellant and the velocity change are of that part." )
             .optional(),
         field(
             "part_end", &T::part_end,
@@ -1063,8 +1057,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::FiniteBurnRecord >
             "end for one across that)." )
             .optional(),
         field(
-            "continued", &T::continued,
-            "Its part after the arc's end predicted with the thrust the arc determined (spec 0027 (9))." )
+            "continued", &T::continued, "Its part after the arc's end predicted with the thrust the arc determined." )
             .optional(),
     };
 };
@@ -1102,7 +1095,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::StatisticsRecord >
 {
     using T = lunorbit::estimation::StatisticsRecord;
     static constexpr std::string_view name = "Statistics";
-    static constexpr std::string_view doc = "The fit's statistics (spec 0015).";
+    static constexpr std::string_view doc = "The fit's statistics.";
     static constexpr auto fields = std::tuple{
         field( "rms", &T::rms, "Weighted RMS of the fitted components (1: as their sigma)." ),
         field( "variance_factor", &T::variance_factor, "J( q ) / ( m - n + n_a ); none when undefined." ),
@@ -1110,7 +1103,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::StatisticsRecord >
         field( "iterations", &T::iterations, "Gauss-Newton steps." ),
         field(
             "converged", &T::converged,
-            "Whether eq. (7) held; false: the last of max_iterations is the result (spec 0015 revision 8)." )
+            "Whether the steps fell below epsilon; false: the last of max_iterations is the result." )
             .optional(),
         field(
             "edit_threshold", &T::edit_threshold,
@@ -1118,7 +1111,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::StatisticsRecord >
         field( "history", &T::history, "The iterations." ).optional(),
         field( "residual_rms_rtn", &T::residual_rms_rtn, "RMS of the position residuals of the fixes used, RTN [km]." ),
         field( "residual_mean_rtn", &T::residual_mean_rtn, "Their mean [km]." ),
-        field( "segments", &T::segments, "The same per segment (spec 0019, 'Detection')." ).optional(),
+        field( "segments", &T::segments, "The same per segment." ).optional(),
     };
 };
 
@@ -1127,14 +1120,14 @@ struct lunorbit::config::Describe< lunorbit::estimation::PredictionRecord >
 {
     using T = lunorbit::estimation::PredictionRecord;
     static constexpr std::string_view name = "PredictionRecord";
-    static constexpr std::string_view doc = "The prediction as computed (spec 0017).";
+    static constexpr std::string_view doc = "The prediction as computed.";
     static constexpr auto fields = std::tuple{
         field( "from", &T::from, "TDB." ),
         field( "to", &T::to, "TDB." ),
         field( "parameters", &T::parameters, "The prediction's parameter values." ).optional(),
         field( "covariance_scale", &T::covariance_scale, "k." ),
         field( "consider", &T::consider, "The consider parameters' standard deviations." ).optional(),
-        field( "mass_end", &T::mass_end, "The mass at `to` [kg], where the run models it (spec 0027)." ).optional(),
+        field( "mass_end", &T::mass_end, "The mass at `to` [kg], where the run models it." ).optional(),
     };
 };
 
@@ -1157,7 +1150,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::RunDocument >
     using T = lunorbit::estimation::RunDocument;
     static constexpr std::string_view name = "Result";
     static constexpr std::string_view kind = "result";
-    static constexpr std::string_view doc = "The result of an OD run (spec 0018).";
+    static constexpr std::string_view doc = "The result of an OD run.";
     static constexpr auto fields = std::tuple{
         field( "engine_version", &T::engine_version, "The library's version." ),
         field( "name", &T::name, "The run's name." ).optional(),
@@ -1168,8 +1161,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::RunDocument >
         field( "estimate", &T::estimate, "The estimates." ),
         field( "statistics", &T::statistics, "The statistics." ),
         field( "prediction", &T::prediction, "The prediction, when asked for." ),
-        field( "manoeuvres", &T::manoeuvres, "The manoeuvres as estimated or applied (spec 0019)." ).optional(),
-        field( "burns", &T::burns, "The finite burns as estimated, applied or planned (spec 0027)." ).optional(),
+        field( "manoeuvres", &T::manoeuvres, "The manoeuvres as estimated or applied." ).optional(),
+        field( "burns", &T::burns, "The finite burns as estimated, applied or planned." ).optional(),
         field( "previous", &T::previous, "What was taken from the previous run, when given." ),
         field( "products", &T::products, "The products." ),
         field( "seconds", &T::seconds, "Wall time of the run." ),
@@ -1182,7 +1175,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::RunErrorDocument >
     using T = lunorbit::estimation::RunErrorDocument;
     static constexpr std::string_view name = "Error";
     static constexpr std::string_view kind = "error";
-    static constexpr std::string_view doc = "What a failed OD run leaves (spec 0018).";
+    static constexpr std::string_view doc = "What a failed OD run leaves.";
     static constexpr auto fields = std::tuple{
         field( "engine_version", &T::engine_version, "The library's version." ),
         field( "name", &T::name, "The run's name; absent when the description could not be read." ).optional(),

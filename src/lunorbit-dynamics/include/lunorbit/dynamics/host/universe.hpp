@@ -485,14 +485,13 @@ inline void check_station( const UniverseDescription& u, const UniverseStation& 
     {
         return error(
             at + ".model", fixed ? "the Earth's body-fixed axes are ITRF (model itrf, or none) or the IAU model's (iau)"
-                                 : "the Earth's equator is the CIP's (spec 0011; no model) or the IAU model's (iau)" );
+                                 : "the Earth's equator is the CIP's (no model) or the IAU model's (iau)" );
     }
     if ( !u.earth_orientation )
     {
         return error(
-            at + ".body",
-            fixed ? "the Earth's body-fixed axes, ITRF, need the universe's earth_orientation (spec 0011)"
-                  : "the Earth's equator needs the universe's earth_orientation (its pole the CIP, spec 0011)" );
+            at + ".body", fixed ? "the Earth's body-fixed axes, ITRF, need the universe's earth_orientation"
+                                : "the Earth's equator needs the universe's earth_orientation (its pole the CIP)" );
     }
     return std::nullopt;
 }
@@ -509,8 +508,8 @@ inline void check_station( const UniverseDescription& u, const UniverseStation& 
     {
         return moon
                    ? std::format(
-                         "name the model of {} (spec 0034): pa (the principal axes, a gravity field's), me (the mean "
-                         "Earth / polar axis frame, sites' and maps') or iau (the IAU model, about 100 m from me)",
+                         "name the model of {}: pa (the principal axes, a gravity field's), me (the mean Earth / "
+                         "polar axis frame, sites' and maps') or iau (the IAU model, about 100 m from me)",
                          what )
                    : std::format( "name the model of {}: iau (the IAU model of a text PCK among the constants)", what );
     }

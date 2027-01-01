@@ -18,18 +18,17 @@ std::expected< AttitudeTransferProblem, Error > attitude_transfer_problem(
     if ( coasting && s.batch != nullptr )
     {
         return std::unexpected{ impl::error(
-            "the blocks' batch takes continuous thrust: the model's fraction 1, no eclipses, no free fraction (spec "
-            "0029 increment 4 on the threads)" ) };
+            "the blocks' batch takes continuous thrust: the model's fraction 1, no eclipses, no free fraction (those "
+            "run on the threads)" ) };
     }
     if ( !( s.weight >= 0.0 ) )
     {
-        return std::unexpected{ impl::error( "a weight of the power lost of at least 0 (spec 0029 (13))" ) };
+        return std::unexpected{ impl::error( "a weight of the power lost of at least 0" ) };
     }
     if ( s.transfer.place_rounds > 0 )
     {
         return std::unexpected{ impl::error(
-            "the joint problem holds the path constraints at their places as given: no rounds of places (spec 0028 "
-            "(92))" ) };
+            "the joint problem holds the path constraints at their places as given: no rounds of places" ) };
     }
     // Revision 13 (35): the transfer with the places lifted (the alone's unknowns, then the lifts at its interpolants).
     CollocationSetup lifted = s.transfer;
@@ -127,7 +126,7 @@ std::expected< AttitudeTransferResult, Error > attitude_transfer(
         switched && !s.widths.empty() ? s.widths : std::vector< double >{ model.switch_width };
     if ( std::ranges::any_of( widths, []( double width ) { return !( width > 0.0 ); } ) )
     {
-        return std::unexpected{ impl::error( "the switch's widths: above 0 (spec 0029 (25))" ) };
+        return std::unexpected{ impl::error( "the switch's widths: above 0" ) };
     }
     AttitudeTransferSetup step = s;
     step.transfer.transfer.model.switch_width = widths.front();

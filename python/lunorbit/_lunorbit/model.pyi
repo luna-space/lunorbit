@@ -1,5 +1,5 @@
 """
-The engine's model (spec 0042 section 4.5, part 5): what a universe's dynamics builds (Universe.model). Its description and file (the model files the run and plan files name), the built Model, and the propagations of a model: with dense output, with partials to the start, the parameters and the epoch, and in segments. A script flies a universe (lunorbit.propagate, lunorbit.trajectory); this is the layer under it, for the model files, the transfer design's flights and the engine's own checks.
+The engine's model: what a universe's dynamics builds (Universe.model). Its description and file (the model files the run and plan files name), the built Model, and the propagations of a model: with dense output, with partials to the start, the parameters and the epoch, and in segments. A script flies a universe (lunorbit.propagate, lunorbit.trajectory); this is the layer under it, for the model files, the transfer design's flights and the engine's own checks.
 """
 
 from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -89,12 +89,10 @@ class Body:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Thruster:
-    """A thruster of the spacecraft (spec 0027)."""
+    """A thruster of the spacecraft."""
 
     def __init__(self, *, name: str = '', thrust: float | str = 0.0, specific_impulse: float | str = 0.0) -> None: ...
 
@@ -146,13 +144,11 @@ class Thruster:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Spacecraft:
     """
-    What belongs to the spacecraft, once for every term (spec 0027): with it, no drag or radiation pressure term gives a mass or a mass_parameter of its own.
+    What belongs to the spacecraft, once for every term: with it, no drag or radiation pressure term gives a mass or a mass_parameter of its own.
     """
 
     def __init__(self, *, mass: float | str = 0.0, mass_parameter: str = '', thrusters: Sequence[Thruster] | Sequence[str | dict] = ...) -> None: ...
@@ -167,7 +163,7 @@ class Spacecraft:
     @property
     def mass_parameter(self) -> str:
         """
-        Parameter that is the spacecraft's mass [kg] (spec 0026): every term with a mass acts on mass / its value.
+        Parameter that is the spacecraft's mass [kg]: every term with a mass acts on mass / its value.
         """
 
     @mass_parameter.setter
@@ -175,7 +171,7 @@ class Spacecraft:
 
     @property
     def thrusters(self) -> list[Thruster]:
-        """Its thrusters, by unique name (spec 0027)."""
+        """Its thrusters, by unique name."""
 
     @thrusters.setter
     def thrusters(self, arg: Sequence[Thruster] | Sequence[str | dict], /) -> None: ...
@@ -207,9 +203,7 @@ class Spacecraft:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class BodyList:
     @overload
@@ -328,9 +322,7 @@ class Dynamics:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class ModelDescription:
     """A lunorbit model: ephemerides, bodies, parameters and dynamics."""
@@ -372,7 +364,7 @@ class ModelDescription:
     @property
     def orientations(self) -> lunorbit._lunorbit.universe.PathList:
         """
-        Binary PCK files of a field's axes about another body (pa, me; spec 0035); relative paths as for the ephemerides.
+        Binary PCK files of a field's axes about another body (pa, me); relative paths as for the ephemerides.
         """
 
     @orientations.setter
@@ -389,7 +381,7 @@ class ModelDescription:
 
     @property
     def spacecraft(self) -> Spacecraft | None:
-        """The spacecraft: its mass, once for every term (spec 0027)."""
+        """The spacecraft: its mass, once for every term."""
 
     @spacecraft.setter
     def spacecraft(self, arg: Spacecraft | dict | None, /) -> None: ...
@@ -428,9 +420,7 @@ class ModelDescription:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
     @staticmethod
     def read(text: str, *, file: str = ...) -> ModelDescription:
@@ -479,7 +469,7 @@ class Model:
     def __repr__(self) -> str: ...
 
 class Trajectory:
-    """A propagated arc with dense output (spec 0003's stored trajectory)."""
+    """A propagated arc with dense output."""
 
     @property
     def start(self) -> lunorbit._lunorbit.Epoch: ...
@@ -508,7 +498,7 @@ class Trajectory:
 
 def propagate(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], t1: lunorbit._lunorbit.Epoch | str, *, method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> Trajectory:
     """
-    Propagates x0 = (r [km], v [km/s]) from t0 to t1 with the nominal parameters. method='dop853' (default: rtol = atol = 1e-12) or 'stormer_cowell' (spec 0013: a fixed step in seconds, by default from the step rule for orders 8, 10 and 12; the order 4 to 14; rtol and atol of its DOP853 start and end piece, default 1e-13).
+    Propagates x0 = (r [km], v [km/s]) from t0 to t1 with the nominal parameters. method='dop853' (default: rtol = atol = 1e-12) or 'stormer_cowell' (a fixed step in seconds, by default from the step rule for orders 8, 10 and 12; the order 4 to 14; rtol and atol of its DOP853 start and end piece, default 1e-13).
     """
 
 class Derivatives:
@@ -571,9 +561,7 @@ class SegmentDerivatives:
     def __repr__(self) -> str: ...
 
 class SegmentedArc:
-    """
-    An arc in segments, with parameter values per segment (spec 0014, "Segments").
-    """
+    """An arc in segments, with parameter values per segment."""
 
     @property
     def epochs(self) -> list[lunorbit._lunorbit.Epoch]:
@@ -594,11 +582,11 @@ class SegmentedArc:
 
 def propagate_segments(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], t1: lunorbit._lunorbit.Epoch | str, *, boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., segments: Mapping[str, Sequence[float]] = ..., parameters: Mapping[str, float] = ..., epoch: bool = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> SegmentedArc:
     """
-    Propagates in segments split at `boundaries` (epochs strictly between t0 and t1), with derivatives with respect to x0, every model parameter and, with epoch=True, the initial epoch (spec 0014). A parameter in `segments` takes one value per segment (len(boundaries) + 1 values); the others one value, from `parameters` or nominal. method, step, order, rtol and atol as for propagate.
+    Propagates in segments split at `boundaries` (epochs strictly between t0 and t1), with derivatives with respect to x0, every model parameter and, with epoch=True, the initial epoch. A parameter in `segments` takes one value per segment (len(boundaries) + 1 values); the others one value, from `parameters` or nominal. method, step, order, rtol and atol as for propagate.
     """
 
 class MeanElements:
-    """Elements averaged over a nodal period (spec 0021 (3), (4))."""
+    """Elements averaged over a nodal period."""
 
     @property
     def elements(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
@@ -626,10 +614,10 @@ class MeanElements:
 
 def mean_elements(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], mu: float, *, panels: int = ...) -> MeanElements:
     """
-    The mean elements of the model's orbit from x0 at t0 (ICRF): the osculating elements averaged over the first nodal period after t0, from one ascending node to the next (spec 0021 (3), (4)); `panels` of eight Gauss-Legendre nodes.
+    The mean elements of the model's orbit from x0 at t0 (ICRF): the osculating elements averaged over the first nodal period after t0, from one ascending node to the next; `panels` of eight Gauss-Legendre nodes.
     """
 
 def itrf_to_icrf(model: Model, t: lunorbit._lunorbit.Epoch | str) -> tuple[Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')], Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')]]:
     """
-    R and dR/dt [1/s] of the IERS 2010 rotation from ITRF to ICRF at t (the model's earth_orientation, spec 0011): r_icrf = R r_itrf, v_icrf = R v_itrf + dR/dt r_itrf.
+    R and dR/dt [1/s] of the IERS 2010 rotation from ITRF to ICRF at t (the model's earth_orientation): r_icrf = R r_itrf, v_icrf = R v_itrf + dR/dt r_itrf.
     """

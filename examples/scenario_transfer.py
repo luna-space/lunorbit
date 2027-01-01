@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/scenarios.md section 10: Lambert's problem, the patched conic of a direct transfer to
-the Moon, and the least delta v two-impulse transfer from a low Earth orbit to a low lunar orbit solved in section 8's
-CR3BP. Run by ctest when the Python bindings are built:
+"""The program behind docs/guide/moon.md section 2: Lambert's problem, the patched conic of a direct transfer to
+the Moon, and the least delta v two-impulse transfer from a low Earth orbit to a low lunar orbit solved in the circular
+three-body problem. Run by ctest when the Python bindings are built:
 
     PYTHONPATH=build/gate/python python examples/scenario_transfer.py examples/scenario/cr3bp
 """

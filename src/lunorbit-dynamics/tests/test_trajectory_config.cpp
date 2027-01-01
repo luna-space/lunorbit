@@ -428,7 +428,7 @@ TEST_CASE(
     // A version-1 trajectory, refused with the way to the timeline.
     CHECK(
         errors_of( "schema_version: 1\nkind: trajectory\nname: old\nspacecraft: sat\narcs:\n  - name: coast\n" ) ==
-        V{ "t.yaml:5:1: arcs: a trajectory's entries are its `timeline` since schema_version 2 (spec 0032 section 12): "
+        V{ "t.yaml:5:1: arcs: a trajectory's entries are its `timeline` since schema_version 2: "
            "its states as `type: control` entries, `start: match` as a `type: match` entry, `duration` and `until` as "
            "`end`" } );
     // The references into the universe, resolved in the read; a thruster on another spacecraft after it; a centre

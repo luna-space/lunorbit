@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "lunorbit ground station passes result",
   "type": "object",
-  "description": "What `lunorbit-passes` found (spec 0022, 'The file contract').",
+  "description": "What `lunorbit-passes` found.",
   "properties": {
     "schema_version": {
       "const": 1,

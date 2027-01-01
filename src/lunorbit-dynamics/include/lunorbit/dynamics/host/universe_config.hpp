@@ -91,7 +91,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::UniverseSpacecraft >
     static constexpr std::string_view name = "Spacecraft";
     static constexpr std::string_view key = "name";
     static constexpr std::string_view doc =
-        "A spacecraft: what does not change along a trajectory. Its mass is a state's (ADR-0032 decision 5).";
+        "A spacecraft: what does not change along a trajectory. Its mass is a state's.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "Its name, unique among the spacecraft; a trajectory names it." ),
         field( "thrusters", &T::thrusters, "Its thrusters." ).optional(),
@@ -145,8 +145,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::UniverseAxes >
     static constexpr std::string_view name = "Axes";
     static constexpr std::string_view key = "name";
     static constexpr std::string_view doc = "Named axes of orbital elements, Cartesian states, a fraction's arcs and "
-                                            "node events (spec 0032 sections 7.1, 9.1 "
-                                            "and 10.3); 'icrf' needs no entry.";
+                                            "node events; 'icrf' needs no entry.";
     static constexpr auto fields = std::tuple{
         field(
             "name", &T::name, "Its name, unique among the axes, not 'icrf'; elements, fractions and events name it." ),
@@ -167,7 +166,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::HorizonPointDescription >
     using T = lunorbit::dynamics::HorizonPointDescription;
     static constexpr std::string_view name = "HorizonPoint";
     static constexpr std::string_view doc =
-        "A point of a station's horizon (spec 0022 (6)): the lowest elevation it tracks at towards an azimuth.";
+        "A point of a station's horizon: the lowest elevation it tracks at towards an azimuth.";
     static constexpr auto fields = std::tuple{
         field( "azimuth", &T::azimuth, "From north towards east, 0 to 360 deg.", units::angle )
             .at_least( 0.0 )
@@ -184,8 +183,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::UniverseStation >
     static constexpr std::string_view name = "Station";
     static constexpr std::string_view key = "name";
     static constexpr std::string_view doc =
-        "A ground station (spec 0032 section 9.3, spec 0022): geodetic on its body's ellipsoid, turning with the "
-        "body's body-fixed axes.";
+        "A ground station: geodetic on its body's ellipsoid, turning with the body's body-fixed axes.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "Its name, unique among the stations; its functions name it, as STATION.FUNCTION." ),
         field( "body", &T::body, "The body it stands on, one of the universe's; the body's shape is its ellipsoid." ),
@@ -199,8 +197,8 @@ struct lunorbit::config::Describe< lunorbit::dynamics::UniverseStation >
             .between( -0.5 * std::numbers::pi, 0.5 * std::numbers::pi ),
         field(
             "horizon", &T::horizon,
-            "The mask by azimuth: points sorted by azimuth, joined by straight lines round through north (spec 0022 "
-            "(6)); none: the constant mask." )
+            "The mask by azimuth: points sorted by azimuth, joined by straight lines round through north; none: the "
+            "constant mask." )
             .optional(),
     };
 };
@@ -227,8 +225,8 @@ struct lunorbit::config::Describe< lunorbit::dynamics::UniverseDescription >
             .optional(),
         field(
             "orientations", &T::orientations,
-            "Binary PCK files of bodies' orientation (spec 0034: the Moon's principal axes, moon_pa_de440_200625.bpc); "
-            "relative paths as for the ephemerides. Later files take precedence." )
+            "Binary PCK files of bodies' orientation (the Moon's principal axes, moon_pa_de440_200625.bpc); relative "
+            "paths as for the ephemerides. Later files take precedence." )
             .optional(),
         field(
             "earth_orientation", &T::earth_orientation,

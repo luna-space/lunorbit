@@ -1,12 +1,11 @@
 # The engine's model in Python
 
-A script flies a universe ([`lunorbit.propagate` and the trajectory](flights.md)) and solves a
-[problem](problems.md) on it. Under a universe's dynamics is the engine's model, and `lunorbit.model` shows that layer:
-the model description and its file (the model files that the run and plan files name), the built model, and the
-propagations of a model with dense output, with derivatives and in segments. This page is for those, and for work
-on the engine itself; nothing in the other pages needs it. The classes are generated from the same field tables as
-C++ and the model files, so the three never differ (spec 0007, "Files and API parity"). The complete program is
-[`examples/model.py`](../../examples/model.py):
+A script flies a universe ([`lunorbit.propagate` and the trajectory](flights.md)) and solves a [problem](problems.md) on
+it. Under a universe's dynamics is the engine's model, and `lunorbit.model` shows that layer: the model description and
+its file (the model files that the run and plan files name), the built model, and the propagations of a model with dense
+output, with derivatives and in segments. This page is for those, and for work on the engine itself; nothing in the
+other pages needs it. The classes are generated from the same field tables as C++ and the model files, so the three
+never differ. The complete program is [`examples/model.py`](../../examples/model.py):
 
 ```
 PYTHONPATH=build/gcc/python python examples/model.py oracle/cache examples/earth_orbit.yaml

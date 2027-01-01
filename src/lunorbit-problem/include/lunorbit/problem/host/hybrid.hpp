@@ -153,8 +153,7 @@ namespace detail::hybrid_impl
     }
     if ( t.start || has_ranges( t.target ) || !t.path.empty() )
     {
-        return std::unexpected{ error(
-            "a fixed start, a target without ranges and no path constraints, for now (spec 0028 revision 18, (82))" ) };
+        return std::unexpected{ error( "a fixed start, a target without ranges and no path constraints, for now" ) };
     }
     if ( t.duration > 0.0 && !( t.duration > 1.5 * s.horizon ) )
     {
@@ -904,9 +903,7 @@ template< class F >
          dynamics::detail::averaged_impl::timed( s.transfer.model ) )
     {
         return std::unexpected{ impl::error(
-            "the joint hybrid: the fastest transfer without the Sun, the Moon and eclipses only (spec 0028 revisions "
-            "19, "
-            "23, 24)" ) };
+            "the joint hybrid: the fastest transfer without the Sun, the Moon and eclipses only" ) };
     }
     auto data = impl::joint_of( f, s, first );
     if ( !data )
@@ -948,9 +945,7 @@ template< class F >
          dynamics::detail::averaged_impl::timed( s.transfer.model ) )
     {
         return std::unexpected{ impl::error(
-            "the joint hybrid: the fastest transfer without the Sun, the Moon and eclipses only (spec 0028 revisions "
-            "19, "
-            "23, 24)" ) };
+            "the joint hybrid: the fastest transfer without the Sun, the Moon and eclipses only" ) };
     }
     auto first = hybrid_transfer( f, s, options );
     if ( !first )

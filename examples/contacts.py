@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/flights.md, sections 7 and 8 (the interface's acceptance script A6, ADR-0036): a day
-in low Earth orbit, the times it is in the Earth's shadow and in two stations' view as interval sets, the contacts in
-sunlight, and the eclipses and contacts with what else they say. Run by ctest when the Python bindings are built:
+"""The program behind docs/guide/flights.md, sections 7 and 8: a day in low Earth orbit, the times it is in the
+Earth's shadow and in two stations' view as interval sets, the contacts in sunlight, and the eclipses and contacts
+with what else they say. Run by ctest when the Python bindings are built:
 
     PYTHONPATH=build/gate/python python examples/contacts.py
 """

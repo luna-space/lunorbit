@@ -6,6 +6,16 @@ that warns first. The C++ headers may change between releases.
 
 ## 0.89.0 (2027-01-01)
 
+- **The documentation as a site**: every public name of the Python interface on its module's page
+  ([`docs/api/`](docs/api/README.md)), and new pages on [the models and methods](docs/methods/README.md): the equations
+  behind the results, their sources, their accuracy and their limits. Sphinx builds the site from the repository
+  (`docs/conf.py`).
+- **New pages in the guide**: [the manoeuvre planner](docs/guide/planning.md), and, divided from the page on scenario
+  documents, [the three-body problem](docs/guide/three-body.md), [about the Moon](docs/guide/moon.md) and
+  [first guesses, scans and finite burns](docs/guide/guesses.md).
+- The texts that a user reads no longer cite the project's internal documents by number: the docstrings, the errors, the
+  schemas' descriptions, the guide and the reference.
+- The type stubs are valid Python: a class without a public constructor had one that did not parse.
 - **A field takes what its key holds in a document**: `semi_major_axis="7000 km"`, `entry.delta_v = "10 m/s in (0 m/s,
   100 m/s) | 1 m/s"`, `Problem( objective="minimise epoch @ kick.start", constraints={ "up": "Earth.radius = 7000 km @
   after.end" } )`; `Control` and `Impulse` too. A number stays the internal unit's; a text that does not read is a

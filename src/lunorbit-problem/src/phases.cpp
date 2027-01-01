@@ -67,7 +67,7 @@ std::expected< PhasedResult, Error > collocated_phases( const PhasedSetup& s, co
     if ( has_ranges( s.target ) )
     {
         return std::unexpected{ Error{ .component = "problem.phases",
-                                       .message = "a range at the target: a lone transfer's (spec 0028 (58))" } };
+                                       .message = "a range at the target: a lone transfer's" } };
     }
     auto data = impl::phased_of( s );
     if ( !data )

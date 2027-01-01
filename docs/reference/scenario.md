@@ -1,8 +1,8 @@
 # The scenario: `kind: scenario`
 
-<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->
+<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->
 
-A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]` (spec 0032 section 1.2). Limits are in the internal unit. The document's root type comes first.
+A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]`, explained in the guide's [scenario page](../guide/scenarios.md). Limits are in the internal unit. The document's root type comes first.
 
 ## Scenario
 
@@ -27,7 +27,7 @@ A document: `kind: universe`.
 | `name` | text |  | required |  | Its name, for messages and results. |
 | `constants` | list of path |  |  |  | NAIF text kernels of the bodies' constants (BODYnnn_GM, BODYnnn_RADII); relative paths resolve against the directory of this file. |
 | `ephemerides` | list of path |  |  |  | SPK files; relative paths resolve against the directory of this file. Later files take precedence. |
-| `orientations` | list of path |  |  |  | Binary PCK files of bodies' orientation (spec 0034: the Moon's principal axes, moon_pa_de440_200625.bpc); relative paths as for the ephemerides. Later files take precedence. |
+| `orientations` | list of path |  |  |  | Binary PCK files of bodies' orientation (the Moon's principal axes, moon_pa_de440_200625.bpc); relative paths as for the ephemerides. Later files take precedence. |
 | `earth_orientation` | [EarthOrientation](#earthorientation) |  |  |  | The Earth's orientation, needed by spherical_harmonics and drag; relative paths as for the ephemerides. |
 | `bodies` | list of [Body](#body), each by its name |  | required |  | The bodies. |
 | `spacecraft` | list of [Spacecraft](#spacecraft), each by its name |  |  |  | The spacecraft. |
@@ -37,7 +37,7 @@ A document: `kind: universe`.
 
 ## EarthOrientation
 
-The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).
+The Earth's orientation, ITRF to ICRF (IERS Conventions 2010).
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -81,7 +81,7 @@ The kernels that gave a body's constants, as resolution writes them.
 
 ## Spacecraft
 
-A spacecraft: what does not change along a trajectory. Its mass is a state's (ADR-0032 decision 5).
+A spacecraft: what does not change along a trajectory. Its mass is a state's.
 
 An entry of a list by name: `name` is its name.
 
@@ -170,7 +170,7 @@ An alternative: `type: third_body`.
 
 ## SphericalHarmonics
 
-Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree` (spec 0012): the Earth's in ITRF, another body's in the axes of its `model` (spec 0035).
+Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree`: the Earth's in ITRF, another body's in the axes of its `model`.
 
 An alternative: `type: spherical_harmonics`.
 
@@ -186,7 +186,7 @@ An alternative: `type: spherical_harmonics`.
 
 ## Drag
 
-Cannonball drag in the centre's atmosphere, co-rotating with ITRF (spec 0014); the centre (the Earth) needs a shape, and the model earth_orientation.
+Cannonball drag in the centre's atmosphere, co-rotating with ITRF; the centre (the Earth) needs a shape, and the model earth_orientation.
 
 An alternative: `type: drag`.
 
@@ -195,10 +195,10 @@ An alternative: `type: drag`.
 | `body` | text |  | required |  | The centre; the Earth. |
 | `scale` | text |  |  |  | Parameter that multiplies the acceleration (cd: 1 and scale: Cd estimate cd). |
 | `area` | quantity | m^2, km^2 | required |  | Cross-section area. |
-| `mass` | quantity | kg, g | `0 kg` |  | Mass; none where the model has a spacecraft (spec 0027). |
+| `mass` | quantity | kg, g | `0 kg` |  | Mass; none where the model has a spacecraft. |
 | `cd` | number |  | required |  | Drag coefficient. |
 | `atmosphere` | one of `exponential` ([ExponentialAtmosphere](#exponentialatmosphere)), `nrlmsise00` ([Nrlmsise00Atmosphere](#nrlmsise00atmosphere)) |  | required |  | Density model. |
-| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none. |
+| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and radiation pressure term or on none. |
 
 ## ExponentialAtmosphere
 
@@ -214,7 +214,7 @@ An alternative: `type: exponential`.
 
 ## Nrlmsise00Atmosphere
 
-NRLMSISE-00's effective mass density for drag (spec 0016), with every switch on and the Ap array (or the daily Ap).
+NRLMSISE-00's effective mass density for drag, with every switch on and the Ap array (or the daily Ap).
 
 An alternative: `type: nrlmsise00`.
 
@@ -225,7 +225,7 @@ An alternative: `type: nrlmsise00`.
 
 ## SolarRadiationPressure
 
-Cannonball solar radiation pressure with a conical shadow (spec 0014); occulters and the Sun need a shape (their radii).
+Cannonball solar radiation pressure with a conical shadow; occulters and the Sun need a shape (their radii).
 
 An alternative: `type: solar_radiation_pressure`.
 
@@ -234,14 +234,14 @@ An alternative: `type: solar_radiation_pressure`.
 | `body` | text |  | required |  | The source; the Sun. |
 | `scale` | text |  |  |  | Parameter that multiplies the acceleration (cr: 1 and scale: Cr estimate cr). |
 | `area` | quantity | m^2, km^2 | required |  | Cross-section area. |
-| `mass` | quantity | kg, g | `0 kg` |  | Mass; none where the model has a spacecraft (spec 0027). |
+| `mass` | quantity | kg, g | `0 kg` |  | Mass; none where the model has a spacecraft. |
 | `cr` | number |  | required |  | Reflectivity coefficient. |
 | `occulters` | list of text |  |  |  | Bodies that cast shadows (at most four); the centre may be one. |
-| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none. |
+| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and radiation pressure term or on none. |
 
 ## Empirical
 
-Accelerations in the radial, along-track and cross-track directions about the centre (spec 0014): constant, and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each component is a parameter whose value is the acceleration in km/s^2.
+Accelerations in the radial, along-track and cross-track directions about the centre: constant, and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each component is a parameter whose value is the acceleration in km/s^2.
 
 An alternative: `type: empirical`.
 
@@ -260,7 +260,7 @@ An alternative: `type: empirical`.
 
 ## SolidTides
 
-The solid Earth tides of the IERS Conventions 2010 (spec 0016): the changes of the centre's geopotential coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.
+The solid Earth tides of the IERS Conventions 2010: the changes of the centre's geopotential coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.
 
 An alternative: `type: solid_tides`.
 
@@ -274,7 +274,7 @@ An alternative: `type: solid_tides`.
 
 ## Thrust
 
-A thruster's thrust over the spacecraft's mass, with its mass flow (spec 0027): three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.
+A thruster's thrust over the spacecraft's mass, with its mass flow: three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.
 
 An alternative: `type: thrust`.
 
@@ -290,11 +290,11 @@ An alternative: `type: thrust`.
 | `thruster` | text |  |  |  | The spacecraft's thruster: its specific impulse. |
 | `specific_impulse` | quantity | s, min, h, d | `0 s` |  | Specific impulse; none with a spacecraft. |
 | `mass` | quantity | kg, g | `0 kg` |  | Mass; none where the model has a spacecraft. |
-| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg] (spec 0026); none where the model has a spacecraft. |
+| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg]; none where the model has a spacecraft. |
 
 ## CircularThreeBody
 
-The circular restricted three-body problem (spec 0032 section 11): the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.
+The circular restricted three-body problem: the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.
 
 An alternative: `type: cr3bp`.
 
@@ -307,7 +307,7 @@ An alternative: `type: cr3bp`.
 
 ## Bicircular
 
-The bicircular model (spec 0032 section 11): the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.
+The bicircular model: the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.
 
 An alternative: `type: bicircular`.
 
@@ -323,7 +323,7 @@ An alternative: `type: bicircular`.
 
 ## Axes
 
-Named axes of orbital elements, Cartesian states, a fraction's arcs and node events (spec 0032 sections 7.1, 9.1 and 10.3); 'icrf' needs no entry.
+Named axes of orbital elements, Cartesian states, a fraction's arcs and node events; 'icrf' needs no entry.
 
 An entry of a list by name: `name` is its name.
 
@@ -338,7 +338,7 @@ An entry of a list by name: `name` is its name.
 
 ## Station
 
-A ground station (spec 0032 section 9.3, spec 0022): geodetic on its body's ellipsoid, turning with the body's body-fixed axes.
+A ground station: geodetic on its body's ellipsoid, turning with the body's body-fixed axes.
 
 An entry of a list by name: `name` is its name.
 
@@ -351,11 +351,11 @@ An entry of a list by name: `name` is its name.
 | `longitude` | quantity | deg, rad | required |  | Longitude, east. |
 | `height` | quantity | km, m | required |  | Above the body's ellipsoid. |
 | `mask` | quantity | deg, rad | `0 rad` | ≥ -1.5707963267948966 rad, ≤ 1.5707963267948966 rad | The lowest elevation it tracks at; none: 0 deg. |
-| `horizon` | list of [HorizonPoint](#horizonpoint) |  |  |  | The mask by azimuth: points sorted by azimuth, joined by straight lines round through north (spec 0022 (6)); none: the constant mask. |
+| `horizon` | list of [HorizonPoint](#horizonpoint) |  |  |  | The mask by azimuth: points sorted by azimuth, joined by straight lines round through north; none: the constant mask. |
 
 ## HorizonPoint
 
-A point of a station's horizon (spec 0022 (6)): the lowest elevation it tracks at towards an azimuth.
+A point of a station's horizon: the lowest elevation it tracks at towards an azimuth.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -364,7 +364,7 @@ A point of a station's horizon (spec 0022 (6)): the lowest elevation it tracks a
 
 ## Trajectory
 
-A lunorbit trajectory: a spacecraft's timeline of control points, arcs and matches in time order, in a universe's dynamics (spec 0032 sections 6 and 12).
+A lunorbit trajectory: a spacecraft's timeline of control points, arcs and matches in time order, in a universe's dynamics.
 
 A document: `kind: trajectory`.
 
@@ -376,7 +376,7 @@ A document: `kind: trajectory`.
 
 ## TimelineEntry
 
-A timeline's entry in time order (spec 0032 section 12.1): a control point (a state), an arc in flight until its end, an impulse (section 7.3) or a match.
+A timeline's entry in time order: a control point (a state), an arc in flight until its end, an impulse or a match.
 
 An entry of a list by name: `name` is its name.
 
@@ -415,7 +415,7 @@ An alternative: `type: keplerian`.
 
 ## CartesianOrbit
 
-A Cartesian state about a body (spec 0032 section 10.1): the position in its axes and the velocity relative to them (the transport term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial components).
+A Cartesian state about a body: the position in its axes and the velocity relative to them (the transport term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial components).
 
 An alternative: `type: cartesian`.
 
@@ -432,7 +432,7 @@ An alternative: `type: cartesian`.
 
 ## AsymptoteOrbit
 
-A hyperbola about a body by its asymptote (spec 0036 section 2.2): the periapsis radius, the speed at infinity, the asymptote's direction in the frame's axes, the angle of B in the B-plane from T (along S x z) towards R, and the true anomaly.
+A hyperbola about a body by its asymptote: the periapsis radius, the speed at infinity, the asymptote's direction in the frame's axes, the angle of B in the B-plane from T (along S x z) towards R, and the true anomaly.
 
 An alternative: `type: asymptote`.
 
@@ -495,7 +495,7 @@ An alternative: `type: stereographic`.
 
 ## CostatesLaw
 
-The averaged design's law (spec 0032 section 7.9): the thrust along the primer of the osculating equinoctial elements ( p, f, g, h, k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, linear between them.
+The averaged design's law: the thrust along the primer of the osculating equinoctial elements ( p, f, g, h, k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, linear between them.
 
 An alternative: `type: costates`.
 
@@ -516,7 +516,7 @@ A costate node's long form: what its line says, key by key.
 
 ## EndCondition
 
-Where an arc's propagation stops, one of a duration, an epoch and an event (spec 0032 section 12.1).
+Where an arc's propagation stops, one of a duration, an epoch and an event.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -533,7 +533,7 @@ Where an arc's propagation stops, one of a duration, an epoch and an event (spec
 
 ## Problem
 
-A lunorbit problem: the objective, the constraints at a trajectory's points and over its arcs, the matching of its meetings and the solver's settings (spec 0032 section 7.5). Its unknowns are the trajectory's free values.
+A lunorbit problem: the objective, the constraints at a trajectory's points and over its arcs, the matching of its meetings and the solver's settings. Its unknowns are the trajectory's free values.
 
 A document: `kind: problem`.
 
@@ -553,9 +553,9 @@ The objective: a function at a point, minimised or maximised.
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
 | `goal` | one of `minimise`, `maximise` |  | required |  | minimise or maximise. |
-| `function` | one of `semi_major_axis`, `eccentricity`, `perigee_radius`, `apogee_radius`, `inclination`, `node`, `argument_of_perigee`, `argument_of_latitude`, `true_anomaly`, `radius`, `speed`, `x`, `y`, `z`, `vx`, `vy`, `vz`, `radial_velocity`, `mass`, `epoch`, `longitude`, `latitude`, `height`, `elevation`, `azimuth`, `range`, `range_rate`, `above_mask`, `clearance`, `jacobi`, `c3`, `v_infinity`, `b_dot_r`, `b_dot_t`, `incoming_right_ascension`, `incoming_declination`, `outgoing_right_ascension`, `outgoing_declination`, `flight_path_angle`, `delta_v`, `light`, `penumbra`, `umbra`, `beta`, `right_ascension`, `declination` |  | required |  | The function (spec 0032 sections 7.4 and 9.2). |
+| `function` | one of `semi_major_axis`, `eccentricity`, `perigee_radius`, `apogee_radius`, `inclination`, `node`, `argument_of_perigee`, `argument_of_latitude`, `true_anomaly`, `radius`, `speed`, `x`, `y`, `z`, `vx`, `vy`, `vz`, `radial_velocity`, `mass`, `epoch`, `longitude`, `latitude`, `height`, `elevation`, `azimuth`, `range`, `range_rate`, `above_mask`, `clearance`, `jacobi`, `c3`, `v_infinity`, `b_dot_r`, `b_dot_t`, `incoming_right_ascension`, `incoming_declination`, `outgoing_right_ascension`, `outgoing_declination`, `flight_path_angle`, `delta_v`, `light`, `penumbra`, `umbra`, `beta`, `right_ascension`, `declination` |  | required |  | The function. |
 | `body` | name of a [Body](#body) |  |  |  | The orbit's body, one of the universe's; a function of a state's orbit only. |
-| `station` | name of a [Station](#station) |  |  |  | The station, one of the universe's; a station's look only (section 9.3). |
+| `station` | name of a [Station](#station) |  |  |  | The station, one of the universe's; a station's look only. |
 | `axes` | name of a [Axes](#axes) |  |  |  | The axes of a function that needs them: icrf, or the universe's named axes (the place: its body's body-fixed ones). |
 | `mean` | true or false |  |  |  | The elements' mean in place of the osculating ones; none: false. |
 | `at` | a point (ARC.start, ARC.end or a control point): its line or [ArcPoint](#arcpoint) |  |  |  | The point: ARC.start, ARC.end or a control point's name; none: delta_v's sum over the impulses. |
@@ -572,31 +572,31 @@ A point of the trajectory: an arc's start or end, or a control point.
 
 ## ConstraintForm
 
-A constraint: a function at a point or over an arc within its relation (spec 0032 sections 1.3, 7.4).
+A constraint: a function at a point or over an arc within its relation.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
-| `function` | one of `semi_major_axis`, `eccentricity`, `perigee_radius`, `apogee_radius`, `inclination`, `node`, `argument_of_perigee`, `argument_of_latitude`, `true_anomaly`, `radius`, `speed`, `x`, `y`, `z`, `vx`, `vy`, `vz`, `radial_velocity`, `mass`, `epoch`, `longitude`, `latitude`, `height`, `elevation`, `azimuth`, `range`, `range_rate`, `above_mask`, `clearance`, `jacobi`, `c3`, `v_infinity`, `b_dot_r`, `b_dot_t`, `incoming_right_ascension`, `incoming_declination`, `outgoing_right_ascension`, `outgoing_declination`, `flight_path_angle`, `delta_v`, `light`, `penumbra`, `umbra`, `beta`, `right_ascension`, `declination` |  | required |  | The function (spec 0032 sections 7.4 and 9.2). |
+| `function` | one of `semi_major_axis`, `eccentricity`, `perigee_radius`, `apogee_radius`, `inclination`, `node`, `argument_of_perigee`, `argument_of_latitude`, `true_anomaly`, `radius`, `speed`, `x`, `y`, `z`, `vx`, `vy`, `vz`, `radial_velocity`, `mass`, `epoch`, `longitude`, `latitude`, `height`, `elevation`, `azimuth`, `range`, `range_rate`, `above_mask`, `clearance`, `jacobi`, `c3`, `v_infinity`, `b_dot_r`, `b_dot_t`, `incoming_right_ascension`, `incoming_declination`, `outgoing_right_ascension`, `outgoing_declination`, `flight_path_angle`, `delta_v`, `light`, `penumbra`, `umbra`, `beta`, `right_ascension`, `declination` |  | required |  | The function. |
 | `body` | name of a [Body](#body) |  |  |  | The orbit's body, one of the universe's; a function of a state's orbit only. |
-| `station` | name of a [Station](#station) |  |  |  | The station, one of the universe's; a station's look only (section 9.3). |
+| `station` | name of a [Station](#station) |  |  |  | The station, one of the universe's; a station's look only. |
 | `axes` | name of a [Axes](#axes) |  |  |  | The axes of a function that needs them: icrf, or the universe's named axes (the place: its body's body-fixed ones). |
 | `mean` | true or false |  |  |  | The elements' mean in place of the osculating ones; none: false. |
 | `equal` | value |  |  |  | The value it equals, in the function's unit (an epoch for 'epoch'). |
 | `min` | value |  |  |  | Its lower bound, in the function's unit. |
 | `max` | value |  |  |  | Its upper bound, in the function's unit. |
 | `at` | a point (ARC.start, ARC.end or a control point): its line or [ArcPoint](#arcpoint) |  |  |  | The point at which it holds: ARC.start, ARC.end or a control point's name. |
-| `since` | a point (ARC.start, ARC.end or a control point): its line or [ArcPoint](#arcpoint) |  |  |  | With 'at': the function's change from this point to that one is what the relation holds, an epoch's a duration (section 12.7). |
+| `since` | a point (ARC.start, ARC.end or a control point): its line or [ArcPoint](#arcpoint) |  |  |  | With 'at': the function's change from this point to that one is what the relation holds, an epoch's a duration. |
 | `over` | name of a [TimelineEntry](#timelineentry) |  |  |  | The arc in flight over which it holds. |
 | `tolerance` | value |  |  |  | Its tolerance, in the function's unit (a duration for 'epoch'). |
-| `places` | number |  |  | ≥ 1 | Over an arc: its places per revolution (section 7.6); none: 8. |
+| `places` | number |  |  | ≥ 1 | Over an arc: its places per revolution; none: 8. |
 
 ## Matching
 
-The tolerances of the rows that hold a meeting's two sides together (spec 0032 section 7.2).
+The tolerances of the rows that hold a meeting's two sides together.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
-| `at` | name of a [TimelineEntry](#timelineentry) |  |  |  | In 'matches' only: the meeting, its match or control point (spec 0032 section 12.2). |
+| `at` | name of a [TimelineEntry](#timelineentry) |  |  |  | In 'matches' only: the meeting, its match or control point. |
 | `elements` | one of `cartesian`, `equinoctial` |  | required |  | The elements matched: cartesian or equinoctial. |
 | `position` | quantity | km, m |  | > 0 km | Cartesian: the position's tolerance. |
 | `velocity` | quantity | km/s, m/s |  | > 0 km/s | Cartesian: the velocity's tolerance. |
@@ -606,7 +606,7 @@ The tolerances of the rows that hold a meeting's two sides together (spec 0032 s
 
 ## Solver
 
-LUNOPT's settings (spec 0032 section 7.5).
+LUNOPT's settings.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -619,6 +619,6 @@ LUNOPT's settings (spec 0032 section 7.5).
 | `update` | one of `limited_bfgs`, `damped_bfgs`, `symmetric_rank_one` |  | `limited_bfgs` |  | The quasi-Newton update; none: limited_bfgs. |
 | `memory` | integer |  | `6` | ≥ 1 | The limited-memory BFGS's pairs; none: 6. |
 | `threads` | integer |  | `0` | ≥ 0 | The threads; none, or 0: the machine's. |
-| `place_rounds` | integer |  | `2` | ≥ 0 | The rounds of places added where a constraint over an arc leaves its range between them (spec 0032 section 7.6); none: 2. |
+| `place_rounds` | integer |  | `2` | ≥ 0 | The rounds of places added where a constraint over an arc leaves its range between them; none: 2. |
 | `feasible_first` | true or false |  | `false` |  | The constraints met first without the objective, on limited_bfgs, then the objective from there with these settings; none: false. |
 | `arrival_margin` | number or percentage |  | `0` | ≥ 0, ≤ 0.25 | Where a thrust arc's free end has its engine off at the start, the end moved on into the next stretch with the engine on, this share of the stretch past its start (a target of elements does not move with an end in a coast); none: 0, the start as written. |

@@ -255,10 +255,9 @@ void bind_adjustable( nb::module_& m )
     using A = cfg::Adjustable<>;
     nb::class_< A > adjustable(
         m, "Adjustable",
-        "A value an optimisation may change (spec 0032 section 1.2), in the field's internal unit (km, s, kg, rad, "
-        "kN): "
-        "its value, whether it is free, its bounds (None: unbounded) and its scale (None: the field's). A number "
-        "where an Adjustable is expected is a fixed value." );
+        "A value an optimisation may change, in the field's internal unit (km, s, kg, rad, kN): its value, whether it "
+        "is free, its bounds (None: unbounded) and its scale (None: the field's). A number where an Adjustable is "
+        "expected is a fixed value." );
     adjustable
         .def(
             "__init__",
@@ -485,7 +484,7 @@ void bind_universe( nb::module_& m )
     [[maybe_unused]] const nb::class_< dyn::FlightModels > kept(
         m, "_Kept",
         "What a universe's files are read into and the models built from them, kept by the universe's object between "
-        "calls (spec 0042 section 4.2) and shared with the universes made from it. Threads may share it." );
+        "calls and shared with the universes made from it. Threads may share it." );
 
     // The universe's object keeps its models in its dictionary (universe.hpp), which is why it has one; no other
     // attribute is taken, so that a field's name misspelt is refused as on every described class.
@@ -573,9 +572,9 @@ void bind_universe( nb::module_& m )
     const char* state_doc =
         "The state of `point` about `center` at an epoch, [x, y, z, vx, vy, vz] in km and km/s along `axes`: each of "
         "the two a body or a station of the universe by its name, the axes icrf (the default) or one of the "
-        "universe's. In axes that turn, the velocity is the one relative to them. Geometric: no light time. A list "
-        "or a grid of epochs gives a row an epoch, the files read once. Named axes are read through `dynamics` (the "
-        "universe's first by default; spec 0042 section 4.2). The universe resolved (load, resolved).";
+        "universe's. In axes that turn, the velocity is the one relative to them. Geometric: no light time. A list or "
+        "a grid of epochs gives a row an epoch, the files read once. Named axes are read through `dynamics` (the "
+        "universe's first by default). The universe resolved (load, resolved).";
     universe
         .def(
             "state",
@@ -665,11 +664,10 @@ void bind_universe( nb::module_& m )
                     u, dynamics, spacecraft ? std::optional< std::string_view >{ *spacecraft } : std::nullopt, mass ) );
         },
         "dynamics"_a, nb::kw_only(), "spacecraft"_a = nb::none(), "mass"_a = 0.0,
-        "Spec 0032 section 5.3: the model description (lunorbit.model.ModelDescription) of one of the resolved "
-        "universe's dynamics, to change before it is built: its bodies, span, parameters and forces, the universe's "
-        "ephemerides and Earth orientation; with a spacecraft of the universe, its thrusters and `mass` [kg] as the "
-        "model's spacecraft. Its data files' paths are the universe's (Universe.load's are absolute). `model` gives "
-        "the model itself." );
+        "The model description (lunorbit.model.ModelDescription) of one of the resolved universe's dynamics, to "
+        "change before it is built: its bodies, span, parameters and forces, the universe's ephemerides and Earth "
+        "orientation; with a spacecraft of the universe, its thrusters and `mass` [kg] as the model's spacecraft. Its "
+        "data files' paths are the universe's (Universe.load's are absolute). `model` gives the model itself." );
     universe.def(
         "model",
         []( const UniverseArg& u, const std::optional< std::string >& dynamics,
@@ -679,12 +677,12 @@ void bind_universe( nb::module_& m )
             return universe_model( u, dynamics, spacecraft, mass, "model" ).model;
         },
         "dynamics"_a = nb::none(), nb::kw_only(), "spacecraft"_a = nb::none(), "mass"_a = nb::none(),
-        "The model of one of the resolved universe's dynamics, built (spec 0042 section 4.5, part 5): the one a "
-        "flight of `spacecraft` flies in from `mass` [kg], kept by the universe, so that a second call gives the "
-        "same model. `dynamics` and `spacecraft` are the universe's first where none is named; `mass` is needed where "
-        "it acts (a dynamics with drag or radiation pressure). A universe without a spacecraft gives the dynamics' "
-        "model alone, where no term has a mass. For what takes a built model: the transfer design's flights "
-        "(lunorbit.transfer), lunorbit.model's propagations." );
+        "The model of one of the resolved universe's dynamics, built: the one a flight of `spacecraft` flies in from "
+        "`mass` [kg], kept by the universe, so that a second call gives the same model. `dynamics` and `spacecraft` "
+        "are the universe's first where none is named; `mass` is needed where it acts (a dynamics with drag or "
+        "radiation pressure). A universe without a spacecraft gives the dynamics' model alone, where no term has a "
+        "mass. For what takes a built model: the transfer design's flights (lunorbit.transfer), lunorbit.model's "
+        "propagations." );
 }
 
 // The arcs' ends and the timeline's entries (spec 0032 section 12.1).
@@ -703,10 +701,10 @@ void bind_timeline( nb::module_& m )
     };
     nb::class_< End >(
         m, "EndCondition",
-        "Where an arc's propagation stops, flown forward or backward (spec 0032 section 12.1): one of a duration "
-        "(an Adjustable in seconds, 0 or more), an epoch (an AdjustableEpoch) and an event (an ArcEvent). "
-        "EndCondition('60 d'), EndCondition('2030-01-01T00:00:00 TDB') and EndCondition('apogee') read its line; a "
-        "string where an EndCondition is expected is read as its line." )
+        "Where an arc's propagation stops, flown forward or backward: one of a duration (an Adjustable in seconds, 0 "
+        "or more), an epoch (an AdjustableEpoch) and an event (an ArcEvent). EndCondition('60 d'), "
+        "EndCondition('2030-01-01T00:00:00 TDB') and EndCondition('apogee') read its line; a string where an "
+        "EndCondition is expected is read as its line." )
         .def(
             "__init__",
             [end_line](
@@ -778,7 +776,7 @@ void bind_timeline( nb::module_& m )
                           .orbit = member_value( "Control", &Entry::orbit, orbit.given ) };
         },
         "name"_a, "epoch"_a, "mass"_a, "orbit"_a,
-        "A control point (spec 0032 section 12.1): a state where propagations start, its epoch, mass [kg] and orbit." );
+        "A control point: a state where propagations start, its epoch, mass [kg] and orbit." );
     m.def(
         "Arc",
         []( std::string name, cfg::Ref< dyn::UniverseDynamics > dynamics, End end,
@@ -791,8 +789,8 @@ void bind_timeline( nb::module_& m )
                           .end = std::move( end ) };
         },
         "name"_a, "dynamics"_a, "end"_a, "thrust"_a = nb::none(),
-        "An arc in flight (spec 0032 section 12.1): its dynamics, until its end (a duration, an epoch or an event, "
-        "flown forward or backward), its thrust (None: a coast)." );
+        "An arc in flight: its dynamics, until its end (a duration, an epoch or an event, flown forward or backward), "
+        "its thrust (None: a coast)." );
     m.def(
         "Impulse",
         []( std::string name, OptionalArg delta_v,
@@ -807,11 +805,10 @@ void bind_timeline( nb::module_& m )
                           .mass_drop = member_value( "Impulse", &Entry::mass_drop, mass_drop.given ) };
         },
         "name"_a, "delta_v"_a = nb::none(), "law"_a = nb::none(), "thruster"_a = nb::none(), "mass_drop"_a = nb::none(),
-        "An impulse (spec 0032 section 7.3): delta_v [km/s] along its law, the mass by its thruster's rocket equation "
-        "or less its drop [kg]." );
+        "An impulse: delta_v [km/s] along its law, the mass by its thruster's rocket equation or less its drop [kg]." );
     m.def(
         "Match", []( std::string name ) { return Entry{ .name = std::move( name ), .type = dyn::EntryType::Match }; },
-        "name"_a, "A match (spec 0032 section 12.1): where a forward and a backward propagation meet." );
+        "name"_a, "A match: where a forward and a backward propagation meet." );
 }
 
 // An orbit's state at epochs (spec 0042 section 4.4 (9)): the engine's orbit_states, named axes through `dynamics`
@@ -847,7 +844,7 @@ void bind_orbit_state( nb::class_< Orbit >& orbit )
             "dynamics are about the orbit's centre. Keplerian elements and an asymptote take their frame as fixed at "
             "the epoch; a Cartesian orbit's velocity is relative to its frame. A list or a grid of epochs gives a row "
             "an epoch. Named axes are read through `dynamics` (the universe's first by default). The universe "
-            "resolved (load, resolved); the values as written, free or fixed (spec 0042 section 4.4)." )
+            "resolved (load, resolved); the values as written, free or fixed." )
         .def(
             "state",
             [states](
@@ -944,9 +941,9 @@ void bind_orbits( nb::module_& orbits )
     using N = dyn::CostateNode;
     nb::class_< N >(
         m, "CostateNode",
-        "A node of a costates law (spec 0032 section 7.9): the five costates of ( ln p, f, g, h, k ), whether it is "
-        "free (it moves on its sphere: four unknowns about its direction) and their scale (None: 1). A string where a "
-        "CostateNode is expected is read as its line, '[~|=] l_lnp l_f l_g l_h l_k [| SCALE]'." )
+        "A node of a costates law: the five costates of ( ln p, f, g, h, k ), whether it is free (it moves on its "
+        "sphere: four unknowns about its direction) and their scale (None: 1). A string where a CostateNode is "
+        "expected is read as its line, '[~|=] l_lnp l_f l_g l_h l_k [| SCALE]'." )
         .def(
             "__init__",
             []( N* self, const nb::object& value, bool free, std::optional< double > scale )
@@ -981,11 +978,11 @@ void bind_orbits( nb::module_& orbits )
     nb::class_< dyn::ArcEvent >(
         m, "ArcEvent",
         "The event that ends an arc ('apogee', 'perigee', 'ascending_node', 'descending_node', 'function') and which "
-        "of its occurrences (1: the first after the arc's origin). A node is of the named axes' equator ('icrf' or the "
-        "universe's axes), required for a node and refused for the others. A function's event (spec 0032 section "
-        "10.6): the function reaching `value` (in its internal unit) about `body`, in `axes` where it has them, "
-        "'rising', 'falling' or 'either'; or its line, ArcEvent('Moon.radial_velocity = 0 km/s rising'). A string "
-        "where an ArcEvent is expected is read as an event's name or its line." )
+        "of its occurrences (1: the first after the arc's origin). A node is of the named axes' equator ('icrf' or "
+        "the universe's axes), required for a node and refused for the others. A function's event: the function "
+        "reaching `value` (in its internal unit) about `body`, in `axes` where it has them, 'rising', 'falling' or "
+        "'either'; or its line, ArcEvent('Moon.radial_velocity = 0 km/s rising'). A string where an ArcEvent is "
+        "expected is read as an event's name or its line." )
         .def(
             "__init__",
             []( dyn::ArcEvent* self, const std::string& event, std::optional< cfg::Ref< dyn::UniverseAxes > > axes,
@@ -1036,7 +1033,7 @@ void bind_orbits( nb::module_& orbits )
             "from_line", []( const std::string& text ) { return from_line< dyn::ArcEvent >( "ArcEvent", text ); },
             "text"_a,
             "The event from its line: its name, a node's with its axes (ascending_node(icrf)), or a function's, "
-            "[BODY.]FUNCTION[(AXES)] = VALUE [rising | falling | either] (spec 0032 section 10.6)." )
+            "[BODY.]FUNCTION[(AXES)] = VALUE [rising | falling | either]." )
         .def(
             "line", []( const dyn::ArcEvent& e ) { return line_of( e ); },
             "Its line in the internal units; None where only the long form says it (an occurrence after the "
@@ -1114,12 +1111,10 @@ void bind_orbits( nb::module_& orbits )
                 return out;
             },
             "universe"_a,
-            "Every rule and reference broken in that universe (spec 0032 section 2.2), one message each; empty: it "
-            "can be flown." )
+            "Every rule and reference broken in that universe, one message each; empty: it can be flown." )
         .def(
             "plan", []( const T& t ) { return unwrap_all( dyn::arc_plan( t ) ); },
-            "Each arc's direction and origin, the chains flown from each state, the meetings (spec 0032 section "
-            "6.2)." );
+            "Each arc's direction and origin, the chains flown from each state, the meetings." );
     return trajectory;
 }
 
@@ -1975,13 +1970,12 @@ using Start = std::variant< dyn::OrbitDescription, std::vector< double > >;
 
 const char* const fly_options_doc =
     "Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or "
-    "until its event (spec 0032 section 6.4); the chains on `threads` threads (0: the hardware's), the same bits "
-    "for any number. `dense` (the default): the flight holds its steps and answers at any epoch within it (state, "
-    "mass, value, crossings); without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each "
-    "end's and each meeting's partials by the variables (section 6.5): `device` 'cpu' each arc's nodes on its "
-    "thread, 'cpu-batch' each dynamics' nodes in one batch on the host's threads, 'gpu' on the device (a build "
-    "with CUDA, lunorbit.cuda). What the universe's files are read into is kept by the universe for the next call "
-    "(spec 0042 section 4.2).";
+    "until its event; the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the "
+    "default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); "
+    "without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each end's and each meeting's "
+    "partials by the variables: `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in "
+    "one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's "
+    "files are read into is kept by the universe for the next call.";
 
 void bind_propagate( nb::module_& m )
 {
@@ -2028,18 +2022,17 @@ void bind_propagate( nb::module_& m )
         "spacecraft"_a = nb::none(), "thrust"_a = nb::none(), "backward"_a = false, "name"_a = "orbit",
         "rtol"_a = 1e-12, "atol"_a = 1e-12, "event_tolerance"_a = 1e-9, "event_search"_a = 100.0 * 86'400.0,
         "threads"_a = 1, "partials"_a = false, "nodes"_a = 6, "device"_a = "cpu", "dense"_a = true,
-        "An orbit flown from a state (spec 0042 section 4.3): `orbit` (a Keplerian, Cartesian or asymptote orbit with "
-        "its centre and axes, or six numbers, the position [km] and the velocity [km/s] about the dynamics' centre "
-        "along ICRF's axes) at `epoch`, until an epoch, for a length (seconds, or a text with its unit, '3 d': to "
-        "`epoch + seconds`, counted in the epoch's own scale), or to an arc's end by its line ('apogee', "
-        "'Moon.radial_velocity = 0 km/s rising') or as an EndCondition (its duration is the dynamics', TDB). `mass` "
-        "[kg] is needed "
-        "where it acts (a thrust, a dynamics with drag or radiation pressure); left out elsewhere, 1 kg is flown. "
-        "`dynamics` and `spacecraft` are the universe's, its first of each by default (a universe needs a spacecraft "
-        "only where a thruster or a mass acts); `thrust` an ArcThrust. "
-        "`backward` flies back from the state, as an epoch before the start's or a negative number of seconds does "
-        "without it. The flight is that of the trajectory it writes, a control point 'start' and the arc `name`, or "
-        "flown backward the arc and the control point 'end' (flight.trajectory), with fly's options." );
+        "An orbit flown from a state: `orbit` (a Keplerian, Cartesian or asymptote orbit with its centre and axes, or "
+        "six numbers, the position [km] and the velocity [km/s] about the dynamics' centre along ICRF's axes) at "
+        "`epoch`, until an epoch, for a length (seconds, or a text with its unit, '3 d': to `epoch + seconds`, "
+        "counted in the epoch's own scale), or to an arc's end by its line ('apogee', 'Moon.radial_velocity = 0 km/s "
+        "rising') or as an EndCondition (its duration is the dynamics', TDB). `mass` [kg] is needed where it acts (a "
+        "thrust, a dynamics with drag or radiation pressure); left out elsewhere, 1 kg is flown. `dynamics` and "
+        "`spacecraft` are the universe's, its first of each by default (a universe needs a spacecraft only where a "
+        "thruster or a mass acts); `thrust` an ArcThrust. `backward` flies back from the state, as an epoch before "
+        "the start's or a negative number of seconds does without it. The flight is that of the trajectory it writes, "
+        "a control point 'start' and the arc `name`, or flown backward the arc and the control point 'end' "
+        "(flight.trajectory), with fly's options." );
 }
 
 void bind_flight_ends( nb::module_& m )
@@ -2209,45 +2202,40 @@ void bind_flight_class( nb::module_& m )
     const auto last_of = []( const PyFlight& f ) -> const dyn::FlightEnd&
     { return std::ranges::max_element( f.arcs.arcs, {}, []( const PyFlownArc& a ) { return a.end.epoch; } )->end; };
     const char* const value_doc =
-        "A function's value (spec 0042 section 4.3): one of the engine's point functions by its head, as a "
-        "problem's constraint names it ('Earth.height', 'Earth.inclination(icrf)', 'kiruna.elevation', "
-        "'Moon.light'), in its internal unit (an angle's in ( -pi, pi ]). With `epoch`, at that epoch on the flight "
-        "(a number) or at each of many (n numbers); a list of heads gives a column each (k numbers, or n x k), a "
-        "dictionary of names to heads a dictionary of the names to those. An epoch at two arcs' boundary is the "
-        "later arc's, one between two arcs that meet to within 0.1 s the nearer's end. Without `epoch`, each "
-        "function at the point of the trajectory its line names: 'Moon.beta @ llo', 'epoch @ llo since tli.end' (an "
-        "epoch's seconds from 2000-01-01T00:00:00 TDB; spec 0040 section 5), which a flight without its steps "
-        "answers too.";
+        "A function's value: one of the engine's point functions by its head, as a problem's constraint names it "
+        "('Earth.height', 'Earth.inclination(icrf)', 'kiruna.elevation', 'Moon.light'), in its internal unit (an "
+        "angle's in ( -pi, pi ]). With `epoch`, at that epoch on the flight (a number) or at each of many (n "
+        "numbers); a list of heads gives a column each (k numbers, or n x k), a dictionary of names to heads a "
+        "dictionary of the names to those. An epoch at two arcs' boundary is the later arc's, one between two arcs "
+        "that meet to within 0.1 s the nearer's end. Without `epoch`, each function at the point of the trajectory "
+        "its line names: 'Moon.beta @ llo', 'epoch @ llo since tli.end' (an epoch's seconds from 2000-01-01T00:00:00 "
+        "TDB), which a flight without its steps answers too.";
     const char* const crossings_doc =
-        "Where a function crosses a value along the flight, in time order (spec 0037 section 3): a line, "
-        "'Moon.penumbra "
-        "= 0 rad', a list of lines, or a dictionary of names to lines (each Crossing's `function` the name, else the "
-        "line). A line that ends with 'rising' or 'falling' ('Earth.radial_velocity = 0 km/s rising', the perigees) "
-        "has the crossings that way alone. The function is sampled at the stored steps and at most `step` [s] apart, "
-        "each sign change refined "
-        "by Brent's method to `tolerance` [s]; a crossing and its way back within one sample's interval are not "
-        "seen.";
+        "Where a function crosses a value along the flight, in time order: a line, 'Moon.penumbra = 0 rad', a list of "
+        "lines, or a dictionary of names to lines (each Crossing's `function` the name, else the line). A line that "
+        "ends with 'rising' or 'falling' ('Earth.radial_velocity = 0 km/s rising', the perigees) has the crossings "
+        "that way alone. The function is sampled at the stored steps and at most `step` [s] apart, each sign change "
+        "refined by Brent's method to `tolerance` [s]; a crossing and its way back within one sample's interval are "
+        "not seen.";
     const char* const partials_doc =
-        "The partials of what the flight holds against what it was flown from, each by name (spec 0042 section "
-        "4.3): an array with a row each of `of` and a column each of `to`, in the order asked and the internal "
-        "units. `of`: a point of the trajectory (a control point's name, 'ARC.start', 'ARC.end', or 'start' and "
-        "'end', the flight's own ends where no control point has the name), six rows, the position and the velocity "
-        "there about the arc's centre along ICRF [km, km/s]; a function at a point as `value` takes one "
-        "('Earth.semi_major_axis @ raise.end', 'mass @ kick.end'), a row; a list of those, or a dictionary of names "
-        "to them, their rows one after another; an epoch, the state's six rows at that epoch held (a flight with "
-        "its steps); many epochs, n x 6 x columns. `to`, a name or a list: a control point's name, six columns, its "
-        "state as a whole (the position and the velocity it starts the flight with); 'POINT.epoch' [s] and "
-        "'POINT.mass' [kg]; a value of the trajectory by its path as `variables` writes one "
-        "('timeline.raise.end', 'spacecraft.sat.thrusters.hall.thrust'), free or fixed in the document; a parameter "
-        "of the dynamics ('Cd', or 'DYNAMICS.Cd' where two dynamics have one of the name). The flight flies its "
-        "trajectory again with partials for the columns asked, with the options it was flown with, and keeps that "
-        "flight for the next call with the same names: `flight.partials( 'end', to='start' )` is the state "
-        "transition matrix of a flight of propagate.";
+        "The partials of what the flight holds against what it was flown from, each by name: an array with a row each "
+        "of `of` and a column each of `to`, in the order asked and the internal units. `of`: a point of the "
+        "trajectory (a control point's name, 'ARC.start', 'ARC.end', or 'start' and 'end', the flight's own ends "
+        "where no control point has the name), six rows, the position and the velocity there about the arc's centre "
+        "along ICRF [km, km/s]; a function at a point as `value` takes one ('Earth.semi_major_axis @ raise.end', "
+        "'mass @ kick.end'), a row; a list of those, or a dictionary of names to them, their rows one after another; "
+        "an epoch, the state's six rows at that epoch held (a flight with its steps); many epochs, n x 6 x columns. "
+        "`to`, a name or a list: a control point's name, six columns, its state as a whole (the position and the "
+        "velocity it starts the flight with); 'POINT.epoch' [s] and 'POINT.mass' [kg]; a value of the trajectory by "
+        "its path as `variables` writes one ('timeline.raise.end', 'spacecraft.sat.thrusters.hall.thrust'), free or "
+        "fixed in the document; a parameter of the dynamics ('Cd', or 'DYNAMICS.Cd' where two dynamics have one of "
+        "the name). The flight flies its trajectory again with partials for the columns asked, with the options it "
+        "was flown with, and keeps that flight for the next call with the same names: `flight.partials( 'end', "
+        "to='start' )` is the state transition matrix of a flight of propagate.";
     nb::class_< PyFlight >(
         m, "Flight",
-        "A trajectory flown (spec 0042 section 4.3): its arcs, the meetings, the variables, what it was flown from; "
-        "flown dense, the spacecraft's state, its mass and any function's value at epochs, and the crossings; its "
-        "partials by name." )
+        "A trajectory flown: its arcs, the meetings, the variables, what it was flown from; flown dense, the "
+        "spacecraft's state, its mass and any function's value at epochs, and the crossings; its partials by name." )
         .def_prop_ro(
             "universe",
             []( const PyFlight& f )
@@ -2287,8 +2275,8 @@ void bind_flight_class( nb::module_& m )
             "The spacecraft's state at an epoch, [x, y, z, vx, vy, vz] in km and km/s, about the body `center` (the "
             "centre of the flight's dynamics where it is left out; needed where its arcs are about several) along "
             "`axes` (icrf, the default, or one of the universe's): the stored steps' state, about another centre "
-            "through the universe's ephemerides; in axes that turn, the velocity relative to them (spec 0042 (4)). "
-            "A list or a grid of epochs gives a row an epoch." )
+            "through the universe's ephemerides; in axes that turn, the velocity relative to them. A list or a grid "
+            "of epochs gives a row an epoch." )
         .def(
             "state",
             []( const PyFlight& f, const TdbEpochs& epochs, const std::optional< std::string >& center,
@@ -2382,13 +2370,13 @@ void bind_flight_class( nb::module_& m )
             "line"_a, nb::kw_only(), "step"_a = 300.0, "tolerance"_a = 1e-3 )
         .def(
             "intervals", &intervals_at, "condition"_a, nb::kw_only(), "step"_a = 300.0, "tolerance"_a = 1e-3,
-            "The times within the flight when a condition holds, an interval set (spec 0042 (5), (6)): a function "
-            "within a range, written as a constraint's line without its place, 'Earth.light >= 0.5', "
-            "'kiruna.elevation >= 10 deg', 'Earth.height in (300 km, 400 km)'. The function is sampled at the stored "
-            "steps and at most `step` [s] apart, each change refined to `tolerance` [s]: a condition that holds, or "
-            "fails, for less than a sample's interval can be missed. An angle with one bound holds within half a "
-            "turn of it ('Earth.true_anomaly >= 0 deg': from the perigee to the apogee). Arcs that join end to start "
-            "are one run: an interval goes on across their boundary." )
+            "The times within the flight when a condition holds, an interval set: a function within a range, written "
+            "as a constraint's line without its place, 'Earth.light >= 0.5', 'kiruna.elevation >= 10 deg', "
+            "'Earth.height in (300 km, 400 km)'. The function is sampled at the stored steps and at most `step` [s] "
+            "apart, each change refined to `tolerance` [s]: a condition that holds, or fails, for less than a "
+            "sample's interval can be missed. An angle with one bound holds within half a turn of it "
+            "('Earth.true_anomaly >= 0 deg': from the perigee to the apogee). Arcs that join end to start are one "
+            "run: an interval goes on across their boundary." )
         .def(
             "partials",
             []( const PyFlight& f, const std::string& of, const Names& to )
@@ -2527,8 +2515,8 @@ void bind_points( nb::module_& m )
 {
     nb::class_< pr::ArcPoint >(
         m, "ArcPoint",
-        "A point of the trajectory: an arc's start or end, ArcPoint('raise', 'end') or its line ArcPoint('raise.end'); "
-        "or a control point, by its name, ArcPoint('slot') (spec 0032 section 12.6). A string where an ArcPoint is "
+        "A point of the trajectory: an arc's start or end, ArcPoint('raise', 'end') or its line "
+        "ArcPoint('raise.end'); or a control point, by its name, ArcPoint('slot'). A string where an ArcPoint is "
         "expected is read as its line." )
         .def(
             "__init__",
@@ -2558,9 +2546,8 @@ void bind_points( nb::module_& m )
     using O = pr::ObjectiveDescription;
     nb::class_< O > objective(
         m, "Objective",
-        "The objective: a function at a point, minimised or maximised (spec 0032 section 7.5), or delta_v without a "
-        "point, the sum over the impulses (spec 0036 section 4); its scale in the function's internal unit (None: the "
-        "solver's objective_scale)." );
+        "The objective: a function at a point, minimised or maximised, or delta_v without a point, the sum over the "
+        "impulses; its scale in the function's internal unit (None: the solver's objective_scale)." );
     bind_copies( objective );
     objective
         .def(
@@ -2583,9 +2570,7 @@ void bind_points( nb::module_& m )
             "scale"_a = nb::none(), "station"_a = nb::none() )
         .def_static(
             "from_line", []( const std::string& text ) { return from_line< O >( "Objective", text ); }, "text"_a,
-            "The objective from its line, GOAL FUNCTION @ ARC.start|end or @ CONTROL (spec 0032 section 7.5), or "
-            "'minimise "
-            "delta_v'." )
+            "The objective from its line, GOAL FUNCTION @ ARC.start|end or @ CONTROL, or 'minimise delta_v'." )
         .def(
             "line", []( const O& o ) { return line_of( o ); },
             "Its line in the internal units; None where only the long form says it." )
@@ -2631,8 +2616,7 @@ void bind_problem( nb::module_& m )
                 return c;
             },
             "name"_a, "text"_a,
-            "A constraint from its line, FUNCTION RELATION PLACE [| TOLERANCE] (spec 0032 section 1.3), its values "
-            "read in the units written." )
+            "A constraint from its line, FUNCTION RELATION PLACE [| TOLERANCE], its values read in the units written." )
         .def(
             "line", []( const C& c ) { return line_of( c ); },
             "Its line in the internal units; None where only the long form says it." );
@@ -2677,8 +2661,8 @@ void bind_problem( nb::module_& m )
                 return out;
             },
             "universe"_a, "trajectory"_a,
-            "Every rule and reference broken against that universe and trajectory (spec 0032 section 7.5), one "
-            "message each; empty: it can be solved." );
+            "Every rule and reference broken against that universe and trajectory, one message each; empty: it can be "
+            "solved." );
 }
 
 // A scenario's Python object: the document, and what its universe's files are read into (universe.hpp), which the
@@ -2779,13 +2763,13 @@ struct SolveArguments
 }
 
 constexpr const char* solve_doc =
-    "The problem solved (spec 0032 section 7.7): the trajectory's free values the unknowns, the rows and the "
-    "objective from flights with their partials, LUNOPT's sparse SQP on quasi-Newton updates, rounds of places where "
-    "a constraint over an arc leaves its range. The flights as a trajectory's fly (`rtol`, `atol`, "
-    "`event_tolerance`, `event_search`, `threads`, `nodes`, `device`); `progress`, where given, is called with each "
-    "SqpIteration as it ends; `linear`, LinearRows on the unknowns held beside the problem's rows (section 11.5: a "
-    "driver's, such as pseudo-arclength continuation's step). What the universe's files are read into is the "
-    "universe's to keep, and the answer's universe shares it. Without the GIL.";
+    "The problem solved: the trajectory's free values the unknowns, the rows and the objective from flights with "
+    "their partials, LUNOPT's sparse SQP on quasi-Newton updates, rounds of places where a constraint over an arc "
+    "leaves its range. The flights as a trajectory's fly (`rtol`, `atol`, `event_tolerance`, `event_search`, "
+    "`threads`, `nodes`, `device`); `progress`, where given, is called with each SqpIteration as it ends; `linear`, "
+    "LinearRows on the unknowns held beside the problem's rows (a driver's, such as pseudo-arclength continuation's "
+    "step). What the universe's files are read into is the universe's to keep, and the answer's universe shares it. "
+    "Without the GIL.";
 
 // fly() of what holds a trajectory and its universe (spec 0042 section 4.10 (3)): `scenario_of` a PyScenario.
 template< class C, class ScenarioOf >
@@ -2820,10 +2804,10 @@ void bind_scenario_document( nb::module_& m )
 {
     nb::class_< PyScenario > scenario(
         m, "Scenario",
-        "A scenario: a universe, a trajectory and an optional problem (spec 0032 section 7.7). The universe and the "
-        "trajectory are members (a change through them changes the scenario); the problem is a copy, assigned back to "
-        "change it. A scenario read keeps the texts it was read from, so that write writes a value unchanged as read "
-        "and a changed one in its units as read." );
+        "A scenario: a universe, a trajectory and an optional problem. The universe and the trajectory are members (a "
+        "change through them changes the scenario); the problem is a copy, assigned back to change it. A scenario "
+        "read keeps the texts it was read from, so that write writes a value unchanged as read and a changed one in "
+        "its units as read." );
     scenario
         .def(
             "__init__",
@@ -2980,9 +2964,9 @@ void bind_linear( nb::module_& m )
             { return std::format( "LinearTerm('{}', {}, reference={})", t.path, t.coefficient, t.reference ); } );
     nb::class_< pr::LinearRow >(
         m, "LinearRow",
-        "A linear row on the unknowns (spec 0032 section 11.5): sum_k c_k ( u_k - u0_k ) = value within its "
-        "tolerance, held beside the problem's rows by solve( ..., linear= ) and last in the solution's rows and "
-        "Jacobian. A driver's row, not a mission's: pseudo-arclength continuation's step along a family's tangent." )
+        "A linear row on the unknowns: sum_k c_k ( u_k - u0_k ) = value within its tolerance, held beside the "
+        "problem's rows by solve( ..., linear= ) and last in the solution's rows and Jacobian. A driver's row, not a "
+        "mission's: pseudo-arclength continuation's step along a family's tangent." )
         .def(
             "__init__",
             []( pr::LinearRow* r, std::string name, std::vector< pr::LinearTerm > terms, double value,
@@ -3065,8 +3049,8 @@ void bind_solve( nb::module_& m )
         .def_ro( "rows", &PySolution::rows )
         .def_prop_ro(
             "jacobian", []( const PySolution& s ) -> Eigen::MatrixXd { return s.jacobian; },
-            "The rows' partials by the variables at the answer (spec 0032 section 11.5): a row each of `rows`, a "
-            "column each of `variables`, in their internal units." )
+            "The rows' partials by the variables at the answer: a row each of `rows`, a column each of `variables`, "
+            "in their internal units." )
         .def_ro( "place_rounds", &PySolution::place_rounds )
         .def_ro( "excursion", &PySolution::excursion )
         .def(

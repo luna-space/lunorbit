@@ -158,10 +158,9 @@ struct lunorbit::config::Describe< lunorbit::products::EphemerisPieceDescription
 {
     using T = lunorbit::products::EphemerisPieceDescription;
     static constexpr std::string_view name = "EphemerisPiece";
-    static constexpr std::string_view doc =
-        "One ephemeris of several joined (spec 0025, 'Several ephemerides'): the piece of it that is written.";
+    static constexpr std::string_view doc = "One ephemeris of several joined: the piece of it that is written.";
     static constexpr auto fields = std::tuple{
-        field( "file", &T::file, "A CCSDS OEM in GCRF or ITRF (spec 0017)." ),
+        field( "file", &T::file, "A CCSDS OEM in GCRF or ITRF." ),
         field( "start", &T::start, "The piece's start; none: the ephemeris's first tag." ),
         field( "end", &T::end, "The piece's end, not included; none: to the ephemeris's last tag." ),
     };
@@ -174,7 +173,7 @@ struct lunorbit::config::Describe< lunorbit::products::ConversionOrbitDescriptio
     static constexpr std::string_view name = "ConversionOrbit";
     static constexpr std::string_view doc = "The orbit: an ephemeris, or several joined.";
     static constexpr auto fields = std::tuple{
-        field( "ephemeris", &T::ephemeris, "A CCSDS OEM in GCRF or ITRF (spec 0017)." ).optional(),
+        field( "ephemeris", &T::ephemeris, "A CCSDS OEM in GCRF or ITRF." ).optional(),
         field(
             "ephemerides", &T::ephemerides,
             "Several ephemerides, each with the piece of it written, in time order: joined into one OEM." )
@@ -188,14 +187,13 @@ struct lunorbit::config::Describe< lunorbit::products::ConvertedOemDescription >
     using T = lunorbit::products::ConvertedOemDescription;
     static constexpr std::string_view name = "ConvertedOem";
     static constexpr std::string_view doc =
-        "The ephemeris written again (spec 0025, 'The conversion'): its frame, its step, a window, its covariances.";
+        "The ephemeris written again: its frame, its step, a window, its covariances.";
     static constexpr auto fields = std::tuple{
-        field( "frame", &T::frame, "GCRF or ITRF (eqs. (1), (2)); none: each segment's own." ).optional(),
+        field( "frame", &T::frame, "GCRF or ITRF; none: each segment's own." ).optional(),
         field( "itrf_name", &T::itrf_name, "REF_FRAME of a segment mapped to the Earth-fixed frame." ).optional(),
         field( "step", &T::step, "Time tags on whole multiples of it; none: the ephemeris's own.", units::time )
             .optional(),
-        field( "covariance", &T::covariance, "The covariances between the tags written (eqs. (3), (4)), or none." )
-            .optional(),
+        field( "covariance", &T::covariance, "The covariances between the tags written, or none." ).optional(),
         field( "window", &T::window, "A window narrower than the ephemeris." ),
     };
 };
@@ -237,14 +235,13 @@ struct lunorbit::config::Describe< lunorbit::products::OpmDescription >
 {
     using T = lunorbit::products::OpmDescription;
     static constexpr std::string_view name = "Opm";
-    static constexpr std::string_view doc =
-        "A state of the ephemeris as a CCSDS Orbit Parameter Message (spec 0025, 'The OPM').";
+    static constexpr std::string_view doc = "A state of the ephemeris as a CCSDS Orbit Parameter Message.";
     static constexpr auto fields = std::tuple{
         field( "epoch", &T::epoch, "The state's epoch, inside the ephemeris." ),
-        field( "frame", &T::frame, "GCRF or ITRF (eqs. (1), (2)); none: the ephemeris's." ).optional(),
+        field( "frame", &T::frame, "GCRF or ITRF; none: the ephemeris's." ).optional(),
         field( "itrf_name", &T::itrf_name, "REF_FRAME of a state mapped to the Earth-fixed frame." ).optional(),
         field(
-            "gm", &T::gm, "The centre's GM: the osculating Keplerian elements are written with it (eq. (5)).",
+            "gm", &T::gm, "The centre's GM: the osculating Keplerian elements are written with it.",
             units::gravitational_parameter )
             .optional(),
         field( "covariance", &T::covariance, "The covariance the ephemeris has at the epoch, if it has one." )
@@ -281,11 +278,11 @@ struct lunorbit::config::Describe< lunorbit::products::EphemerisDescription >
     static constexpr std::string_view name = "Ephemeris";
     static constexpr std::string_view kind = "ephemeris";
     static constexpr std::string_view doc =
-        "An ephemeris converted and a state of it as an OPM (spec 0025): at least one of `oem` and `opm`.";
+        "An ephemeris converted and a state of it as an OPM: at least one of `oem` and `opm`.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "A name, in the document." ).optional(),
         field( "orbit", &T::orbit, "The orbit." ),
-        field( "earth_orientation", &T::earth_orientation, "ITRF to ICRF (spec 0011): where a frame changes." ),
+        field( "earth_orientation", &T::earth_orientation, "ITRF to ICRF: where a frame changes." ),
         field( "originator", &T::originator, "ORIGINATOR of what is written; none: the ephemeris's." ).optional(),
         field( "oem", &T::oem, "The ephemeris written again; none: none." ),
         field( "opm", &T::opm, "A state as an OPM; none: none." ),
@@ -344,7 +341,7 @@ struct lunorbit::config::Describe< lunorbit::products::EphemerisDocument >
     using T = lunorbit::products::EphemerisDocument;
     static constexpr std::string_view name = "EphemerisDocument";
     static constexpr std::string_view kind = "ephemeris_result";
-    static constexpr std::string_view doc = "What `lunorbit-ephemeris` wrote (spec 0025, 'The file contract').";
+    static constexpr std::string_view doc = "What `lunorbit-ephemeris` wrote.";
     static constexpr auto fields = std::tuple{
         field( "engine_version", &T::engine_version, "The lunorbit that made it." ),
         field( "name", &T::name, "The description's name." ).optional(),

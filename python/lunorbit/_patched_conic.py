@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The patched conic of a direct transfer between two bodies on circles (spec 0036 section 6), pure Python on NumPy;
-`lunorbit.orbits` gives its names (`patched_conic`, `PatchedConic`, `sphere_of_influence`; spec 0042 section 4.4).
+"""The patched conic of a direct transfer between two bodies on circles, pure Python on NumPy; `lunorbit.orbits` gives
+its names (`patched_conic`, `PatchedConic`, `sphere_of_influence`).
 
 The textbook's direct transfer (Bate, Mueller and White, 1971, chapter 7): a conic about the primary from a tangential
 burn to the secondary's sphere of influence (Laplace's radius), a hyperbola about the secondary from there to its
@@ -20,9 +20,9 @@ import numpy as np
 
 @dataclasses.dataclass(frozen=True)
 class PatchedConic:
-    """A direct transfer's patched conic in the bodies' plane (spec 0036 section 6): the primary fixed, the secondary on
-    its circle at `distance` and the rate n = sqrt( ( mu1 + mu2 ) / distance³ ), counter-clockwise; a tangential burn
-    at the departure's circle, the ellipse (or hyperbola) about the primary to the secondary's sphere of influence, the
+    """A direct transfer's patched conic in the bodies' plane: the primary fixed, the secondary on its circle at
+    `distance` and the rate n = sqrt( ( mu1 + mu2 ) / distance³ ), counter-clockwise; a tangential burn at the
+    departure's circle, the ellipse (or hyperbola) about the primary to the secondary's sphere of influence, the
     hyperbola about the secondary to its periapsis. Angles in the bodies' plane from the secondary's direction at the
     departure, counter-clockwise; times from the departure."""
 
@@ -206,12 +206,12 @@ def patched_conic(
     prograde: bool = True,
     speeds: int = 100,
 ) -> PatchedConic:
-    """The direct transfer's patched conic (spec 0036 section 6) from the circle of `departure_radius` about the
-    primary to the periapsis `arrival_radius` about the secondary, counter-clockwise there where `prograde`: in
-    `time_of_flight` [s] from the departure to that periapsis, or by default the slowest the patched conic reaches (the
-    least departure delta v). The departure's speed on a grid of `speeds` from the ellipse that just reaches the sphere
-    of influence to 1.2 times the escape speed, refined by the Illinois method; at each speed the crossing angle by the
-    periapsis. Raises ValueError where no such transfer is found, with the times it reaches."""
+    """The direct transfer's patched conic from the circle of `departure_radius` about the primary to the periapsis
+    `arrival_radius` about the secondary, counter-clockwise there where `prograde`: in `time_of_flight` [s] from the
+    departure to that periapsis, or by default the slowest the patched conic reaches (the least departure delta v).
+    The departure's speed on a grid of `speeds` from the ellipse that just reaches the sphere of influence to 1.2
+    times the escape speed, refined by the Illinois method; at each speed the crossing angle by the periapsis. Raises
+    ValueError where no such transfer is found, with the times it reaches."""
     mu1, mu2 = mu_primary, mu_secondary
     r0 = departure_radius
     target = arrival_radius if prograde else -arrival_radius

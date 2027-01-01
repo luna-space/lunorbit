@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/products.md (the interface's acceptance script A11, ADR-0036): two days in low Earth
-orbit as an orbit ephemeris message, written and read back; a station's passes and what it sees along one; a two-line
-element set fitted to the orbit and SGP4's orbit from it against the flight; and the same products of a message read
-from a file. Run by ctest when the Python bindings are built:
+"""The program behind docs/guide/products.md: two days in low Earth orbit as an orbit ephemeris message, written and
+read back; a station's passes and what it sees along one; a two-line element set fitted to the orbit and SGP4's orbit
+from it against the flight; and the same products of a message read from a file. Run by ctest when the Python bindings
+are built:
 
     PYTHONPATH=build/gate/python python examples/products.py
 """

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "lunorbit OD result",
   "type": "object",
-  "description": "The result of an OD run (spec 0018).",
+  "description": "The result of an OD run.",
   "properties": {
     "schema_version": {
       "const": 1,
@@ -56,14 +56,14 @@
       "items": {
         "$ref": "#/$defs/ManoeuvreRecord"
       },
-      "description": "The manoeuvres as estimated or applied (spec 0019)."
+      "description": "The manoeuvres as estimated or applied."
     },
     "burns": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/FiniteBurnRecord"
       },
-      "description": "The finite burns as estimated, applied or planned (spec 0027)."
+      "description": "The finite burns as estimated, applied or planned."
     },
     "previous": {
       "$ref": "#/$defs/PreviousRecord",
@@ -217,7 +217,7 @@
             "minimum": -2147483648,
             "maximum": 2147483647
           },
-          "description": "For a parameter with steps of its own (spec 0015 (4a)): the first segment of each value."
+          "description": "For a parameter with steps of its own: the first segment of each value."
         }
       },
       "required": [ "name", "values" ],
@@ -249,7 +249,7 @@
     },
     "Estimate": {
       "type": "object",
-      "description": "The estimates (spec 0015): q with its covariance.",
+      "description": "The estimates: q with its covariance.",
       "properties": {
         "columns": {
           "type": "array",
@@ -373,7 +373,7 @@
     },
     "Statistics": {
       "type": "object",
-      "description": "The fit's statistics (spec 0015).",
+      "description": "The fit's statistics.",
       "properties": {
         "rms": {
           "type": "number",
@@ -397,7 +397,7 @@
         },
         "converged": {
           "type": "boolean",
-          "description": "Whether eq. (7) held; false: the last of max_iterations is the result (spec 0015 revision 8)."
+          "description": "Whether the steps fell below epsilon; false: the last of max_iterations is the result."
         },
         "edit_threshold": {
           "type": "number",
@@ -429,7 +429,7 @@
           "items": {
             "$ref": "#/$defs/SegmentRecord"
           },
-          "description": "The same per segment (spec 0019, 'Detection')."
+          "description": "The same per segment."
         }
       },
       "required": [ "rms", "measurements", "iterations", "residual_rms_rtn", "residual_mean_rtn" ],
@@ -469,7 +469,7 @@
     },
     "PredictionRecord": {
       "type": "object",
-      "description": "The prediction as computed (spec 0017).",
+      "description": "The prediction as computed.",
       "properties": {
         "from": {
           "type": "string",
@@ -501,7 +501,7 @@
         },
         "mass_end": {
           "type": "number",
-          "description": "The mass at `to` [kg], where the run models it (spec 0027)."
+          "description": "The mass at `to` [kg], where the run models it."
         }
       },
       "required": [ "from", "to", "covariance_scale" ],
@@ -509,7 +509,7 @@
     },
     "ManoeuvreRecord": {
       "type": "object",
-      "description": "A manoeuvre as estimated or applied (spec 0019).",
+      "description": "A manoeuvre as estimated or applied.",
       "properties": {
         "epoch": {
           "type": "string",
@@ -518,7 +518,7 @@
         },
         "frame": {
           "type": "string",
-          "description": "rtn (the default) or icrf: the axes of delta_v (spec 0027)."
+          "description": "rtn (the default) or icrf: the axes of delta_v."
         },
         "delta_v": {
           "type": "array",
@@ -551,7 +551,7 @@
         },
         "delta_mass": {
           "type": "number",
-          "description": "The mass change of the burn [kg], where the run models a mass change (spec 0019 (3), (4))."
+          "description": "The mass change of the burn [kg], where the run models a mass change."
         },
         "mass": {
           "type": "number",
@@ -563,7 +563,7 @@
     },
     "FiniteBurnRecord": {
       "type": "object",
-      "description": "A finite burn as estimated, applied or planned (spec 0027).",
+      "description": "A finite burn as estimated, applied or planned.",
       "properties": {
         "start": {
           "type": "string",
@@ -631,7 +631,7 @@
         "part_start": {
           "type": "string",
           "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
-          "description": "TDB: where the part of the burn this run holds starts (the arc's start for a burn across it; spec 0027 (8)). The masses, the propellant and the velocity change are of that part."
+          "description": "TDB: where the part of the burn this run holds starts (the arc's start for a burn across it). The masses, the propellant and the velocity change are of that part."
         },
         "part_end": {
           "type": "string",
@@ -640,7 +640,7 @@
         },
         "continued": {
           "type": "boolean",
-          "description": "Its part after the arc's end predicted with the thrust the arc determined (spec 0027 (9))."
+          "description": "Its part after the arc's end predicted with the thrust the arc determined."
         }
       },
       "required": [ "start", "end", "thruster", "frame", "thrust", "sigma", "significance", "estimated", "mass_before", "mass_after", "propellant", "delta_v" ],

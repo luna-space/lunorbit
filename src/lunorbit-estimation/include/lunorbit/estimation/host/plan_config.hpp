@@ -372,14 +372,14 @@ struct lunorbit::config::Describe< lunorbit::estimation::PlanTargetsDescription 
 {
     using T = lunorbit::estimation::PlanTargetsDescription;
     static constexpr std::string_view name = "PlanTargets";
-    static constexpr std::string_view doc = "What the burns are to reach (spec 0021 (9)); at least one.";
+    static constexpr std::string_view doc = "What the burns are to reach; at least one.";
     static constexpr auto fields = std::tuple{
         field( "semi_major_axis", &T::semi_major_axis, "The mean semi-major axis." ),
         field( "eccentricity_vector", &T::eccentricity_vector, "The mean eccentricity vector." ),
-        field( "inclination", &T::inclination, "The mean inclination (revision 5)." ),
-        field( "node", &T::node, "The mean right ascension of the node at an epoch (revision 5)." ),
-        field( "phase", &T::phase, "The mean argument of latitude at an epoch (revision 5)." ),
-        field( "ground_track", &T::ground_track, "An ascending node's geographic longitude (revision 5)." ),
+        field( "inclination", &T::inclination, "The mean inclination." ),
+        field( "node", &T::node, "The mean right ascension of the node at an epoch." ),
+        field( "phase", &T::phase, "The mean argument of latitude at an epoch." ),
+        field( "ground_track", &T::ground_track, "An ascending node's geographic longitude." ),
     };
 };
 
@@ -389,15 +389,15 @@ struct lunorbit::config::Describe< lunorbit::estimation::PlanPredictionDescripti
     using T = lunorbit::estimation::PlanPredictionDescription;
     static constexpr std::string_view name = "PlanPrediction";
     static constexpr std::string_view doc =
-        "The orbit with the plan's burns from the start (spec 0019 revision 3), and what its uncertainty comes from.";
+        "The orbit with the plan's burns from the start, and what its uncertainty comes from.";
     static constexpr auto fields = std::tuple{
         field( "duration", &T::duration, "How far past the start.", units::time ).optional(),
         field( "consider", &T::consider, "Consider parameters: standard deviations (Cd, for instance)." ).optional(),
         field( "burn_sigma", &T::burn_sigma, "Each burn's execution standard deviations in RTN; none: none." ),
         field(
             "thrust_sigma", &T::thrust_sigma,
-            "Finite burns (spec 0027 increment 4): each burn's thrust's execution standard deviations in RTN, in "
-            "place of burn_sigma; none: none." ),
+            "Finite burns: each burn's thrust's execution standard deviations in RTN, in place of burn_sigma; none: "
+            "none." ),
         field( "covariance_scale", &T::covariance_scale, "k: the start's covariance times k squared." ).optional(),
     };
 };
@@ -434,11 +434,11 @@ struct lunorbit::config::Describe< lunorbit::estimation::PlanDescription >
     static constexpr std::string_view name = "Plan";
     static constexpr std::string_view kind = "plan";
     static constexpr std::string_view doc =
-        "A manoeuvre plan (spec 0021): the model, the start, the window, the strategy that names the burns, the "
-        "targets, the products.";
+        "A manoeuvre plan: the model, the start, the window, the strategy that names the burns, the targets, the "
+        "products.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "A name, in the plan document." ).optional(),
-        field( "model", &T::model, "The model file (spec 0007); its relative paths resolve against its directory." ),
+        field( "model", &T::model, "The model file; its relative paths resolve against its directory." ),
         field( "start", &T::start, "Where the plan starts." ),
         field( "window", &T::window, "When the burns may be." ),
         field(
@@ -456,12 +456,10 @@ struct lunorbit::config::Describe< lunorbit::estimation::PlanDescription >
             "place", &T::place,
             "The first burn's place; none: the first ascending node after the window's "
             "start." ),
-        field( "burns", &T::burns, "The strategy burns: each burn's place and direction (spec 0021 revision 6)." )
-            .optional(),
+        field( "burns", &T::burns, "The strategy burns: each burn's place and direction." ).optional(),
         field(
             "optimise", &T::optimise,
-            "Minimise the sum of the burns' magnitudes from the least-norm plan (spec 0021 (14)); false: the "
-            "least-norm plan." )
+            "Minimise the sum of the burns' magnitudes from the least-norm plan; false: the least-norm plan." )
             .optional(),
         field( "solver", &T::solver, "The optimiser: sqp (lunorbit's own) or ipopt (where lunorbit is built with it)." )
             .optional(),
@@ -471,7 +469,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::PlanDescription >
         field(
             "finite", &T::finite,
             "The burns as finite burns of a thruster of the model's spacecraft block, centred on their places, their "
-            "durations and directions optimised (spec 0027 increment 4; needs optimise: true)." ),
+            "durations and directions optimised (needs optimise: true)." ),
         field( "targets", &T::targets, "The targets." ),
         field( "prediction", &T::prediction, "The orbit with the burns, and the uncertainty's sources." ),
         field( "products", &T::products, "The products." ).optional(),
@@ -526,7 +524,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::PlanBurnDescription >
 {
     using T = lunorbit::estimation::PlanBurnDescription;
     static constexpr std::string_view name = "PlanBurn";
-    static constexpr std::string_view doc = "A burn of the strategy burns (spec 0021 revision 6).";
+    static constexpr std::string_view doc = "A burn of the strategy burns.";
     static constexpr auto fields = std::tuple{
         field(
             "place", &T::place,
@@ -550,7 +548,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::PlanOptimisationRecord 
 {
     using T = lunorbit::estimation::PlanOptimisationRecord;
     static constexpr std::string_view name = "PlanOptimisation";
-    static constexpr std::string_view doc = "The least sum of the burns' magnitudes (spec 0021 (14)).";
+    static constexpr std::string_view doc = "The least sum of the burns' magnitudes.";
     static constexpr auto fields = std::tuple{
         field( "solver", &T::solver, "sqp or ipopt." ),
         field( "total_delta_v", &T::total_delta_v, "The optimum's sum of magnitudes [km/s]." ),
@@ -573,8 +571,8 @@ struct lunorbit::config::Describe< lunorbit::estimation::PlanFiniteDescription >
     using T = lunorbit::estimation::PlanFiniteDescription;
     static constexpr std::string_view name = "PlanFinite";
     static constexpr std::string_view doc =
-        "Finite burns of a thruster (spec 0027 increment 4): each burn centred on its place, its duration and "
-        "direction optimised for the least propellant.";
+        "Finite burns of a thruster: each burn centred on its place, its duration and direction optimised for the "
+        "least propellant.";
     static constexpr auto fields = std::tuple{
         field( "thruster", &T::thruster, "The thruster of the model's spacecraft block." ),
         field( "thrust", &T::thrust, "The thrust; absent: the thruster's.", units::force ).optional(),
@@ -590,7 +588,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::PlanSolverRecord >
 {
     using T = lunorbit::estimation::PlanSolverRecord;
     static constexpr std::string_view name = "PlanSolver";
-    static constexpr std::string_view doc = "How the plan was found (spec 0021 (11) to (13)).";
+    static constexpr std::string_view doc = "How the plan was found.";
     static constexpr auto fields = std::tuple{
         field( "method", &T::method, "newton, least_norm or least_squares." ),
         field( "iterations", &T::iterations, "Iterations." ),
@@ -632,7 +630,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::PlanDocument >
     using T = lunorbit::estimation::PlanDocument;
     static constexpr std::string_view name = "PlanDocument";
     static constexpr std::string_view kind = "plan_result";
-    static constexpr std::string_view doc = "What `lunorbit-plan` found (spec 0021, 'The file contract').";
+    static constexpr std::string_view doc = "What `lunorbit-plan` found.";
     static constexpr auto fields = std::tuple{
         field( "engine_version", &T::engine_version, "The lunorbit that made it." ),
         field( "name", &T::name, "The plan's name." ).optional(),
@@ -645,7 +643,7 @@ struct lunorbit::config::Describe< lunorbit::estimation::PlanDocument >
         field( "total_delta_v", &T::total_delta_v, "The sum of the burns' magnitudes [km/s]." ),
         field( "targets", &T::targets, "The targets." ),
         field( "solver", &T::solver, "How it was found." ),
-        field( "optimisation", &T::optimisation, "The optimisation, where asked for (spec 0021 (14))." ),
+        field( "optimisation", &T::optimisation, "The optimisation, where asked for." ),
         field( "products", &T::products, "The products." ),
         field( "seconds", &T::seconds, "Wall-clock time [s]." ),
     };

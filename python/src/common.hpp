@@ -2,8 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #pragma once
-// What the binding sources share (python/src): lunorbit::Error as the Python exception lunorbit.Error, the integrator
-// from the Python keywords, and Python's epoch with the casters of the engine's (epoch.hpp).
+// What the binding sources share (python/src): nanobind's casters, lunorbit::Error as the Python exception
+// lunorbit.Error, the integrator from the Python keywords, and Python's epoch with the casters of the engine's
+// (epoch.hpp).
 #include <algorithm>
 #include <expected>
 #include <filesystem>
@@ -19,7 +20,21 @@
 #include <variant>
 #include <vector>
 
+// Every caster any binding uses, here for every file: one that a file lacks does not fail to compile. Its type then
+// converts at run time or not, by which file's instance of the same template the linker kept.
+#include <nanobind/eigen/dense.h>
 #include <nanobind/nanobind.h>
+#include <nanobind/stl/array.h>
+#include <nanobind/stl/filesystem.h>
+#include <nanobind/stl/map.h>
+#include <nanobind/stl/optional.h>
+#include <nanobind/stl/pair.h>
+#include <nanobind/stl/shared_ptr.h>
+#include <nanobind/stl/string.h>
+#include <nanobind/stl/string_view.h>
+#include <nanobind/stl/tuple.h>
+#include <nanobind/stl/variant.h>
+#include <nanobind/stl/vector.h>
 
 #include "lunorbit/dynamics/host/integrate.hpp"
 #include "lunorbit/dynamics/host/model.hpp"

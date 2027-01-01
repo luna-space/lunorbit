@@ -1064,10 +1064,8 @@ TEST_CASE( "Problem rows: what waits for a use, and errors (spec 0032 increments
         errors.push_back( std::format( "{}: {}", e.path, e.message ) );
     }
     CHECK(
-        errors ==
-        std::vector< std::string >{
-            "constraints.floor.mean: a mean over an arc comes with a use: state it at the arc's ends (spec 0032 "
-            "section 7.6)" } );
+        errors == std::vector< std::string >{
+                      "constraints.floor.mean: a mean over an arc comes with a use: state it at the arc's ends" } );
 
     // The checks come first.
     p.constraints[0].body = std::nullopt;

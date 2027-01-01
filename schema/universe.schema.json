@@ -35,7 +35,7 @@
       "items": {
         "type": "string"
       },
-      "description": "Binary PCK files of bodies' orientation (spec 0034: the Moon's principal axes, moon_pa_de440_200625.bpc); relative paths as for the ephemerides. Later files take precedence."
+      "description": "Binary PCK files of bodies' orientation (the Moon's principal axes, moon_pa_de440_200625.bpc); relative paths as for the ephemerides. Later files take precedence."
     },
     "earth_orientation": {
       "$ref": "#/$defs/EarthOrientation",
@@ -100,7 +100,7 @@
   "$defs": {
     "EarthOrientation": {
       "type": "object",
-      "description": "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).",
+      "description": "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010).",
       "properties": {
         "precession_nutation": {
           "type": "array",
@@ -269,7 +269,7 @@
     },
     "Spacecraft": {
       "type": "object",
-      "description": "A spacecraft: what does not change along a trajectory. Its mass is a state's (ADR-0032 decision 5).",
+      "description": "A spacecraft: what does not change along a trajectory. Its mass is a state's.",
       "properties": {
         "name": {
           "type": "string",
@@ -384,7 +384,7 @@
     },
     "SphericalHarmonics": {
       "type": "object",
-      "description": "Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree` (spec 0012): the Earth's in ITRF, another body's in the axes of its `model` (spec 0035).",
+      "description": "Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree`: the Earth's in ITRF, another body's in the axes of its `model`.",
       "properties": {
         "type": {
           "const": "spherical_harmonics"
@@ -421,7 +421,7 @@
         "model": {
           "type": "string",
           "enum": [ "itrf", "pa", "me", "iau" ],
-          "enumDescriptions": [ "The Earth's ITRF (spec 0011), its body-fixed axes' model (the default there).", "The Moon's principal axes (spec 0034): the frame kernel's MOON_PA, a binary PCK's frame among the orientations (DE440's with NAIF's moon_de440 kernels); a lunar gravity field's axes.", "The Moon's mean Earth / polar axis frame (spec 0034): the frame kernel's MOON_ME, a fixed rotation from the principal axes (875 m on the surface); sites', stations' and maps' axes.", "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM (spec 0008), any body's; the Moon's is about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for epochs that no file of Earth orientation reaches." ],
+          "enumDescriptions": [ "The Earth's ITRF, its body-fixed axes' model (the default there).", "The Moon's principal axes: the frame kernel's MOON_PA, a binary PCK's frame among the orientations (DE440's with NAIF's moon_de440 kernels); a lunar gravity field's axes.", "The Moon's mean Earth / polar axis frame: the frame kernel's MOON_ME, a fixed rotation from the principal axes (875 m on the surface); sites', stations' and maps' axes.", "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM, any body's; the Moon's is about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for epochs that no file of Earth orientation reaches." ],
           "description": "The field's axes: the Earth's ITRF without it (from earth_orientation); another body's pa, me or iau, from the orientations and constants (the field's file states its frame: GL1800F's is pa)."
         }
       },
@@ -459,7 +459,7 @@
     },
     "Nrlmsise00Atmosphere": {
       "type": "object",
-      "description": "NRLMSISE-00's effective mass density for drag (spec 0016), with every switch on and the Ap array (or the daily Ap).",
+      "description": "NRLMSISE-00's effective mass density for drag, with every switch on and the Ap array (or the daily Ap).",
       "properties": {
         "type": {
           "const": "nrlmsise00"
@@ -478,7 +478,7 @@
     },
     "Drag": {
       "type": "object",
-      "description": "Cannonball drag in the centre's atmosphere, co-rotating with ITRF (spec 0014); the centre (the Earth) needs a shape, and the model earth_orientation.",
+      "description": "Cannonball drag in the centre's atmosphere, co-rotating with ITRF; the centre (the Earth) needs a shape, and the model earth_orientation.",
       "properties": {
         "type": {
           "const": "drag"
@@ -501,7 +501,7 @@
           "type": "string",
           "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
           "examples": [ "1 kg" ],
-          "description": "Mass; none where the model has a spacecraft (spec 0027). Unit: kg or another unit of mass."
+          "description": "Mass; none where the model has a spacecraft. Unit: kg or another unit of mass."
         },
         "cd": {
           "type": "number",
@@ -520,7 +520,7 @@
         },
         "mass_parameter": {
           "type": "string",
-          "description": "Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none."
+          "description": "Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and radiation pressure term or on none."
         }
       },
       "required": [ "type", "body", "area", "cd", "atmosphere" ],
@@ -528,7 +528,7 @@
     },
     "SolarRadiationPressure": {
       "type": "object",
-      "description": "Cannonball solar radiation pressure with a conical shadow (spec 0014); occulters and the Sun need a shape (their radii).",
+      "description": "Cannonball solar radiation pressure with a conical shadow; occulters and the Sun need a shape (their radii).",
       "properties": {
         "type": {
           "const": "solar_radiation_pressure"
@@ -551,7 +551,7 @@
           "type": "string",
           "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
           "examples": [ "1 kg" ],
-          "description": "Mass; none where the model has a spacecraft (spec 0027). Unit: kg or another unit of mass."
+          "description": "Mass; none where the model has a spacecraft. Unit: kg or another unit of mass."
         },
         "cr": {
           "type": "number",
@@ -566,7 +566,7 @@
         },
         "mass_parameter": {
           "type": "string",
-          "description": "Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none."
+          "description": "Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and radiation pressure term or on none."
         }
       },
       "required": [ "type", "body", "area", "cr" ],
@@ -574,7 +574,7 @@
     },
     "Empirical": {
       "type": "object",
-      "description": "Accelerations in the radial, along-track and cross-track directions about the centre (spec 0014): constant, and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each component is a parameter whose value is the acceleration in km/s^2.",
+      "description": "Accelerations in the radial, along-track and cross-track directions about the centre: constant, and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each component is a parameter whose value is the acceleration in km/s^2.",
       "properties": {
         "type": {
           "const": "empirical"
@@ -625,7 +625,7 @@
     },
     "SolidTides": {
       "type": "object",
-      "description": "The solid Earth tides of the IERS Conventions 2010 (spec 0016): the changes of the centre's geopotential coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.",
+      "description": "The solid Earth tides of the IERS Conventions 2010: the changes of the centre's geopotential coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.",
       "properties": {
         "type": {
           "const": "solid_tides"
@@ -659,7 +659,7 @@
     },
     "Thrust": {
       "type": "object",
-      "description": "A thruster's thrust over the spacecraft's mass, with its mass flow (spec 0027): three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.",
+      "description": "A thruster's thrust over the spacecraft's mass, with its mass flow: three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.",
       "properties": {
         "type": {
           "const": "thrust"
@@ -710,7 +710,7 @@
         },
         "mass_parameter": {
           "type": "string",
-          "description": "Parameter that is the spacecraft's mass [kg] (spec 0026); none where the model has a spacecraft."
+          "description": "Parameter that is the spacecraft's mass [kg]; none where the model has a spacecraft."
         }
       },
       "required": [ "type", "body" ],
@@ -718,7 +718,7 @@
     },
     "CircularThreeBody": {
       "type": "object",
-      "description": "The circular restricted three-body problem (spec 0032 section 11): the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.",
+      "description": "The circular restricted three-body problem: the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.",
       "properties": {
         "type": {
           "const": "cr3bp"
@@ -748,7 +748,7 @@
     },
     "Bicircular": {
       "type": "object",
-      "description": "The bicircular model (spec 0032 section 11): the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.",
+      "description": "The bicircular model: the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.",
       "properties": {
         "type": {
           "const": "bicircular"
@@ -864,7 +864,7 @@
     },
     "Axes": {
       "type": "object",
-      "description": "Named axes of orbital elements, Cartesian states, a fraction's arcs and node events (spec 0032 sections 7.1, 9.1 and 10.3); 'icrf' needs no entry.",
+      "description": "Named axes of orbital elements, Cartesian states, a fraction's arcs and node events; 'icrf' needs no entry.",
       "properties": {
         "name": {
           "type": "string",
@@ -885,7 +885,7 @@
         "model": {
           "type": "string",
           "enum": [ "itrf", "pa", "me", "iau" ],
-          "enumDescriptions": [ "The Earth's ITRF (spec 0011), its body-fixed axes' model (the default there).", "The Moon's principal axes (spec 0034): the frame kernel's MOON_PA, a binary PCK's frame among the orientations (DE440's with NAIF's moon_de440 kernels); a lunar gravity field's axes.", "The Moon's mean Earth / polar axis frame (spec 0034): the frame kernel's MOON_ME, a fixed rotation from the principal axes (875 m on the surface); sites', stations' and maps' axes.", "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM (spec 0008), any body's; the Moon's is about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for epochs that no file of Earth orientation reaches." ],
+          "enumDescriptions": [ "The Earth's ITRF, its body-fixed axes' model (the default there).", "The Moon's principal axes: the frame kernel's MOON_PA, a binary PCK's frame among the orientations (DE440's with NAIF's moon_de440 kernels); a lunar gravity field's axes.", "The Moon's mean Earth / polar axis frame: the frame kernel's MOON_ME, a fixed rotation from the principal axes (875 m on the surface); sites', stations' and maps' axes.", "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM, any body's; the Moon's is about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for epochs that no file of Earth orientation reaches." ],
           "description": "Where a body's equator or body-fixed axes come from; required but for the Earth's (ITRF, its equator the CIP's); none for two bodies' axes."
         },
         "secondary": {
@@ -904,7 +904,7 @@
     },
     "HorizonPoint": {
       "type": "object",
-      "description": "A point of a station's horizon (spec 0022 (6)): the lowest elevation it tracks at towards an azimuth.",
+      "description": "A point of a station's horizon: the lowest elevation it tracks at towards an azimuth.",
       "properties": {
         "azimuth": {
           "type": "string",
@@ -924,7 +924,7 @@
     },
     "Station": {
       "type": "object",
-      "description": "A ground station (spec 0032 section 9.3, spec 0022): geodetic on its body's ellipsoid, turning with the body's body-fixed axes.",
+      "description": "A ground station: geodetic on its body's ellipsoid, turning with the body's body-fixed axes.",
       "properties": {
         "name": {
           "type": "string",
@@ -970,7 +970,7 @@
           "items": {
             "$ref": "#/$defs/HorizonPoint"
           },
-          "description": "The mask by azimuth: points sorted by azimuth, joined by straight lines round through north (spec 0022 (6)); none: the constant mask."
+          "description": "The mask by azimuth: points sorted by azimuth, joined by straight lines round through north; none: the constant mask."
         }
       },
       "required": [ "name", "body", "axes", "latitude", "longitude", "height" ],

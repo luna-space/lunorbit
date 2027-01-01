@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/scenarios.md section 11: a low lunar orbit's eclipses on the day of the total lunar
+"""The program behind docs/guide/moon.md section 3: a low lunar orbit's eclipses on the day of the total lunar
 eclipse of 2026-03-03, its beta angle, the Earth's elevation seen from a station near the Moon's south pole and a
 station's contacts with it. Run by ctest when the Python bindings are built:
 

@@ -40,8 +40,8 @@ using namespace nb::literals;
 
 void bind_events( nb::module_& m )
 {
-    m.def( "events_schema", &pr::events_schema, "The JSON Schema of events files (spec 0024)." );
-    m.def( "events_result_schema", &pr::events_result_schema, "The JSON Schema of events documents (spec 0024)." );
+    m.def( "events_schema", &pr::events_schema, "The JSON Schema of events files." );
+    m.def( "events_result_schema", &pr::events_result_schema, "The JSON Schema of events documents." );
     m.def(
         "_run_events_reporting",
         []( const std::filesystem::path& path, const std::optional< std::filesystem::path >& directory ) -> nb::object
@@ -65,8 +65,8 @@ void bind_events( nb::module_& m )
             return d;
         },
         "path"_a, "directory"_a = nb::none(),
-        "run_events for the command line (spec 0024): {'document', 'directory'}, or for a failed run {'stage', "
-        "'text', 'error_document'} (the error document's path, None if it could not be written)." );
+        "run_events for the command line: {'document', 'directory'}, or for a failed run {'stage', 'text', "
+        "'error_document'} (the error document's path, None if it could not be written)." );
     m.def(
         "run_events",
         []( const std::filesystem::path& path, const std::optional< std::filesystem::path >& directory )
@@ -83,10 +83,10 @@ void bind_events( nb::module_& m )
             return to_python( cfg::write_document( result->document, pr::events_result_schema_version ) );
         },
         "path"_a, nb::kw_only(), "directory"_a = nb::none(),
-        "Runs an events file (spec 0024): the eclipses, the node crossings with the beta angle and the orbits of an "
-        "orbit (an ephemeris, or a run's prediction continued for up to seven days and written as an OEM), and the "
-        "ground track's table if asked; the events document as a dictionary. Products go to the file's products "
-        "directory or `directory`; a failure raises lunorbit.Error and leaves error.json there." );
+        "Runs an events file: the eclipses, the node crossings with the beta angle and the orbits of an orbit (an "
+        "ephemeris, or a run's prediction continued for up to seven days and written as an OEM), and the ground "
+        "track's table if asked; the events document as a dictionary. Products go to the file's products directory or "
+        "`directory`; a failure raises lunorbit.Error and leaves error.json there." );
     m.def(
         "read_events_result",
         []( const std::filesystem::path& path )

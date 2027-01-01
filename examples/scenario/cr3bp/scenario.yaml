@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# The scenario behind docs/guide/scenarios.md section 8 in the circular restricted three-body problem.
+# The scenario behind docs/guide/three-body.md section 2 in the circular restricted three-body problem.
 schema_version: 1
 kind: scenario
 universe: universe.yaml

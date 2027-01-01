@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/scenarios.md section 9: the 9:2 near-rectilinear halo orbit of the Earth and the Moon
-corrected in section 8's CR3BP, its revolutions solved in the ephemerides, and its perilunes' places over the Moon in
+"""The program behind docs/guide/moon.md section 1: the 9:2 near-rectilinear halo orbit of the Earth and the Moon
+corrected in the circular problem, its revolutions solved in the ephemerides, and its perilunes' places over the Moon in
 its mean Earth / polar axis frame. Run by ctest when the Python bindings are built:
 
     PYTHONPATH=build/gate/python python examples/scenario_moon.py examples/scenario/moon
@@ -22,8 +22,8 @@ from lunorbit.trajectory import Arc, ArcEvent, Control, EndCondition, Trajectory
 folder = pathlib.Path(sys.argv[1])
 
 # [nrho]
-# The 9:2 southern NRHO in section 8's CR3BP: its apolune from its data sheet (JPL's units), the period held at 2/9 of
-# the synodic month. Then ten revolutions in the ephemerides from an apolune on 2026-01-05, four patches a revolution
+# The 9:2 southern NRHO in the circular problem: its apolune from its data sheet (JPL's units), the period held at 2/9
+# of the synodic month. Then ten revolutions in the ephemerides from an apolune on 2026-01-05, four patches a revolution
 # meeting each other, their epochs free.
 system = tb.System.of(Universe.load(folder.parent / "cr3bp" / "universe.yaml"))
 apolune = system.to_km([1.0196625817475922, 0.0, -0.18041918731575562, 0.0, -0.09805982467069076, 0.0])

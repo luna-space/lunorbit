@@ -1,12 +1,12 @@
 # The orbit events: `kind: events`
 
-<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->
+<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->
 
-A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]` (spec 0032 section 1.2). Limits are in the internal unit. The document's root type comes first.
+A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]`, explained in the guide's [scenario page](../guide/scenarios.md). Limits are in the internal unit. The document's root type comes first.
 
 ## Events
 
-Orbit events (spec 0024): eclipses, node crossings with the beta angle, orbits, the ground track.
+Orbit events: eclipses, node crossings with the beta angle, orbits, the ground track.
 
 A document: `kind: events`.
 
@@ -15,9 +15,9 @@ A document: `kind: events`.
 | `name` | text |  |  |  | A name, in the events document. |
 | `orbit` | [PassesOrbit](#passesorbit) |  | required |  | The orbit. |
 | `ephemerides` | list of path |  |  |  | SPK files with the Sun and the Earth; with `orbit.previous` none takes the model's. |
-| `earth_orientation` | [EarthOrientation](#earthorientation) |  |  |  | ITRF to ICRF (spec 0011); none: the model's (with `orbit.previous`). |
+| `earth_orientation` | [EarthOrientation](#earthorientation) |  |  |  | ITRF to ICRF; none: the model's (with `orbit.previous`). |
 | `window` | [PassesWindow](#passeswindow) |  |  |  | A window narrower than the orbit. |
-| `step` | quantity | s, min, h, d | `10 s` |  | The sampling step of the search (spec 0024, 'Finding the events'). |
+| `step` | quantity | s, min, h, d | `10 s` |  | The sampling step of the search. |
 | `first_orbit` | integer |  | `1` |  | The number of the orbit the first ascending node begins. |
 | `ground_track` | [GroundTrack](#groundtrack) |  |  |  | The ground track's table; none: none. |
 | `products` | [EventsProducts](#eventsproducts) |  |  |  | The products. |
@@ -35,7 +35,7 @@ The orbit: an ephemeris (a CCSDS OEM), or a prediction from a run's result docum
 
 ## EarthOrientation
 
-The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).
+The Earth's orientation, ITRF to ICRF (IERS Conventions 2010).
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -53,7 +53,7 @@ A window narrower than the orbit.
 
 ## GroundTrack
 
-The ground track's table (spec 0024 (8), (9)): from each stretch's start every step, and at its end.
+The ground track's table: from each stretch's start every step, and at its end.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -72,7 +72,7 @@ The products and where they go.
 
 ## OemProduct
 
-The ephemeris as a CCSDS OEM (spec 0017, 'The product').
+The ephemeris as a CCSDS OEM.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|

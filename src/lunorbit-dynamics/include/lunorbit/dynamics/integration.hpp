@@ -68,7 +68,7 @@ LUNORBIT_HD constexpr const char* describe( IntegrationStatus s ) noexcept
         return "the dynamics are not of second order (the first half of f must equal the second half of x)";
     case IntegrationStatus::StepTooLong:
         return "the step is too long: h sqrt( |a| / |r| ) above the order's stability limit at the start, or the "
-               "predicted error (the largest estimate times the steps) above its limit (spec 0013)";
+               "predicted error (the largest estimate times the steps) above its limit";
     }
     return "unknown integration status";
 }

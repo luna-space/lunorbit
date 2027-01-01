@@ -1,12 +1,12 @@
 # The ephemeris conversion: `kind: ephemeris`
 
-<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->
+<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->
 
-A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]` (spec 0032 section 1.2). Limits are in the internal unit. The document's root type comes first.
+A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]`, explained in the guide's [scenario page](../guide/scenarios.md). Limits are in the internal unit. The document's root type comes first.
 
 ## Ephemeris
 
-An ephemeris converted and a state of it as an OPM (spec 0025): at least one of `oem` and `opm`.
+An ephemeris converted and a state of it as an OPM: at least one of `oem` and `opm`.
 
 A document: `kind: ephemeris`.
 
@@ -14,7 +14,7 @@ A document: `kind: ephemeris`.
 |---|---|---|---|---|---|
 | `name` | text |  |  |  | A name, in the document. |
 | `orbit` | [ConversionOrbit](#conversionorbit) |  | required |  | The orbit. |
-| `earth_orientation` | [EarthOrientation](#earthorientation) |  |  |  | ITRF to ICRF (spec 0011): where a frame changes. |
+| `earth_orientation` | [EarthOrientation](#earthorientation) |  |  |  | ITRF to ICRF: where a frame changes. |
 | `originator` | text |  |  |  | ORIGINATOR of what is written; none: the ephemeris's. |
 | `oem` | [ConvertedOem](#convertedoem) |  |  |  | The ephemeris written again; none: none. |
 | `opm` | [Opm](#opm) |  |  |  | A state as an OPM; none: none. |
@@ -26,22 +26,22 @@ The orbit: an ephemeris, or several joined.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
-| `ephemeris` | path |  |  |  | A CCSDS OEM in GCRF or ITRF (spec 0017). |
+| `ephemeris` | path |  |  |  | A CCSDS OEM in GCRF or ITRF. |
 | `ephemerides` | list of [EphemerisPiece](#ephemerispiece) |  |  |  | Several ephemerides, each with the piece of it written, in time order: joined into one OEM. |
 
 ## EphemerisPiece
 
-One ephemeris of several joined (spec 0025, 'Several ephemerides'): the piece of it that is written.
+One ephemeris of several joined: the piece of it that is written.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
-| `file` | path |  | required |  | A CCSDS OEM in GCRF or ITRF (spec 0017). |
+| `file` | path |  | required |  | A CCSDS OEM in GCRF or ITRF. |
 | `start` | epoch (GPS) |  |  |  | The piece's start; none: the ephemeris's first tag. |
 | `end` | epoch (GPS) |  |  |  | The piece's end, not included; none: to the ephemeris's last tag. |
 
 ## EarthOrientation
 
-The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).
+The Earth's orientation, ITRF to ICRF (IERS Conventions 2010).
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -50,14 +50,14 @@ The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).
 
 ## ConvertedOem
 
-The ephemeris written again (spec 0025, 'The conversion'): its frame, its step, a window, its covariances.
+The ephemeris written again: its frame, its step, a window, its covariances.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
-| `frame` | text |  |  |  | GCRF or ITRF (eqs. (1), (2)); none: each segment's own. |
+| `frame` | text |  |  |  | GCRF or ITRF; none: each segment's own. |
 | `itrf_name` | text |  | `ITRF2000` |  | REF_FRAME of a segment mapped to the Earth-fixed frame. |
 | `step` | quantity | s, min, h, d | `0 s` |  | Time tags on whole multiples of it; none: the ephemeris's own. |
-| `covariance` | true or false |  | `true` |  | The covariances between the tags written (eqs. (3), (4)), or none. |
+| `covariance` | true or false |  | `true` |  | The covariances between the tags written, or none. |
 | `window` | [PassesWindow](#passeswindow) |  |  |  | A window narrower than the ephemeris. |
 
 ## PassesWindow
@@ -71,14 +71,14 @@ A window narrower than the orbit.
 
 ## Opm
 
-A state of the ephemeris as a CCSDS Orbit Parameter Message (spec 0025, 'The OPM').
+A state of the ephemeris as a CCSDS Orbit Parameter Message.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
 | `epoch` | epoch (GPS) |  | required |  | The state's epoch, inside the ephemeris. |
-| `frame` | text |  |  |  | GCRF or ITRF (eqs. (1), (2)); none: the ephemeris's. |
+| `frame` | text |  |  |  | GCRF or ITRF; none: the ephemeris's. |
 | `itrf_name` | text |  | `ITRF2000` |  | REF_FRAME of a state mapped to the Earth-fixed frame. |
-| `gm` | quantity | km^3/s^2 | `0 km^3/s^2` |  | The centre's GM: the osculating Keplerian elements are written with it (eq. (5)). |
+| `gm` | quantity | km^3/s^2 | `0 km^3/s^2` |  | The centre's GM: the osculating Keplerian elements are written with it. |
 | `covariance` | true or false |  | `true` |  | The covariance the ephemeris has at the epoch, if it has one. |
 | `spacecraft` | [OpmSpacecraft](#opmspacecraft) |  |  |  | The spacecraft parameters. |
 | `manoeuvres` | list of [OpmManoeuvre](#opmmanoeuvre) |  |  |  | Impulsive manoeuvres as the OPM's manoeuvre parameters, their epochs increasing; with one, spacecraft.mass must be given. |

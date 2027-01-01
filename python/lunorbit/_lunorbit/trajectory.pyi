@@ -1,5 +1,5 @@
 """
-The trajectory (spec 0042 section 4.3): a spacecraft's timeline of control points, arcs, impulses and matches, read from and written to its document, and flown; propagate, the flight of one orbit from a state; the flight, which answers for the spacecraft's state, its mass and any function's value at epochs, for the crossings and for the times a condition holds, as interval sets.
+The trajectory: a spacecraft's timeline of control points, arcs, impulses and matches, read from and written to its document, and flown; propagate, the flight of one orbit from a state; the flight, which answers for the spacecraft's state, its mass and any function's value at epochs, for the crossings and for the times a condition holds, as interval sets.
 """
 
 from collections.abc import Iterable, Iterator, Sequence
@@ -16,7 +16,7 @@ import lunorbit._lunorbit.universe
 
 class Intervals:
     """
-    A set of epochs as intervals in time order, none touching another, each longer than nothing (spec 0042 section 4.3): when a flight is in sunlight, in a station's view, within a range. An interval is a (start, end) pair of Epochs, both in the set; `a | b`, `a & b` and `a - b` are the epochs in either, in both, and in `a` and not in `b` (a single epoch left over is no interval). The ends are the epochs given, compared as Epochs are.
+    A set of epochs as intervals in time order, none touching another, each longer than nothing: when a flight is in sunlight, in a station's view, within a range. An interval is a (start, end) pair of Epochs, both in the set; `a | b`, `a & b` and `a - b` are the epochs in either, in both, and in `a` and not in `b` (a single epoch left over is no interval). The ends are the epochs given, compared as Epochs are.
     """
 
     def __init__(self, pairs: Iterable[tuple[lunorbit._lunorbit.Epoch | str, lunorbit._lunorbit.Epoch | str]] = ()) -> None:
@@ -64,7 +64,7 @@ class Intervals:
 
 class Adjustable:
     """
-    A value an optimisation may change (spec 0032 section 1.2), in the field's internal unit (km, s, kg, rad, kN): its value, whether it is free, its bounds (None: unbounded) and its scale (None: the field's). A number where an Adjustable is expected is a fixed value.
+    A value an optimisation may change, in the field's internal unit (km, s, kg, rad, kN): its value, whether it is free, its bounds (None: unbounded) and its scale (None: the field's). A number where an Adjustable is expected is a fixed value.
     """
 
     @overload
@@ -185,7 +185,7 @@ class AlongTrackLaw:
     Along the RTN axes' T: in the orbit's plane, perpendicular to the radius, with the motion. No parameters.
     """
 
-    def __init__(self, *) -> None: ...
+    def __init__(self) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -214,9 +214,7 @@ class AlongTrackLaw:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class SphericalLaw:
     """
@@ -277,9 +275,7 @@ class SphericalLaw:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class StereographicLaw:
     """
@@ -338,13 +334,11 @@ class StereographicLaw:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class CostateNode:
     """
-    A node of a costates law (spec 0032 section 7.9): the five costates of ( ln p, f, g, h, k ), whether it is free (it moves on its sphere: four unknowns about its direction) and their scale (None: 1). A string where a CostateNode is expected is read as its line, '[~|=] l_lnp l_f l_g l_h l_k [| SCALE]'.
+    A node of a costates law: the five costates of ( ln p, f, g, h, k ), whether it is free (it moves on its sphere: four unknowns about its direction) and their scale (None: 1). A string where a CostateNode is expected is read as its line, '[~|=] l_lnp l_f l_g l_h l_k [| SCALE]'.
     """
 
     def __init__(self, value: object, free: bool = ..., scale: float | None = ...) -> None: ...
@@ -376,7 +370,7 @@ class CostateNode:
 
 class CostatesLaw:
     """
-    The averaged design's law (spec 0032 section 7.9): the thrust along the primer of the osculating equinoctial elements ( p, f, g, h, k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, linear between them.
+    The averaged design's law: the thrust along the primer of the osculating equinoctial elements ( p, f, g, h, k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, linear between them.
     """
 
     def __init__(self, *, axes: str = ..., nodes: Sequence[CostateNode] | Sequence[str | dict] = ...) -> None: ...
@@ -424,9 +418,7 @@ class CostatesLaw:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class ArcThrust:
     """
@@ -512,13 +504,11 @@ class ArcThrust:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class ArcEvent:
     """
-    The event that ends an arc ('apogee', 'perigee', 'ascending_node', 'descending_node', 'function') and which of its occurrences (1: the first after the arc's origin). A node is of the named axes' equator ('icrf' or the universe's axes), required for a node and refused for the others. A function's event (spec 0032 section 10.6): the function reaching `value` (in its internal unit) about `body`, in `axes` where it has them, 'rising', 'falling' or 'either'; or its line, ArcEvent('Moon.radial_velocity = 0 km/s rising'). A string where an ArcEvent is expected is read as an event's name or its line.
+    The event that ends an arc ('apogee', 'perigee', 'ascending_node', 'descending_node', 'function') and which of its occurrences (1: the first after the arc's origin). A node is of the named axes' equator ('icrf' or the universe's axes), required for a node and refused for the others. A function's event: the function reaching `value` (in its internal unit) about `body`, in `axes` where it has them, 'rising', 'falling' or 'either'; or its line, ArcEvent('Moon.radial_velocity = 0 km/s rising'). A string where an ArcEvent is expected is read as an event's name or its line.
     """
 
     def __init__(self, event: str, axes: str | None = ..., occurrence: int = ..., function: str | None = ..., body: str | None = ..., station: str | None = ..., value: float | None = ..., direction: str | None = ...) -> None: ...
@@ -526,7 +516,7 @@ class ArcEvent:
     @staticmethod
     def from_line(text: str) -> ArcEvent:
         """
-        The event from its line: its name, a node's with its axes (ascending_node(icrf)), or a function's, [BODY.]FUNCTION[(AXES)] = VALUE [rising | falling | either] (spec 0032 section 10.6).
+        The event from its line: its name, a node's with its axes (ascending_node(icrf)), or a function's, [BODY.]FUNCTION[(AXES)] = VALUE [rising | falling | either].
         """
 
     def line(self) -> str | None:
@@ -588,7 +578,7 @@ class ArcEvent:
 
 class EndCondition:
     """
-    Where an arc's propagation stops, flown forward or backward (spec 0032 section 12.1): one of a duration (an Adjustable in seconds, 0 or more), an epoch (an AdjustableEpoch) and an event (an ArcEvent). EndCondition('60 d'), EndCondition('2030-01-01T00:00:00 TDB') and EndCondition('apogee') read its line; a string where an EndCondition is expected is read as its line.
+    Where an arc's propagation stops, flown forward or backward: one of a duration (an Adjustable in seconds, 0 or more), an epoch (an AdjustableEpoch) and an event (an ArcEvent). EndCondition('60 d'), EndCondition('2030-01-01T00:00:00 TDB') and EndCondition('apogee') read its line; a string where an EndCondition is expected is read as its line.
     """
 
     def __init__(self, line: str | None = ..., *, duration: Adjustable | None = ..., epoch: AdjustableEpoch | None = ..., event: ArcEvent | None = ...) -> None: ...
@@ -626,7 +616,7 @@ class EndCondition:
 
 class TimelineEntry:
     """
-    A timeline's entry in time order (spec 0032 section 12.1): a control point (a state), an arc in flight until its end, an impulse (section 7.3) or a match.
+    A timeline's entry in time order: a control point (a state), an arc in flight until its end, an impulse or a match.
     """
 
     def __init__(self, *, name: str = '', type: str = 'flight', epoch: AdjustableEpoch | str | dict | None = None, mass: Adjustable | str | dict | None = None, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | dict | None = None, dynamics: str = ..., thrust: ArcThrust | dict | None = None, end: EndCondition | str | dict | None = None, delta_v: Adjustable | str | dict | None = None, law: str | AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw | dict | None = None, thruster: str | None = None, mass_drop: Adjustable | str | dict | None = None) -> None: ...
@@ -750,9 +740,7 @@ class TimelineEntry:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class TimelineList:
     @overload
@@ -824,27 +812,25 @@ class TimelineList:
 
 def Control(name: str, epoch: AdjustableEpoch | str | dict, mass: Adjustable | str | dict, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | dict) -> TimelineEntry:
     """
-    A control point (spec 0032 section 12.1): a state where propagations start, its epoch, mass [kg] and orbit.
+    A control point: a state where propagations start, its epoch, mass [kg] and orbit.
     """
 
 def Arc(name: str, dynamics: str, end: EndCondition, thrust: ArcThrust | None = ...) -> TimelineEntry:
     """
-    An arc in flight (spec 0032 section 12.1): its dynamics, until its end (a duration, an epoch or an event, flown forward or backward), its thrust (None: a coast).
+    An arc in flight: its dynamics, until its end (a duration, an epoch or an event, flown forward or backward), its thrust (None: a coast).
     """
 
 def Impulse(name: str, delta_v: Adjustable | str | dict | None = ..., law: AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw | dict | None = ..., thruster: str | None = ..., mass_drop: Adjustable | str | dict | None = ...) -> TimelineEntry:
     """
-    An impulse (spec 0032 section 7.3): delta_v [km/s] along its law, the mass by its thruster's rocket equation or less its drop [kg].
+    An impulse: delta_v [km/s] along its law, the mass by its thruster's rocket equation or less its drop [kg].
     """
 
 def Match(name: str) -> TimelineEntry:
-    """
-    A match (spec 0032 section 12.1): where a forward and a backward propagation meet.
-    """
+    """A match: where a forward and a backward propagation meet."""
 
 class Trajectory:
     """
-    A lunorbit trajectory: a spacecraft's timeline of control points, arcs and matches in time order, in a universe's dynamics (spec 0032 sections 6 and 12).
+    A lunorbit trajectory: a spacecraft's timeline of control points, arcs and matches in time order, in a universe's dynamics.
     """
 
     def __init__(self, *, name: str = '', spacecraft: str = ..., timeline: TimelineList | Sequence[TimelineEntry] | Sequence[str | dict] = ...) -> None: ...
@@ -899,9 +885,7 @@ class Trajectory:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
     @staticmethod
     def load(path: str | os.PathLike, universe: lunorbit._lunorbit.universe.Universe) -> Trajectory:
@@ -929,12 +913,12 @@ class Trajectory:
 
     def check(self, universe: lunorbit._lunorbit.universe.Universe) -> list[str]:
         """
-        Every rule and reference broken in that universe (spec 0032 section 2.2), one message each; empty: it can be flown.
+        Every rule and reference broken in that universe, one message each; empty: it can be flown.
         """
 
     def plan(self) -> ArcPlan:
         """
-        Each arc's direction and origin, the chains flown from each state, the meetings (spec 0032 section 6.2).
+        Each arc's direction and origin, the chains flown from each state, the meetings.
         """
 
     def variables(self, universe: lunorbit._lunorbit.universe.Universe) -> list[Variable]:
@@ -949,7 +933,7 @@ class Trajectory:
 
     def fly(self, universe: lunorbit._lunorbit.universe.Universe, *, rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., partials: bool = ..., nodes: int = ..., device: str = ..., dense: bool = ...) -> Flight:
         """
-        The trajectory flown in a universe: its Flight. Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or until its event (spec 0032 section 6.4); the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each end's and each meeting's partials by the variables (section 6.5): `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's files are read into is kept by the universe for the next call (spec 0042 section 4.2).
+        The trajectory flown in a universe: its Flight. Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or until its event; the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each end's and each meeting's partials by the variables: `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's files are read into is kept by the universe for the next call.
         """
 
 class PlannedArc:
@@ -1168,7 +1152,7 @@ class Crossing:
 
 class Flight:
     """
-    A trajectory flown (spec 0042 section 4.3): its arcs, the meetings, the variables, what it was flown from; flown dense, the spacecraft's state, its mass and any function's value at epochs, and the crossings; its partials by name.
+    A trajectory flown: its arcs, the meetings, the variables, what it was flown from; flown dense, the spacecraft's state, its mass and any function's value at epochs, and the crossings; its partials by name.
     """
 
     @property
@@ -1206,7 +1190,7 @@ class Flight:
     @overload
     def state(self, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
-        The spacecraft's state at an epoch, [x, y, z, vx, vy, vz] in km and km/s, about the body `center` (the centre of the flight's dynamics where it is left out; needed where its arcs are about several) along `axes` (icrf, the default, or one of the universe's): the stored steps' state, about another centre through the universe's ephemerides; in axes that turn, the velocity relative to them (spec 0042 (4)). A list or a grid of epochs gives a row an epoch.
+        The spacecraft's state at an epoch, [x, y, z, vx, vy, vz] in km and km/s, about the body `center` (the centre of the flight's dynamics where it is left out; needed where its arcs are about several) along `axes` (icrf, the default, or one of the universe's): the stored steps' state, about another centre through the universe's ephemerides; in axes that turn, the velocity relative to them. A list or a grid of epochs gives a row an epoch.
         """
 
     @overload
@@ -1224,7 +1208,7 @@ class Flight:
     @overload
     def value(self, function: str, epoch: lunorbit._lunorbit.Epoch | str) -> float:
         """
-        A function's value (spec 0042 section 4.3): one of the engine's point functions by its head, as a problem's constraint names it ('Earth.height', 'Earth.inclination(icrf)', 'kiruna.elevation', 'Moon.light'), in its internal unit (an angle's in ( -pi, pi ]). With `epoch`, at that epoch on the flight (a number) or at each of many (n numbers); a list of heads gives a column each (k numbers, or n x k), a dictionary of names to heads a dictionary of the names to those. An epoch at two arcs' boundary is the later arc's, one between two arcs that meet to within 0.1 s the nearer's end. Without `epoch`, each function at the point of the trajectory its line names: 'Moon.beta @ llo', 'epoch @ llo since tli.end' (an epoch's seconds from 2000-01-01T00:00:00 TDB; spec 0040 section 5), which a flight without its steps answers too.
+        A function's value: one of the engine's point functions by its head, as a problem's constraint names it ('Earth.height', 'Earth.inclination(icrf)', 'kiruna.elevation', 'Moon.light'), in its internal unit (an angle's in ( -pi, pi ]). With `epoch`, at that epoch on the flight (a number) or at each of many (n numbers); a list of heads gives a column each (k numbers, or n x k), a dictionary of names to heads a dictionary of the names to those. An epoch at two arcs' boundary is the later arc's, one between two arcs that meet to within 0.1 s the nearer's end. Without `epoch`, each function at the point of the trajectory its line names: 'Moon.beta @ llo', 'epoch @ llo since tli.end' (an epoch's seconds from 2000-01-01T00:00:00 TDB), which a flight without its steps answers too.
         """
 
     @overload
@@ -1254,7 +1238,7 @@ class Flight:
     @overload
     def crossings(self, line: str, *, step: float = ..., tolerance: float = ...) -> list[Crossing]:
         """
-        Where a function crosses a value along the flight, in time order (spec 0037 section 3): a line, 'Moon.penumbra = 0 rad', a list of lines, or a dictionary of names to lines (each Crossing's `function` the name, else the line). A line that ends with 'rising' or 'falling' ('Earth.radial_velocity = 0 km/s rising', the perigees) has the crossings that way alone. The function is sampled at the stored steps and at most `step` [s] apart, each sign change refined by Brent's method to `tolerance` [s]; a crossing and its way back within one sample's interval are not seen.
+        Where a function crosses a value along the flight, in time order: a line, 'Moon.penumbra = 0 rad', a list of lines, or a dictionary of names to lines (each Crossing's `function` the name, else the line). A line that ends with 'rising' or 'falling' ('Earth.radial_velocity = 0 km/s rising', the perigees) has the crossings that way alone. The function is sampled at the stored steps and at most `step` [s] apart, each sign change refined by Brent's method to `tolerance` [s]; a crossing and its way back within one sample's interval are not seen.
         """
 
     @overload
@@ -1265,13 +1249,13 @@ class Flight:
 
     def intervals(self, condition: str, *, step: float = ..., tolerance: float = ...) -> Intervals:
         """
-        The times within the flight when a condition holds, an interval set (spec 0042 (5), (6)): a function within a range, written as a constraint's line without its place, 'Earth.light >= 0.5', 'kiruna.elevation >= 10 deg', 'Earth.height in (300 km, 400 km)'. The function is sampled at the stored steps and at most `step` [s] apart, each change refined to `tolerance` [s]: a condition that holds, or fails, for less than a sample's interval can be missed. An angle with one bound holds within half a turn of it ('Earth.true_anomaly >= 0 deg': from the perigee to the apogee). Arcs that join end to start are one run: an interval goes on across their boundary.
+        The times within the flight when a condition holds, an interval set: a function within a range, written as a constraint's line without its place, 'Earth.light >= 0.5', 'kiruna.elevation >= 10 deg', 'Earth.height in (300 km, 400 km)'. The function is sampled at the stored steps and at most `step` [s] apart, each change refined to `tolerance` [s]: a condition that holds, or fails, for less than a sample's interval can be missed. An angle with one bound holds within half a turn of it ('Earth.true_anomaly >= 0 deg': from the perigee to the apogee). Arcs that join end to start are one run: an interval goes on across their boundary.
         """
 
     @overload
     def partials(self, of: str, to: str | Sequence[str]) -> Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='C')]:
         """
-        The partials of what the flight holds against what it was flown from, each by name (spec 0042 section 4.3): an array with a row each of `of` and a column each of `to`, in the order asked and the internal units. `of`: a point of the trajectory (a control point's name, 'ARC.start', 'ARC.end', or 'start' and 'end', the flight's own ends where no control point has the name), six rows, the position and the velocity there about the arc's centre along ICRF [km, km/s]; a function at a point as `value` takes one ('Earth.semi_major_axis @ raise.end', 'mass @ kick.end'), a row; a list of those, or a dictionary of names to them, their rows one after another; an epoch, the state's six rows at that epoch held (a flight with its steps); many epochs, n x 6 x columns. `to`, a name or a list: a control point's name, six columns, its state as a whole (the position and the velocity it starts the flight with); 'POINT.epoch' [s] and 'POINT.mass' [kg]; a value of the trajectory by its path as `variables` writes one ('timeline.raise.end', 'spacecraft.sat.thrusters.hall.thrust'), free or fixed in the document; a parameter of the dynamics ('Cd', or 'DYNAMICS.Cd' where two dynamics have one of the name). The flight flies its trajectory again with partials for the columns asked, with the options it was flown with, and keeps that flight for the next call with the same names: `flight.partials( 'end', to='start' )` is the state transition matrix of a flight of propagate.
+        The partials of what the flight holds against what it was flown from, each by name: an array with a row each of `of` and a column each of `to`, in the order asked and the internal units. `of`: a point of the trajectory (a control point's name, 'ARC.start', 'ARC.end', or 'start' and 'end', the flight's own ends where no control point has the name), six rows, the position and the velocity there about the arc's centre along ICRF [km, km/s]; a function at a point as `value` takes one ('Earth.semi_major_axis @ raise.end', 'mass @ kick.end'), a row; a list of those, or a dictionary of names to them, their rows one after another; an epoch, the state's six rows at that epoch held (a flight with its steps); many epochs, n x 6 x columns. `to`, a name or a list: a control point's name, six columns, its state as a whole (the position and the velocity it starts the flight with); 'POINT.epoch' [s] and 'POINT.mass' [kg]; a value of the trajectory by its path as `variables` writes one ('timeline.raise.end', 'spacecraft.sat.thrusters.hall.thrust'), free or fixed in the document; a parameter of the dynamics ('Cd', or 'DYNAMICS.Cd' where two dynamics have one of the name). The flight flies its trajectory again with partials for the columns asked, with the options it was flown with, and keeps that flight for the next call with the same names: `flight.partials( 'end', to='start' )` is the state transition matrix of a flight of propagate.
         """
 
     @overload
@@ -1300,5 +1284,5 @@ class Flight:
 
 def propagate(universe: lunorbit._lunorbit.universe.Universe, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | Sequence[float], epoch: lunorbit._lunorbit.Epoch | str, until: float | str | lunorbit._lunorbit.Epoch | str | EndCondition, *, mass: float | None = ..., dynamics: str | None = ..., spacecraft: str | None = ..., thrust: ArcThrust | None = ..., backward: bool = ..., name: str = ..., rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., partials: bool = ..., nodes: int = ..., device: str = ..., dense: bool = ...) -> Flight:
     """
-    An orbit flown from a state (spec 0042 section 4.3): `orbit` (a Keplerian, Cartesian or asymptote orbit with its centre and axes, or six numbers, the position [km] and the velocity [km/s] about the dynamics' centre along ICRF's axes) at `epoch`, until an epoch, for a length (seconds, or a text with its unit, '3 d': to `epoch + seconds`, counted in the epoch's own scale), or to an arc's end by its line ('apogee', 'Moon.radial_velocity = 0 km/s rising') or as an EndCondition (its duration is the dynamics', TDB). `mass` [kg] is needed where it acts (a thrust, a dynamics with drag or radiation pressure); left out elsewhere, 1 kg is flown. `dynamics` and `spacecraft` are the universe's, its first of each by default (a universe needs a spacecraft only where a thruster or a mass acts); `thrust` an ArcThrust. `backward` flies back from the state, as an epoch before the start's or a negative number of seconds does without it. The flight is that of the trajectory it writes, a control point 'start' and the arc `name`, or flown backward the arc and the control point 'end' (flight.trajectory), with fly's options.
+    An orbit flown from a state: `orbit` (a Keplerian, Cartesian or asymptote orbit with its centre and axes, or six numbers, the position [km] and the velocity [km/s] about the dynamics' centre along ICRF's axes) at `epoch`, until an epoch, for a length (seconds, or a text with its unit, '3 d': to `epoch + seconds`, counted in the epoch's own scale), or to an arc's end by its line ('apogee', 'Moon.radial_velocity = 0 km/s rising') or as an EndCondition (its duration is the dynamics', TDB). `mass` [kg] is needed where it acts (a thrust, a dynamics with drag or radiation pressure); left out elsewhere, 1 kg is flown. `dynamics` and `spacecraft` are the universe's, its first of each by default (a universe needs a spacecraft only where a thruster or a mass acts); `thrust` an ArcThrust. `backward` flies back from the state, as an epoch before the start's or a negative number of seconds does without it. The flight is that of the trajectory it writes, a control point 'start' and the arc `name`, or flown backward the arc and the control point 'end' (flight.trajectory), with fly's options.
     """

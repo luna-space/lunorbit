@@ -12,8 +12,7 @@ PYTHONPATH=build/gate/python python examples/orbit_determination.py
 
 It uses the universe of [the flights' page](flights.md),
 [`examples/scenario/orbit/universe.yaml`](../../examples/scenario/orbit/universe.yaml). The method (the fixes' model,
-the least squares, the editing, the prediction's covariance) is in [the C++ guide](orbit-determination.md) and in
-specs 0015, 0017 and 0018; the module's design is spec 0042, section 4.5.
+the least squares, the editing, the prediction's covariance) is in [the C++ guide](orbit-determination.md).
 
 Values are in the internal units throughout: km, km/s, kg, s and rad.
 
@@ -218,12 +217,13 @@ originator= )` is the orbit as a CCSDS Orbit Ephemeris Message with the covarian
 
 ## 7. A run from a file
 
-The command line runs determinations from run files (spec 0018): a YAML document that names a model
-file, the fixes' files, the arc, what is estimated and the products. `od.run` is `lunorbit-od RUN.yaml` from Python:
+The command line runs determinations from run files: a YAML document that names a model
+file, the fixes' files, the arc, what is estimated and the products. `od.run` is
+`lunorbit-od RUN.yaml` from Python:
 
 <!-- example: examples/orbit_determination.py#run -->
 ```python
-# A determination from a run file (spec 0018), as the command line `lunorbit-od examples/leo_od.yaml` runs it: the
+# A determination from a run file, as the command line `lunorbit-od examples/leo_od.yaml` runs it: the
 # file names a model file and a fixes file; the products' directory is overridden here.
 run = od.run(examples / "leo_od.yaml", directory=tempfile.mkdtemp())
 document = run.document
@@ -249,8 +249,8 @@ A run description is an object too, with the documents' methods: `od.RunDescript
 rest), each with `to_dict` and `from_dict`. `od.read_result( path )` reads a result document back, checked;
 `od.read_error( path )` the `error.json` of a run that failed.
 
-The manoeuvre planner's runs (spec 0021) are `lunorbit.plan`: `plan.run( path, directory= )` runs a plan file, as
-`lunorbit-plan` does, and gives the plan document as a dictionary; `plan.read_result( path )`, `plan.schema()` and
+The manoeuvre planner's runs are `lunorbit.plan`: `plan.run( path, directory= )` runs a plan file, as `lunorbit-plan`
+does, and gives the plan document as a dictionary; `plan.read_result( path )`, `plan.schema()` and
 `plan.result_schema()` beside it.
 
 ## Things to know

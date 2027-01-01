@@ -33,7 +33,7 @@ struct lunorbit::config::Choices< lunorbit::problem::PathFunction >
         Choice< F >{ .value = F::Inclination, .name = "inclination", .doc = "The mean inclination [rad]." },
         Choice< F >{ .value = F::SunAngle,
                      .name = "sun_angle",
-                     .doc = "The thrust's line off the Sun's over each point's revolution [rad] (spec 0028 (88))." },
+                     .doc = "The thrust's line off the Sun's over each point's revolution [rad]." },
     };
 };
 
@@ -54,8 +54,7 @@ struct lunorbit::config::Describe< lunorbit::problem::TransferTarget >
     using T = lunorbit::problem::TransferTarget;
     static constexpr std::string_view name = "TransferTarget";
     static constexpr std::string_view doc =
-        "A transfer's target (or its start) by mean elements (spec 0028 (14), (25), (58)): a value left out is free, "
-        "a range's end left out open.";
+        "A transfer's target (or its start) by mean elements: a value left out is free, a range's end left out open.";
     static constexpr auto fields = std::tuple{
         field( "a", &T::a, "The semi-major axis; left out: free.", units::length ).nan_when_absent(),
         field( "e", &T::e, "The eccentricity; left out: free." ).nan_when_absent(),
@@ -82,8 +81,8 @@ struct lunorbit::config::Describe< lunorbit::problem::PathConstraint >
     using T = lunorbit::problem::PathConstraint;
     static constexpr std::string_view name = "PathConstraint";
     static constexpr std::string_view doc =
-        "A function of the averaged state held within [ min, max ] along the collocation (spec 0028 (82), (88), "
-        "(91)), in the function's internal unit.";
+        "A function of the averaged state held within [ min, max ] along the collocation, in the function's internal "
+        "unit.";
     static constexpr auto fields = std::tuple{
         field( "function", &T::function, "The function." ),
         field( "min", &T::min, "The lower bound; left out: open." ).nan_when_absent(),
@@ -103,8 +102,8 @@ struct lunorbit::config::Describe< lunorbit::problem::TransferSetup >
     using T = lunorbit::problem::TransferSetup;
     static constexpr std::string_view name = "TransferSetup";
     static constexpr std::string_view doc =
-        "A transfer (spec 0028 (12) to (14), (36) to (38), (56), (82)): the averaged model, the start's averaged "
-        "state, the target, the costate nodes, the integration, the duration and the fraction's form.";
+        "A transfer: the averaged model, the start's averaged state, the target, the costate nodes, the integration, "
+        "the duration and the fraction's form.";
     static constexpr auto fields = std::tuple{
         field( "model", &T::model, "The averaged model." ),
         field( "x0", &T::x0, "The start's averaged state: p [km], f, g, h, k, the mass [kg]." ),
@@ -129,8 +128,7 @@ struct lunorbit::config::Describe< lunorbit::problem::PhaseSetup >
     using T = lunorbit::problem::PhaseSetup;
     static constexpr std::string_view name = "PhaseSetup";
     static constexpr std::string_view doc =
-        "One phase of a transfer of phases (spec 0028 (46)): its model, law, mesh, fraction, duration's bounds and "
-        "first guess.";
+        "One phase of a transfer of phases: its model, law, mesh, fraction, duration's bounds and first guess.";
     static constexpr auto fields = std::tuple{
         field( "model", &T::model, "The phase's averaged model." ),
         field( "nodes", &T::nodes, "The law's nodes; 0: a coast." ).optional(),
@@ -138,7 +136,7 @@ struct lunorbit::config::Describe< lunorbit::problem::PhaseSetup >
         field( "fraction", &T::fraction, "The fraction's form." ).optional(),
         field( "fraction_min", &T::fraction_min, "A free fraction's lower bound.", units::ratio ).optional(),
         field( "fraction_max", &T::fraction_max, "A free fraction's upper bound.", units::ratio ).optional(),
-        field( "fraction_joined", &T::fraction_joined, "The fraction the phase before's (spec 0028 (66))." ).optional(),
+        field( "fraction_joined", &T::fraction_joined, "The fraction the phase before's." ).optional(),
         field( "duration_min", &T::duration_min, "The duration's lower bound.", units::time ).optional(),
         field( "duration_max", &T::duration_max, "The duration's upper bound.", units::time ).optional(),
         field( "guess_nodes", &T::guess_nodes, "The first guess's costates, five a node." ).optional(),
@@ -153,8 +151,7 @@ struct lunorbit::config::Describe< lunorbit::problem::PhasedSetup >
     using T = lunorbit::problem::PhasedSetup;
     static constexpr std::string_view name = "PhasedSetup";
     static constexpr std::string_view doc =
-        "A transfer of phases (spec 0028 (46) to (48)): the start, the target, the phases in order, the total "
-        "duration.";
+        "A transfer of phases: the start, the target, the phases in order, the total duration.";
     static constexpr auto fields = std::tuple{
         field( "x0", &T::x0, "The start's averaged state: p [km], f, g, h, k, the mass [kg]." ),
         field( "target", &T::target, "The target's mean elements, after the total duration." ),

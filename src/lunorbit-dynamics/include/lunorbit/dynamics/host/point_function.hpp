@@ -221,14 +221,14 @@ struct lunorbit::config::Choices< lunorbit::dynamics::PointFunction >
         Choice< F >{ .value = F::Clearance,
                      .name = "clearance",
                      .doc = "How far the line from the station to the point passes outside a body, named in "
-                            "parentheses [km]: negative where the body hides the point; a station's (spec 0037)." },
+                            "parentheses [km]: negative where the body hides the point; a station's." },
         Choice< F >{ .value = F::Jacobi,
                      .name = "jacobi",
                      .doc = "The Jacobi constant in axes that turn with two bodies, of date: the state about their "
-                            "barycentre, nondimensional (spec 0032 (5)); no body." },
+                            "barycentre, nondimensional; no body." },
         Choice< F >{ .value = F::C3,
                      .name = "c3",
-                     .doc = "The orbit's energy, v^2 - 2 mu / r [km^2/s^2]: negative where bound (spec 0036)." },
+                     .doc = "The orbit's energy, v^2 - 2 mu / r [km^2/s^2]: negative where bound." },
         Choice< F >{ .value = F::VInfinity,
                      .name = "v_infinity",
                      .doc = "The speed at infinity, the root of C3 [km/s]; a hyperbola's." },
@@ -263,28 +263,25 @@ struct lunorbit::config::Choices< lunorbit::dynamics::PointFunction >
                             "point: the sum over the impulses." },
         Choice< F >{ .value = F::Light,
                      .name = "light",
-                     .doc = "The share of the Sun's disc the body leaves visible: 1 in full light, 0 in its umbra "
-                            "(spec 0037)." },
+                     .doc = "The share of the Sun's disc the body leaves visible: 1 in full light, 0 in its umbra." },
         Choice< F >{ .value = F::Penumbra,
                      .name = "penumbra",
                      .doc =
                          "The body's outer contact with the Sun's disc, c - ( a + b ) [rad]: positive in full light, "
-                         "0 at the penumbra's edge (spec 0037)." },
+                         "0 at the penumbra's edge." },
         Choice< F >{ .value = F::Umbra,
                      .name = "umbra",
-                     .doc = "The body's inner contact with the Sun's disc, c - |b - a| [rad]: negative in its umbra or "
-                            "its annulus (spec 0037)." },
+                     .doc = "The body's inner contact with the Sun's disc, c - |b - a| [rad]: negative in its umbra "
+                            "or its annulus." },
         Choice< F >{ .value = F::Beta,
                      .name = "beta",
-                     .doc = "The Sun's elevation above the orbit's plane about the body, asin( h . s ) [rad] (spec "
-                            "0037)." },
+                     .doc = "The Sun's elevation above the orbit's plane about the body, asin( h . s ) [rad]." },
         Choice< F >{ .value = F::RightAscension,
                      .name = "right_ascension",
-                     .doc = "The point's right ascension about the body in the axes [rad], across the wrap (spec "
-                            "0037)." },
+                     .doc = "The point's right ascension about the body in the axes [rad], across the wrap." },
         Choice< F >{ .value = F::Declination,
                      .name = "declination",
-                     .doc = "The point's declination about the body in the axes [rad] (spec 0037)." },
+                     .doc = "The point's declination about the body in the axes [rad]." },
     };
 };
 

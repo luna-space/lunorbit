@@ -335,7 +335,7 @@ struct CentralBody
 #ifndef LUNORBIT_WITH_IPOPT
     if ( d.solver == "ipopt" )
     {
-        return error( "solver", "this lunorbit is built without IPOPT (LUNORBIT_WITH_IPOPT, ADR-0020)" );
+        return error( "solver", "this lunorbit is built without IPOPT (LUNORBIT_WITH_IPOPT)" );
     }
 #endif
     if ( !( d.max_delta_v >= 0.0 ) || ( d.max_delta_v > 0.0 && !d.optimise ) )

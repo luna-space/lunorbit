@@ -331,8 +331,8 @@ void bind_fixes( nb::module_& model_area, nb::module_& od )
                 return unwrap( est::read_fixes_csv( path, sigma_r, sigma_v ) );
             },
             "path"_a, nb::kw_only(), "sigma_r"_a = 0.0, "sigma_v"_a = 0.0,
-            "Fixes from a fixes file (spec 0018: comments, a header with epoch, x, y, z and optionally vx, vy, vz; "
-            "epochs in GPS, UTC, TAI or TT; ITRF, km and km/s), with the given sigmas." )
+            "Fixes from a fixes file (comments, a header with epoch, x, y, z and optionally vx, vy, vz; epochs in "
+            "GPS, UTC, TAI or TT; ITRF, km and km/s), with the given sigmas." )
         .def(
             "save",
             []( const est::FixSet& fixes, const std::filesystem::path& path )
@@ -343,7 +343,7 @@ void bind_fixes( nb::module_& model_area, nb::module_& od )
                     raise( r.error() );
                 }
             },
-            "path"_a, "The fixes written as a fixes file (spec 0018), which load reads back." );
+            "path"_a, "The fixes written as a fixes file, which load reads back." );
     od.def(
         "simulate_fixes",
         []( const UniverseArg& universe, const dyn::OrbitDescription& orbit, const Tdb& epoch, const GpsEpochs& epochs,
@@ -368,9 +368,9 @@ void bind_fixes( nb::module_& model_area, nb::module_& od )
         "outlier_fraction"_a = 0.0, "outlier_size"_a = 0.0, "antenna"_a = nb::none(), "seed"_a = 0,
         nb::call_guard< nb::gil_scoped_release >(),
         "Navigation fixes in ITRF at `epochs` (a list or a grid, not before `epoch`) of an orbit flown from `epoch` "
-        "in one of the universe's dynamics (spec 0015, \"Simulator\"): `orbit` a Keplerian, Cartesian or asymptote "
-        "orbit as propagate's; `dynamics` and `spacecraft` the universe's first where none is named; `mass` [kg] at "
-        "`epoch`, needed where a term of the dynamics has one (drag, radiation pressure). The universe needs "
+        "in one of the universe's dynamics: `orbit` a Keplerian, Cartesian or asymptote orbit as "
+        "propagate's; `dynamics` and `spacecraft` the universe's first where none is named; `mass` [kg] at `epoch`, "
+        "needed where a term of the dynamics has one (drag, radiation pressure). The universe needs "
         "earth_orientation. Gaussian noise per axis (sigma_r [km], sigma_v [km/s]; no velocities with "
         "velocities=False) and optional outliers: a fraction of the fixes moved by outlier_size [km] in a random "
         "direction; `antenna`: the fixes' constant offset [km] in the orbit's RTN axes. Reproducible from the seed." );
@@ -392,10 +392,10 @@ void bind_fixes( nb::module_& model_area, nb::module_& od )
         "`epoch` "
         "propagated on the model, which needs earth_orientation." );
     const char* const initial_doc =
-        "The state at `epoch` about the dynamics' centre in ICRF [km, km/s] from the fixes (spec 0015, \"Initial "
-        "state\"): a polynomial of degree at most `degree` fitted to the fixes within `window` seconds of the epoch, "
-        "then the state alone fitted in the dynamics to the fixes of the `refine` seconds after it (0: the "
-        "polynomial's state). `dynamics`, `spacecraft` and `mass` as estimate's.";
+        "The state at `epoch` about the dynamics' centre in ICRF [km, km/s] from the fixes: a "
+        "polynomial of degree at most `degree` fitted to the fixes within `window` seconds of the epoch, then the "
+        "state alone fitted in the dynamics to the fixes of the `refine` seconds after it (0: the polynomial's "
+        "state). `dynamics`, `spacecraft` and `mass` as estimate's.";
     od.def(
         "initial_state",
         []( const UniverseArg& universe, const est::FixSet& fixes, const Tdb& epoch,
@@ -440,8 +440,8 @@ void bind_fixes( nb::module_& model_area, nb::module_& od )
             return std::pair< lunorbit::Mat3d, lunorbit::Mat3d >{ rot->r, rot->r_dot };
         },
         "model"_a, "t"_a,
-        "R and dR/dt [1/s] of the IERS 2010 rotation from ITRF to ICRF at t (the model's earth_orientation, spec "
-        "0011): r_icrf = R r_itrf, v_icrf = R v_itrf + dR/dt r_itrf." );
+        "R and dR/dt [1/s] of the IERS 2010 rotation from ITRF to ICRF at t (the model's earth_orientation): r_icrf = "
+        "R r_itrf, v_icrf = R v_itrf + dR/dt r_itrf." );
     od.def(
         "segment_boundaries", []( const Tdb& start, const Tdb& end, double length )
         { return est::segment_boundaries( start, end, seconds( length ) ); }, "start"_a, "end"_a, "length"_a,
@@ -484,11 +484,10 @@ void bind_od( nb::module_& od )
             } );
     nb::class_< est::Manoeuvre >(
         od, "Manoeuvre",
-        "An impulsive manoeuvre (spec 0019) at a TDB epoch inside the arc: delta_v in the orbit's RTN axes [km/s], "
-        "applied as given (estimated=False) or estimated from it as the initial and a priori value, with a priori "
-        "sigmas (0: none). Its mass change (spec 0019 (3), (4)): delta_mass [kg], negative, the propellant spent as "
-        "reported, or specific_impulse [s], with which the rocket equation gives it from the burn's own delta_v; "
-        "neither: the mass stays." )
+        "An impulsive manoeuvre at a TDB epoch inside the arc: delta_v in the orbit's RTN axes [km/s], applied as "
+        "given (estimated=False) or estimated from it as the initial and a priori value, with a priori sigmas (0: "
+        "none). Its mass change: delta_mass [kg], negative, the propellant spent as reported, or specific_impulse "
+        "[s], with which the rocket equation gives it from the burn's own delta_v; neither: the mass stays." )
         .def(
             "__init__",
             []( est::Manoeuvre* self, const Tdb& epoch, const std::optional< lunorbit::Vec3d >& delta_v,
@@ -510,7 +509,7 @@ void bind_od( nb::module_& od )
         .def_ro( "estimated", &est::Manoeuvre::estimated )
         .def_ro( "delta_mass", &est::Manoeuvre::delta_mass, "kg, negative; 0: none." )
         .def_ro( "specific_impulse", &est::Manoeuvre::specific_impulse, "s; 0: none." );
-    nb::class_< est::ManoeuvreResult >( od, "ManoeuvreResult", "A manoeuvre as estimated or applied (spec 0019)." )
+    nb::class_< est::ManoeuvreResult >( od, "ManoeuvreResult", "A manoeuvre as estimated or applied." )
         .def_ro( "epoch", &est::ManoeuvreResult::epoch )
         .def_ro( "delta_v", &est::ManoeuvreResult::delta_v, "RTN [km/s]." )
         .def_ro( "sigma", &est::ManoeuvreResult::sigma, "Formal, per component [km/s]; 0 when applied as given." )
@@ -599,11 +598,11 @@ void bind_od( nb::module_& od )
                 }
                 return out;
             },
-            "Per fix: False when edited (spec 0015 (8))." )
+            "Per fix: False when edited." )
         .def_prop_ro( "edited", []( const PyOdResult& o ) { return o.r().edited; } )
         .def_prop_ro(
             "edit_threshold", []( const PyOdResult& o ) { return o.r().edit_threshold; },
-            "Of the normalised residual, eq. (8); inf without editing." )
+            "Of the normalised residual; inf without editing." )
         .def_prop_ro(
             "rms", []( const PyOdResult& o ) { return o.r().rms; },
             "Weighted RMS of the fitted components (1: as their sigma)." )
@@ -612,16 +611,16 @@ void bind_od( nb::module_& od )
         .def_prop_ro( "iterations", []( const PyOdResult& o ) { return o.r().iterations; } )
         .def_prop_ro(
             "converged", []( const PyOdResult& o ) { return o.r().converged; },
-            "Whether the iteration converged; false: the last of max_iterations (spec 0015 revision 8)." )
+            "Whether the iteration converged; false: the last of max_iterations." )
         .def_prop_ro( "history", []( const PyOdResult& o ) { return o.r().history; } )
         .def_prop_ro(
             "boundaries", []( const PyOdResult& o ) { return o.r().boundaries; },
             "The segment boundaries as used (TDB), the manoeuvres' epochs merged in." )
         .def_prop_ro(
-            "manoeuvres", []( const PyOdResult& o ) { return o.r().manoeuvres; }, "The manoeuvres (spec 0019)." )
+            "manoeuvres", []( const PyOdResult& o ) { return o.r().manoeuvres; }, "The manoeuvres." )
         .def_prop_ro(
             "segments", []( const PyOdResult& o ) { return o.r().segments; },
-            "Per segment, the position residuals of the fixes used (spec 0019, 'Detection')." )
+            "Per segment, the position residuals of the fixes used." )
         .def(
             "state", []( const PyOdResult& o, const Tdb& epoch ) { return unwrap( o.r().arc.values( epoch ) ); },
             "epoch"_a,
@@ -674,12 +673,11 @@ void bind_od( nb::module_& od )
             "order"_a = 10, "rtol"_a = nb::none(), "atol"_a = nb::none(), nb::keep_alive< 0, 1 >(),
             nb::call_guard< nb::gil_scoped_release >(),
             "The estimated orbit predicted from `start` (default: the arc's end) to `until`, an epoch or a duration "
-            "from there (seconds, or a text with its unit: '6 h'), in the dynamics it was "
-            "estimated in (spec 0017 (2) to (4)): parameters in `values` as given, the others from the estimate (one "
-            "per segment: the mean over the segments of the last `mean_hours` before `start`) or nominal; `consider`: "
-            "standard deviations of consider parameters by name, `consider_relative`: as shares of their predicted "
-            "values; the estimate's covariance scaled by `covariance_scale` squared. method, step, order, rtol and "
-            "atol as estimate's." );
+            "from there (seconds, or a text with its unit: '6 h'), in the dynamics it was estimated in: parameters in "
+            "`values` as given, the others from the estimate (one per segment: the mean over the segments of the last "
+            "`mean_hours` before `start`) or nominal; `consider`: standard deviations of consider parameters by name, "
+            "`consider_relative`: as shares of their predicted values; the estimate's covariance scaled by "
+            "`covariance_scale` squared. method, step, order, rtol and atol as estimate's." );
     // The estimate's options after the arc and the fixes, the same in a universe's dynamics and in a built model.
     const auto fitted =
         []( std::shared_ptr< const dyn::Model > model, const GivenEpoch& from, const GivenEnd& to,
@@ -739,23 +737,22 @@ void bind_od( nb::module_& od )
                 max_iterations, epsilon, method, step, order, rtol, atol, antenna, estimate_antenna, antenna_sigma,
                 edit_iterations, edit_cap );
         },
-        "Batch least-squares orbit determination from the fixes over [start, end] in one of the universe's dynamics "
-        "(spec 0015; spec 0042 section 4.5), `end` an epoch or a duration from `start` (seconds, or a text with its "
-        "unit: '12 h'): `dynamics` and `spacecraft` the universe's first where none is named, "
-        "`mass` [kg] at `start`, needed where a term of the dynamics has one (drag, radiation pressure); the model "
-        "is the one a flight of the universe flies in, and the universe needs earth_orientation. Estimated: x0, the "
-        "state at `start` about the dynamics' centre in ICRF (default: from the fixes, initial_state), and the "
-        "`estimated` parameters of the dynamics (names or Estimated; `mass` where a term has one), in segments split "
-        "at `boundaries` or every `segment_length` seconds (x0_sigma: diagonal a priori sigmas, or x0_covariance: a "
-        "full 6x6 a priori covariance, spec 0018 (1)); positions only unless use_velocities; fixes edited beyond "
-        "`edit` times the median-scaled normalised residual (0: no editing), decided in the first `edit_iterations` "
-        "linearisations after the first and then frozen, at most `edit_cap` of the fixes (spec 0015 revision 8); "
-        "after max_iterations the last iterate is the result with `converged` false. method ('dop853' or "
-        "'stormer_cowell'), step, order, rtol and atol: the integrator. `antenna`: the fixes' offset from the "
-        "centre of mass in the orbit's RTN axes [km], known; the letters of `estimate_antenna` (\"RN\": radial and "
-        "cross-track) estimated from it, with `antenna_sigma` as a priori sigmas (the along-track component is "
-        "barely observable: known, or with a sigma). `manoeuvres`: impulsive manoeuvres (Manoeuvre) at epochs "
-        "inside the arc, applied as given or estimated (spec 0019).",
+        "Batch least-squares orbit determination from the fixes over [start, end] in one of the universe's dynamics, "
+        "`end` an epoch or a duration from `start` (seconds, or a text with its unit: '12 h'): `dynamics` and "
+        "`spacecraft` the universe's first where none is named, `mass` [kg] at `start`, needed where a term of the "
+        "dynamics has one (drag, radiation pressure); the model is the one a flight of the universe flies in, and the "
+        "universe needs earth_orientation. Estimated: x0, the state at `start` about the dynamics' centre in ICRF "
+        "(default: from the fixes, initial_state), and the `estimated` parameters of the dynamics (names or "
+        "Estimated; `mass` where a term has one), in segments split at `boundaries` or every `segment_length` seconds "
+        "(x0_sigma: diagonal a priori sigmas, or x0_covariance: a full 6x6 a priori covariance); positions only "
+        "unless use_velocities; fixes edited beyond `edit` times the median-scaled normalised residual (0: no "
+        "editing), decided in the first `edit_iterations` linearisations after the first and then frozen, at most "
+        "`edit_cap` of the fixes; after max_iterations the last iterate is the result with `converged` false. method "
+        "('dop853' or 'stormer_cowell'), step, order, rtol and atol: the integrator. `antenna`: the fixes' offset "
+        "from the centre of mass in the orbit's RTN axes [km], known; the letters of `estimate_antenna` (\"RN\": "
+        "radial and cross-track) estimated from it, with `antenna_sigma` as a priori sigmas (the along-track "
+        "component is barely observable: known, or with a sigma). `manoeuvres`: impulsive manoeuvres (Manoeuvre) at "
+        "epochs inside the arc, applied as given or estimated.",
         "universe"_a, "start"_a, "end"_a, "fixes"_a, nb::kw_only(), "dynamics"_a = nb::none(),
         "spacecraft"_a = nb::none(), "mass"_a = nb::none() );
     define(

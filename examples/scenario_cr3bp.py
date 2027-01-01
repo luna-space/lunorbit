@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/scenarios.md section 8: JPL's L1 Lyapunov orbit of the Earth and the Moon in the
+"""The program behind docs/guide/three-body.md section 2: JPL's L1 Lyapunov orbit of the Earth and the Moon in the
 circular restricted three-body problem, solved at its Jacobi constant, continued along its family, its monodromy matrix
 and stability; then the same documents in the ephemerides. Run by ctest when the Python bindings are built:
 
@@ -93,7 +93,7 @@ print(f"stability index {(largest + 1.0 / largest) / 2.0:.6f}")
 assert abs((largest + 1.0 / largest) / 2.0 / 939.039374736312 - 1.0) < 1e-9
 
 # [ephemeris]
-# The same trajectory and problem in section 7's universe: the Earth's and the Moon's pull from DE440s, C of the moment.
+# The same trajectory and problem in the ephemerides: the Earth's and the Moon's pull from DE440s, C of the moment.
 e = pb.Scenario.load(folder / "ephemeris.yaml")
 moved = e.solve()
 x_e = moved.variable(paths[0]).value

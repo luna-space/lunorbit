@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Orbit determination from navigation fixes: the fixes, the estimate, its prediction, the run files (spec 0042
-section 4.5, part 3).
+"""Orbit determination from navigation fixes: the fixes, the estimate, its prediction, the run files.
 
-An orbit is fitted to a receiver's navigation fixes (positions in ITRF at GPS epochs) by batch least squares in one
-of a universe's dynamics (spec 0015):
+An orbit is fitted to a receiver's navigation fixes (positions in ITRF at GPS epochs) by batch least squares in one of
+a universe's dynamics:
 
     import lunorbit as lo
     from lunorbit import od
@@ -35,13 +34,12 @@ The estimate: `estimate`, `Estimated` (a parameter per arc, per segment or per s
 `ManoeuvreResult`, `SegmentStatistics` and `Iteration`; its `predict` gives a `Prediction`, whose `oem` gives the
 products' message.
 
-Run files (spec 0018): `run` runs one (what `lunorbit-od` does) and gives a `RunResult`; `RunDescription` is the
-file's document (`load`, `read`, `write`, `save`, `schema`) with its parts (`RunArc`, `State`, `Fixes`, `Segments`,
-`Settings` with `Dop853` or `StormerCowell`, `Antenna`, `Rtn`, `NamedValue`, `NamedSigma`, `Consider`,
-`PredictionDescription`, `OemProduct`, `Products`, `Previous`, `ManoeuvreDescription`, `RtnVelocity`,
-`ThrustVector`, `ProfileStep`, `DeltaVPrior`); `read_result` and `read_error` read the documents a run leaves as
-dictionaries, `result_schema` and `error_schema` are their JSON Schemas. A run file names a model file, as the
-command line reads it.
+Run files: `run` runs one (what `lunorbit-od` does) and gives a `RunResult`; `RunDescription` is the file's document
+(`load`, `read`, `write`, `save`, `schema`) with its parts (`RunArc`, `State`, `Fixes`, `Segments`, `Settings` with
+`Dop853` or `StormerCowell`, `Antenna`, `Rtn`, `NamedValue`, `NamedSigma`, `Consider`, `PredictionDescription`,
+`OemProduct`, `Products`, `Previous`, `ManoeuvreDescription`, `RtnVelocity`, `ThrustVector`, `ProfileStep`,
+`DeltaVPrior`); `read_result` and `read_error` read the documents a run leaves as dictionaries, `result_schema` and
+`error_schema` are their JSON Schemas. A run file names a model file, as the command line reads it.
 
 `simulate_fixes`, `initial_state` and `estimate` also take a built `Model` in the universe's place, for the model
 files' users, until the model has its place in the interface.
@@ -152,11 +150,11 @@ def fixes_of(
     sigma_v: float = 0.0,
     velocities: bool = False,
 ) -> FixSet:
-    """The fixes an orbit gives (spec 0042 section 4.10 (5)): its positions in ITRF, with `velocities` its velocities
-    too, with the standard deviations per axis given [km, km/s], so that an operator's ephemeris is fitted as a
-    receiver's data are. `orbit` an `Oem` with its `universe`, in GCRF, EME2000 or ITRF, at its own time tags or at
-    `epochs` (interpolated as it says); or a flight at `epochs` (a list or a grid). The states as they are: no noise is
-    added (`simulate_fixes` adds it). The universe needs its `earth_orientation`."""
+    """The fixes an orbit gives: its positions in ITRF, with `velocities` its velocities too, with the standard
+    deviations per axis given [km, km/s], so that an operator's ephemeris is fitted as a receiver's data are. `orbit`
+    an `Oem` with its `universe`, in GCRF, EME2000 or ITRF, at its own time tags or at `epochs` (interpolated as it
+    says); or a flight at `epochs` (a list or a grid). The states as they are: no noise is added (`simulate_fixes`
+    adds it). The universe needs its `earth_orientation`."""
     if isinstance(orbit, Oem):
         if universe is None:
             raise TypeError("an orbit ephemeris message needs `universe`: the Earth's orientation is its")

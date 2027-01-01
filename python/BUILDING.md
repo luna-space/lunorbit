@@ -3,11 +3,10 @@
 For those who build lunorbit. What the package is and how it is used is [README.md](README.md) and the
 [guide](../docs/guide/README.md).
 
-The extension module `_lunorbit` (nanobind 3.1, BSD-3) and the package `lunorbit`
-(ADR-0004). Model descriptions are generated from the same field tables as
-the model files and the JSON Schema (spec 0007, "Files and API parity"), so a
-model written in Python, read from YAML or given as a dictionary is the same
-description:
+The extension module `_lunorbit` (nanobind 3.1, BSD-3) and the package
+`lunorbit`. Model descriptions are generated from the same field tables as the
+model files and the JSON Schema, so a model written in Python, read from YAML
+or given as a dictionary is the same description:
 
 ```python
 import lunorbit
@@ -51,9 +50,8 @@ the module, because Python may already have loaded the older system library.
 
 ## Wheel
 
-The package as a wheel (`pyproject.toml`, scikit-build-core; ADR-0004,
-ADR-0029), for a container's image and for anyone who wants `pip
-install`:
+The package as a wheel (`pyproject.toml`, scikit-build-core), for a
+container's image and for anyone who wants `pip install`:
 
 ```
 tools/build_wheel.sh      # dist/lunorbit-<version>+cpu-cp312-abi3-linux_x86_64.whl
@@ -66,27 +64,26 @@ The script builds with the GCC 16 toolchain (`CMAKE_ARGS` carries the
 toolchain file to scikit-build-core), the tests off and CALCEPH off, into
 `build/wheel/`; then it installs the wheel into a fresh venv, imports it
 (`lunorbit.__version__` is the CMake project's version), runs `python/tests`
-and the orbit-determination example against the installed package, and
-runs the guide's run file through the wheel's console script, `lunorbit-od
-RUN.yaml [--directory DIR]` (`lunorbit/cli.py`, spec 0018).
-The module is built with Python 3.12 against Python's stable ABI (nanobind's
-`STABLE_ABI`, `wheel.py-api = "cp312"`), so the one wheel, `cp312-abi3`,
-serves CPython 3.12 and every later one; the script checks it in each
-interpreter of `LUNORBIT_WHEEL_PYTHONS` (uv's: 3.12, 3.13 and 3.14 by
-default). A binding uses the CPython calls of the limited API alone.
-The tests run side by side, a process per test file
-(`tools/wheel_tests.py`, `LUNORBIT_WHEEL_TEST_JOBS` at once, 12): all of
-them in the first interpreter, the unit tests alone in the others, which
-load the same module and the same engine in it. The script ends with each
-part's time.
+and the orbit-determination example against the installed package, and runs
+the guide's run file through the wheel's console script,
+`lunorbit-od RUN.yaml [--directory DIR]` (`lunorbit/cli.py`). The module is
+built with Python 3.12 against Python's stable ABI (nanobind's `STABLE_ABI`,
+`wheel.py-api = "cp312"`), so the one wheel, `cp312-abi3`, serves CPython 3.12
+and every later one; the script checks it in each interpreter of
+`LUNORBIT_WHEEL_PYTHONS` (uv's: 3.12, 3.13 and 3.14 by default). A binding
+uses the CPython calls of the limited API alone. The tests run side by side, a
+process per test file (`tools/wheel_tests.py`, `LUNORBIT_WHEEL_TEST_JOBS` at
+once, 12): all of them in the first interpreter, the unit tests alone in the
+others, which load the same module and the same engine in it. The script ends
+with each part's time.
 
-The wheel is tagged `linux_x86_64`, not manylinux: libstdc++ is linked in,
-but the module is linked against the build machine's glibc (Ubuntu 26.04),
-so it runs there and on a newer glibc, such as a worker image based on the
-same Ubuntu (ADR-0004, open questions).
+The wheel is tagged `linux_x86_64`, not manylinux: libstdc++ is linked in, but
+the module is linked against the build machine's glibc (Ubuntu 26.04), so it
+runs there and on a newer glibc, such as a worker image based on the same
+Ubuntu (open questions).
 
-The wheel with CUDA (spec 0029, the roadmap's G5: `device="gpu"` on
-`collocated_transfer` and `attitude_transfer`, for a machine with a GPU):
+The wheel with CUDA (`device="gpu"` on `collocated_transfer` and
+`attitude_transfer`, for a machine with a GPU):
 
 ```
 LUNORBIT_WHEEL_CUDA=13 tools/build_wheel.sh   # dist/lunorbit-<version>-cp312-abi3-linux_x86_64.whl (1 says 13)

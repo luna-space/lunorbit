@@ -1054,7 +1054,7 @@ template< class F >
     }
     if ( has_ranges( s.target ) )
     {
-        return std::unexpected{ error( "a target without ranges, for now (spec 0030)" ) };
+        return std::unexpected{ error( "a target without ranges, for now" ) };
     }
     if ( s.stages < 1 || !( s.stage_optimality > 0.0 ) )
     {
@@ -1066,7 +1066,7 @@ template< class F >
     }
     if ( s.eclipses && !( s.light_threshold > 0.0 && s.light_threshold < 1.0 ) )
     {
-        return std::unexpected{ error( "the light's threshold within ( 0, 1 ) (spec 0041 (2))" ) };
+        return std::unexpected{ error( "the light's threshold within ( 0, 1 )" ) };
     }
     return {};
 }
@@ -1087,8 +1087,8 @@ template< class F >
         }
     }
     return std::unexpected{ error(
-        "the engine off in the shadow needs a model with the body's shadow (a radiation "
-        "pressure term with occulters; spec 0041 (2))" ) };
+        "the engine off in the shadow needs a model with the body's shadow (a radiation pressure term with "
+        "occulters)" ) };
 }
 
 // The data of the setup: the segments (as many as asked, or of the setup's length; at least the node intervals, so

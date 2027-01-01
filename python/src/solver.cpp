@@ -35,14 +35,14 @@ void bind_report( nb::module_& m )
 {
     nb::class_< pr::SqpIteration >(
         m, "SqpIteration",
-        "One iteration of the sparse SQP (spec 0028 revision 14): the point's objective, infeasibility (the largest "
-        "constraint's violation over its tolerance: 1 or less is met) and stationarity (19); the step from it: its "
-        "length, alpha (the share the line search took; 0: the last row), taken (how LUNOPT 0.4.0's filter took the "
-        "step: 'f' for the objective, 'h' for the violation, ' ' none), the regularisation; hessian (evaluated anew "
-        "after the step); the evaluations so far and the seconds since the start; restoration (an iteration of LUNOPT "
-        "0.3.0's feasibility restoration, ADR-0030), fallback (an iteration of LUNOPT 0.12.0's feasibility fallback). "
-        "penalty is 0: the l1 merit's penalty until LUNOPT 0.4.0, kept for the readers of older wheels. str() is its "
-        "line of the log (sqp_heading())." )
+        "One iteration of the sparse SQP: the point's objective, infeasibility (the largest constraint's violation "
+        "over its tolerance: 1 or less is met) and stationarity (19); the step from it: its length, alpha (the share "
+        "the line search took; 0: the last row), taken (how LUNOPT 0.4.0's filter took the step: 'f' for the "
+        "objective, 'h' for the violation, ' ' none), the regularisation; hessian (evaluated anew after the step); "
+        "the evaluations so far and the seconds since the start; restoration (an iteration of LUNOPT 0.3.0's "
+        "feasibility restoration), fallback (an iteration of LUNOPT 0.12.0's feasibility fallback). penalty is 0: the "
+        "l1 merit's penalty until LUNOPT 0.4.0, kept for the readers of older wheels. str() is its line of the log "
+        "(sqp_heading())." )
         .def_ro( "iteration", &pr::SqpIteration::iteration )
         .def_ro( "objective", &pr::SqpIteration::objective )
         .def_ro( "infeasibility", &pr::SqpIteration::infeasibility )
@@ -95,11 +95,10 @@ void bind_report( nb::module_& m )
         .def_ro( "unsettled", &pr::SqpUnknownFamily::unsettled );
     nb::class_< pr::SqpDiagnosis >(
         m, "SqpDiagnosis",
-        "What holds an optimisation back at its last point (spec 0028 (53)): the families of constraints and "
-        "unknowns; the constraints violated (the worst first) and priced (the highest first: the prohibitive ones); "
-        "the unknowns at a bound and unsettled; the constraints' Jacobian's rank, the constraints it finds dependent, "
-        "the unknowns nothing depends on; least_squares where the multipliers are the least-squares ones. str() is "
-        "the text." )
+        "What holds an optimisation back at its last point: the families of constraints and unknowns; the constraints "
+        "violated (the worst first) and priced (the highest first: the prohibitive ones); the unknowns at a bound and "
+        "unsettled; the constraints' Jacobian's rank, the constraints it finds dependent, the unknowns nothing "
+        "depends on; least_squares where the multipliers are the least-squares ones. str() is the text." )
         .def_ro( "constraint_families", &pr::SqpDiagnosis::constraint_families )
         .def_ro( "unknown_families", &pr::SqpDiagnosis::unknown_families )
         .def_ro( "least_squares", &pr::SqpDiagnosis::least_squares )

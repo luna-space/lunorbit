@@ -201,6 +201,19 @@ run_docs() {
     python3 tools/check_docs.py || failed+=("docs")
 }
 
+# The documentation site (Read the Docs' build, docs/conf.py) into build/site, every warning an error; with the tools of
+# docs/requirements.txt in .venv-docs (uv venv --python 3.12 .venv-docs; uv pip install --python .venv-docs/bin/python
+# -r docs/requirements.txt), skipped without them.
+run_site() {
+    step "the documentation site (Sphinx)"
+    if [[ ! -x .venv-docs/bin/sphinx-build ]]; then
+        echo "skipped: no .venv-docs"
+        return
+    fi
+    rm -rf build/site
+    PYTHONDONTWRITEBYTECODE=1 .venv-docs/bin/sphinx-build -W --keep-going -q -b html docs build/site || failed+=("site")
+}
+
 # LICENSE: every source file opens with the MPL-2.0 notice (tools/check_notices.py --fix writes it into a new one).
 run_notices() {
     step "licence notices"
@@ -236,13 +249,13 @@ run_private() {
 }
 
 case "$mode" in
-    quick)  run_preset gate; run_format; timed "clang-tidy" run_tidy; run_layering; run_docs; run_notices; run_generated; run_schema
+    quick)  run_preset gate; run_format; timed "clang-tidy" run_tidy; run_layering; run_docs; run_site; run_notices; run_generated; run_schema
             run_private ;;
     full)   step "the presets' builds and clang-tidy, side by side"; timed "builds and clang-tidy" build_all
             python3 tools/tidy_pool.py finish || failed+=("tidy")
             step "the presets' tests, side by side"; timed "tests (every preset)" test_all
-            run_format; run_layering; run_docs; run_notices; run_generated; run_schema; run_private ;;
-    ci)     run_preset gate; run_format; run_layering; run_docs; run_notices; run_generated; run_schema ;;
+            run_format; run_layering; run_docs; run_site; run_notices; run_generated; run_schema; run_private ;;
+    ci)     run_preset gate; run_format; run_layering; run_docs; run_site; run_notices; run_generated; run_schema ;;
     format) source_files | xargs -d '\n' clang-format-22 -i; exit ;;
     *)      run_preset "$mode" ;;
 esac

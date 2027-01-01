@@ -1,0 +1,4 @@
+/* A wider column than the theme's 46em: the equations of docs/methods/ and the code of 120 columns. */
+.content {
+  width: 56em;
+}

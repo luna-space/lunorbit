@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# The universe behind docs/guide/scenarios.md sections 9 and 11: the Earth, the Moon and the Sun from DE440s with
+# The universe behind docs/guide/moon.md sections 1 and 3: the Earth, the Moon and the Sun from DE440s with
 # DE440's gm and NAIF's radii, about the Moon, the Moon's field GL1800F to degree and order 8 in its principal axes (the
 # PDS table's first records, to degree 200, which CMake downloads beside EIGEN-5C); the Moon's orientation from DE440's
 # principal axes (a binary PCK file) and its mean Earth / polar axis frame through NAIF's frame kernel; a station near

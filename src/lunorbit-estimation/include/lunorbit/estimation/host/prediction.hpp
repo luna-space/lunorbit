@@ -252,7 +252,7 @@ struct Columns
 {
     if ( !s.burns.empty() && model.view().mass_parameter < 0 )
     {
-        return std::unexpected{ error( "planned finite burns need the model's mass parameter (spec 0027 (3))" ) };
+        return std::unexpected{ error( "planned finite burns need the model's mass parameter" ) };
     }
     const OdProblem as_problem{ .model = &model, .t0 = from, .t1 = s.to, .manoeuvres = {}, .burns = {} };
     for ( std::size_t k = 0; k < s.burns.size(); ++k )

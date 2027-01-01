@@ -3,8 +3,7 @@
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The invariant manifolds of two orbits of the Earth-Moon three-body problem: how close to the Earth the trajectories
 that come to a halo orbit for free pass, and a transfer from an orbit about L1 to one about L2 without a burn, written
-as scenario files to review, then solved. The program behind docs/guide/scenarios.md section 8, "Ways in and out without
-a burn".
+as scenario files to review, then solved. The program behind docs/guide/three-body.md section 4.
 
     PYTHONPATH=build/gate/python python examples/scenario_manifolds.py            # writes into ./manifolds_out
     PYTHONPATH=build/gate/python python examples/scenario_manifolds.py --out DIR

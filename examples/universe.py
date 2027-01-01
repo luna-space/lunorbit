@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/universe.md (the interface's acceptance script A2, ADR-0036): a universe from its
-file, its entries by name, a body about another at one epoch and at a thousand, a station as a point, the axes'
-rotations and transforms, the document changed and written again. Run by ctest when the Python bindings are built:
+"""The program behind docs/guide/universe.md: a universe from its file, its entries by name, a body about another at
+one epoch and at a thousand, a station as a point, the axes' rotations and transforms, the document changed and
+written again. Run by ctest when the Python bindings are built:
 
     PYTHONPATH=build/gate/python python examples/universe.py
 """

@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/flights.md, section 9 (the interface's acceptance script A5, ADR-0036): a flight's
-partials by name. The state transition matrix of an orbit; the end against a parameter of the dynamics, the start's
-epoch and the mass; a function's and the state's along the flight; on a timeline, against the burns' values. Each is
-checked against a second flight. Run by ctest when the Python bindings are built:
+"""The program behind docs/guide/flights.md, section 9: a flight's partials by name. The state transition matrix of an
+orbit; the end against a parameter of the dynamics, the start's epoch and the mass; a function's and the state's along
+the flight; on a timeline, against the burns' values. Each is checked against a second flight. Run by ctest when the
+Python bindings are built:
 
     PYTHONPATH=build/gate/python python examples/partials.py
 """

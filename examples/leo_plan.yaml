@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../schema/plan.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The manoeuvre plan of docs/guide/planning.md: a low orbit raised by 2 km and made round, in the drag model of
+# leo_drag.yaml.
+# [plan]
+schema_version: 1
+kind: plan
+name: raise
+model: leo_drag.yaml
+start:
+  state:
+    x: 6878 km
+    y: 0 km
+    z: 0 km
+    vx: 0 km/s
+    vy: 1.0 km/s
+    vz: 7.55 km/s
+  sigma:
+    x: 5 m
+    y: 5 m
+    z: 5 m
+    vx: 5 mm/s
+    vy: 5 mm/s
+    vz: 5 mm/s
+window:
+  start: 2026-01-01T01:00:00 GPS
+  end: 2026-01-01T12:00:00 GPS
+strategy: along_track_pair
+targets:
+  semi_major_axis:
+    delta: 2 km
+prediction:
+  duration: 6 h
+  consider:
+    - name: Cd
+      sigma: 0.3
+products:
+  directory: products/plan
+  oem:
+    file: raise.oem
+    object_name: EXAMPLE
+    originator: LUNORBIT
+# [plan]

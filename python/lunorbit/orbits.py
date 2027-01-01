@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Orbits: six numbers and a body's gm, the documents' orbits, Lambert's problem (spec 0042 section 4.4).
+"""Orbits: six numbers and a body's gm, the documents' orbits, Lambert's problem.
 
 Two levels. With numbers in hand, a state [x, y, z, vx, vy, vz] in km and km/s about a body of gm `mu` [km^3/s^2]
 has elements in a form named, and elements have a state; a row a state, 6 numbers or n x 6:
@@ -160,7 +160,7 @@ def apsides(a, e):
 def secular_rates(a, e, i, *, mu: float, j2: float, radius: float):
     """J2's first-order secular rates [rad/s] of an ellipse's node, argument of perigee and mean anomaly (the last
     with the mean motion), from a [km], e and i [rad]; `j2` unnormalised (1.0826e-3 for the Earth) and the field's
-    `radius` [km] (spec 0042 (8))."""
+    `radius` [km]."""
     a, e, i = np.broadcast_arrays(*(np.asarray(v, dtype=np.float64) for v in (a, e, i)))
     if not mu > 0.0 or not radius > 0.0:
         raise ValueError(f"secular_rates: mu {mu} km^3/s^2 and radius {radius} km must be positive")

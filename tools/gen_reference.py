@@ -147,11 +147,11 @@ def page(kind: str) -> str:
     lines = [
         f"# {TITLES.get(kind, kind)}: `kind: {kind}`",
         "",
-        "<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->",
+        "<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->",
         "",
         "A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column "
-        "lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]` (spec 0032 section "
-        "1.2). Limits are in the internal unit. The document's root type comes first.",
+        "lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]`, explained in the guide's "
+        "[scenario page](../guide/scenarios.md). Limits are in the internal unit. The document's root type comes first.",
     ]
     for name, t in types.items():
         lines += ["", f"## {name}", "", cell(t["doc"])]
@@ -193,7 +193,7 @@ def index() -> str:
     lines = [
         "# Reference: the documents' fields",
         "",
-        "<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->",
+        "<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->",
         "",
         "Each page lists a document kind's types and their fields, as the reader takes them. The same tables give "
         "the JSON Schemas in `schema/` and Python's `lunorbit.config.tables( kind )`.",

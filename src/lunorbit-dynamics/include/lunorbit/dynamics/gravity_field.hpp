@@ -17,7 +17,7 @@
 namespace lunorbit::dynamics
 {
 
-// Largest degree a field may be evaluated to (the stack holds 5 columns of N + 3 complex values; spec 0012).
+// Largest degree a field may be evaluated to (the stack holds 6 columns of N + 3 complex values; spec 0012).
 inline constexpr std::size_t max_field_degree = 200;
 
 // Index of (n, m), m <= n, in triangular storage.

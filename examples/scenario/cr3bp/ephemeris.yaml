@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# The same trajectory and problem in the ephemerides (docs/guide/scenarios.md section 8): section 7's universe, whose
+# The same trajectory and problem in the ephemerides (docs/guide/three-body.md section 2): section 1's universe, whose
 # dynamics `lunar` is the Earth's and the Moon's pull from DE440s.
 # [scenario]
 schema_version: 1

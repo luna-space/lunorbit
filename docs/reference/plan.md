@@ -1,29 +1,29 @@
 # The manoeuvre plan: `kind: plan`
 
-<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->
+<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->
 
-A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]` (spec 0032 section 1.2). Limits are in the internal unit. The document's root type comes first.
+A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]`, explained in the guide's [scenario page](../guide/scenarios.md). Limits are in the internal unit. The document's root type comes first.
 
 ## Plan
 
-A manoeuvre plan (spec 0021): the model, the start, the window, the strategy that names the burns, the targets, the products.
+A manoeuvre plan: the model, the start, the window, the strategy that names the burns, the targets, the products.
 
 A document: `kind: plan`.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
 | `name` | text |  |  |  | A name, in the plan document. |
-| `model` | path |  | required |  | The model file (spec 0007); its relative paths resolve against its directory. |
+| `model` | path |  | required |  | The model file; its relative paths resolve against its directory. |
 | `start` | [PlanStart](#planstart) |  | required |  | Where the plan starts. |
 | `window` | [PlanWindow](#planwindow) |  | required |  | When the burns may be. |
 | `elements` | text |  | `numerical` |  | The targets' mean elements: numerical (averaged over a nodal period) or analytical (Eckstein-Ustinov). |
 | `strategy` | text |  | `along_track` |  | along_track (one burn), along_track_pair (two, half a revolution apart; with the eccentricity vector, at a free argument of latitude), cross_track (one burn: at the node, or for the node target a quarter revolution on) or burns (as listed in `burns`). |
 | `place` | [PlanPlace](#planplace) |  |  |  | The first burn's place; none: the first ascending node after the window's start. |
-| `burns` | list of [PlanBurn](#planburn) |  |  |  | The strategy burns: each burn's place and direction (spec 0021 revision 6). |
-| `optimise` | true or false |  | `false` |  | Minimise the sum of the burns' magnitudes from the least-norm plan (spec 0021 (14)); false: the least-norm plan. |
+| `burns` | list of [PlanBurn](#planburn) |  |  |  | The strategy burns: each burn's place and direction. |
+| `optimise` | true or false |  | `false` |  | Minimise the sum of the burns' magnitudes from the least-norm plan; false: the least-norm plan. |
 | `solver` | text |  | `sqp` |  | The optimiser: sqp (lunorbit's own) or ipopt (where lunorbit is built with it). |
 | `max_delta_v` | quantity | km/s, m/s | `0 km/s` |  | Each optimised burn's largest magnitude; absent: none. |
-| `finite` | [PlanFinite](#planfinite) |  |  |  | The burns as finite burns of a thruster of the model's spacecraft block, centred on their places, their durations and directions optimised (spec 0027 increment 4; needs optimise: true). |
+| `finite` | [PlanFinite](#planfinite) |  |  |  | The burns as finite burns of a thruster of the model's spacecraft block, centred on their places, their durations and directions optimised (needs optimise: true). |
 | `targets` | [PlanTargets](#plantargets) |  | required |  | The targets. |
 | `prediction` | [PlanPrediction](#planprediction) |  |  |  | The orbit with the burns, and the uncertainty's sources. |
 | `products` | [PlanProducts](#planproducts) |  |  |  | The products. |
@@ -72,7 +72,7 @@ Where the first burn is on the orbit.
 
 ## PlanBurn
 
-A burn of the strategy burns (spec 0021 revision 6).
+A burn of the strategy burns.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -83,7 +83,7 @@ A burn of the strategy burns (spec 0021 revision 6).
 
 ## PlanFinite
 
-Finite burns of a thruster (spec 0027 increment 4): each burn centred on its place, its duration and direction optimised for the least propellant.
+Finite burns of a thruster: each burn centred on its place, its duration and direction optimised for the least propellant.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -93,16 +93,16 @@ Finite burns of a thruster (spec 0027 increment 4): each burn centred on its pla
 
 ## PlanTargets
 
-What the burns are to reach (spec 0021 (9)); at least one.
+What the burns are to reach; at least one.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
 | `semi_major_axis` | [SemiMajorAxisTarget](#semimajoraxistarget) |  |  |  | The mean semi-major axis. |
 | `eccentricity_vector` | [EccentricityVectorTarget](#eccentricityvectortarget) |  |  |  | The mean eccentricity vector. |
-| `inclination` | [AngleTarget](#angletarget) |  |  |  | The mean inclination (revision 5). |
-| `node` | [EpochAngleTarget](#epochangletarget) |  |  |  | The mean right ascension of the node at an epoch (revision 5). |
-| `phase` | [EpochAngleTarget](#epochangletarget) |  |  |  | The mean argument of latitude at an epoch (revision 5). |
-| `ground_track` | [GroundTrackTarget](#groundtracktarget) |  |  |  | An ascending node's geographic longitude (revision 5). |
+| `inclination` | [AngleTarget](#angletarget) |  |  |  | The mean inclination. |
+| `node` | [EpochAngleTarget](#epochangletarget) |  |  |  | The mean right ascension of the node at an epoch. |
+| `phase` | [EpochAngleTarget](#epochangletarget) |  |  |  | The mean argument of latitude at an epoch. |
+| `ground_track` | [GroundTrackTarget](#groundtracktarget) |  |  |  | An ascending node's geographic longitude. |
 
 ## SemiMajorAxisTarget
 
@@ -163,14 +163,14 @@ The geographic longitude of an ascending node after the burns: the present one p
 
 ## PlanPrediction
 
-The orbit with the plan's burns from the start (spec 0019 revision 3), and what its uncertainty comes from.
+The orbit with the plan's burns from the start, and what its uncertainty comes from.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
 | `duration` | quantity | s, min, h, d | `86400 s` |  | How far past the start. |
 | `consider` | list of [NamedSigma](#namedsigma) |  |  |  | Consider parameters: standard deviations (Cd, for instance). |
 | `burn_sigma` | [RtnVelocity](#rtnvelocity) |  |  |  | Each burn's execution standard deviations in RTN; none: none. |
-| `thrust_sigma` | [ThrustVector](#thrustvector) |  |  |  | Finite burns (spec 0027 increment 4): each burn's thrust's execution standard deviations in RTN, in place of burn_sigma; none: none. |
+| `thrust_sigma` | [ThrustVector](#thrustvector) |  |  |  | Finite burns: each burn's thrust's execution standard deviations in RTN, in place of burn_sigma; none: none. |
 | `covariance_scale` | number |  | `1` |  | k: the start's covariance times k squared. |
 
 ## NamedSigma
@@ -184,7 +184,7 @@ A model parameter's standard deviation, by name, in its own unit.
 
 ## RtnVelocity
 
-Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF (spec 0027), x, y and z instead.
+Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF, x, y and z instead.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -197,7 +197,7 @@ Three velocities in the orbit's radial, along-track and cross-track axes; for a 
 
 ## ThrustVector
 
-A finite burn's thrust (spec 0027) in the orbit's radial, along-track and cross-track axes, or in ICRF (x, y, z), by the manoeuvre's frame.
+A finite burn's thrust in the orbit's radial, along-track and cross-track axes, or in ICRF (x, y, z), by the manoeuvre's frame.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -220,7 +220,7 @@ The plan's products and where they go.
 
 ## OemProduct
 
-The ephemeris as a CCSDS OEM (spec 0017, 'The product').
+The ephemeris as a CCSDS OEM.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|

@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""From impulses to finite burns (spec 0036 section 10; a part of lunorbit.problem, spec 0042 section 4.5): a trajectory
-whose burns are impulses becomes one whose burns are arcs of their thrusters, as a draft of scenario documents to review
-or to solve.
+"""From impulses to finite burns (a part of lunorbit.problem): a trajectory whose burns are impulses becomes one whose
+burns are arcs of their thrusters, as a draft of scenario documents to review or to solve.
 
 Pure Python on the trajectory's flight: each burn is flown once or twice on its own, to the energy its impulse gave and in its
 direction, which is what lets the whole trajectory be solved from the impulses' answer at once."""
@@ -128,7 +127,7 @@ class _Sized:
 
 
 class _Sizer:
-    """The length and the place of a trajectory's burns (spec 0036 section 10.2), each flown on its own."""
+    """The length and the place of a trajectory's burns, each flown on its own."""
 
     def __init__(self, universe: Universe, trajectory: Trajectory):
         self.universe = universe
@@ -158,8 +157,8 @@ class _Sizer:
         return Control(name, state.epoch, mass, orbit)
 
     def turns_over(self, k: int) -> bool:
-        """Whether the impulse at k turns the orbital momentum by more than 90 deg: RTN and TNW would turn over with it
-        in the middle of the burn, where no arc in them can be flown (spec 0032 section 12.8)."""
+        """Whether the impulse at k turns the orbital momentum by more than 90 deg: RTN and TNW would turn over with
+        it in the middle of the burn, where no arc in them can be flown."""
         law = self.entries[k].law
         if not isinstance(law, (SphericalLaw, StereographicLaw)) or law.frame == "icrf":
             return False

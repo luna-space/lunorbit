@@ -4,7 +4,7 @@
 """A guess tool of one's own, scanned: a transfer between two circles about the Earth by two burns that is to be
 complete at a given epoch. The tool writes its first guess as a draft of scenario documents; the draft is reviewed as
 files and solved, scanned over the departure, the window about the best departure followed, and the best transfer's
-impulses made finite burns. The program behind docs/guide/scenarios.md section 12.
+impulses made finite burns. The program behind docs/guide/guesses.md.
 
     PYTHONPATH=build/gate/python python examples/scenario_guess.py            # writes into ./guess_out
     PYTHONPATH=build/gate/python python examples/scenario_guess.py --out DIR

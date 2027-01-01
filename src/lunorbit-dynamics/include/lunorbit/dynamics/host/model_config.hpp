@@ -116,23 +116,22 @@ struct lunorbit::config::Choices< lunorbit::dynamics::AxesModel >
         Choice< lunorbit::dynamics::AxesModel >{
             .value = lunorbit::dynamics::AxesModel::Itrf,
             .name = "itrf",
-            .doc = "The Earth's ITRF (spec 0011), its body-fixed axes' model (the default there)." },
+            .doc = "The Earth's ITRF, its body-fixed axes' model (the default there)." },
         Choice< lunorbit::dynamics::AxesModel >{
             .value = lunorbit::dynamics::AxesModel::Pa,
             .name = "pa",
-            .doc = "The Moon's principal axes (spec 0034): the frame kernel's MOON_PA, a binary PCK's frame among the "
+            .doc = "The Moon's principal axes: the frame kernel's MOON_PA, a binary PCK's frame among the "
                    "orientations (DE440's with NAIF's moon_de440 kernels); a lunar gravity field's axes." },
         Choice< lunorbit::dynamics::AxesModel >{
             .value = lunorbit::dynamics::AxesModel::Me,
             .name = "me",
-            .doc = "The Moon's mean Earth / polar axis frame (spec 0034): the frame kernel's MOON_ME, a fixed "
-                   "rotation from the principal axes (875 m on the surface); sites', stations' and maps' axes." },
+            .doc = "The Moon's mean Earth / polar axis frame: the frame kernel's MOON_ME, a fixed rotation from the "
+                   "principal axes (875 m on the surface); sites', stations' and maps' axes." },
         Choice< lunorbit::dynamics::AxesModel >{
             .value = lunorbit::dynamics::AxesModel::Iau,
             .name = "iau",
-            .doc = "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM (spec 0008), any body's; the "
-                   "Moon's is about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for "
-                   "epochs "
+            .doc = "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM, any body's; the Moon's is "
+                   "about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for epochs "
                    "that no file of Earth orientation reaches." },
     };
 };
@@ -143,8 +142,8 @@ struct lunorbit::config::Describe< lunorbit::dynamics::SphericalHarmonics >
     using T = lunorbit::dynamics::SphericalHarmonics;
     static constexpr std::string_view name = "SphericalHarmonics";
     static constexpr std::string_view doc =
-        "Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree` (spec 0012): the "
-        "Earth's in ITRF, another body's in the axes of its `model` (spec 0035).";
+        "Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree`: the Earth's in ITRF, "
+        "another body's in the axes of its `model`.";
     static constexpr std::string_view tag = "spherical_harmonics";
     static constexpr auto fields = std::tuple{
         field( "body", &T::body, "The centre." ),
@@ -186,8 +185,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::Nrlmsise00Atmosphere >
     using T = lunorbit::dynamics::Nrlmsise00Atmosphere;
     static constexpr std::string_view name = "Nrlmsise00Atmosphere";
     static constexpr std::string_view doc =
-        "NRLMSISE-00's effective mass density for drag (spec 0016), with every switch on and the Ap array (or the "
-        "daily Ap).";
+        "NRLMSISE-00's effective mass density for drag, with every switch on and the Ap array (or the daily Ap).";
     static constexpr std::string_view tag = "nrlmsise00";
     static constexpr auto fields = std::tuple{
         field(
@@ -208,21 +206,21 @@ struct lunorbit::config::Describe< lunorbit::dynamics::Drag >
     using T = lunorbit::dynamics::Drag;
     static constexpr std::string_view name = "Drag";
     static constexpr std::string_view doc =
-        "Cannonball drag in the centre's atmosphere, co-rotating with ITRF (spec 0014); the centre (the Earth) "
-        "needs a shape, and the model earth_orientation.";
+        "Cannonball drag in the centre's atmosphere, co-rotating with ITRF; the centre (the Earth) needs a shape, and "
+        "the model earth_orientation.";
     static constexpr std::string_view tag = "drag";
     static constexpr auto fields = std::tuple{
         field( "body", &T::body, "The centre; the Earth." ),
         field( "scale", &T::scale, "Parameter that multiplies the acceleration (cd: 1 and scale: Cd estimate cd)." )
             .optional(),
         field( "area", &T::area, "Cross-section area.", units::area ),
-        field( "mass", &T::mass, "Mass; none where the model has a spacecraft (spec 0027).", units::mass ).optional(),
+        field( "mass", &T::mass, "Mass; none where the model has a spacecraft.", units::mass ).optional(),
         field( "cd", &T::cd, "Drag coefficient." ),
         field( "atmosphere", &T::atmosphere, "Density model." ),
         field(
             "mass_parameter", &T::mass_parameter,
-            "Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every "
-            "drag and radiation pressure term or on none." )
+            "Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and "
+            "radiation pressure term or on none." )
             .optional(),
     };
 };
@@ -233,22 +231,21 @@ struct lunorbit::config::Describe< lunorbit::dynamics::SolarRadiationPressure >
     using T = lunorbit::dynamics::SolarRadiationPressure;
     static constexpr std::string_view name = "SolarRadiationPressure";
     static constexpr std::string_view doc =
-        "Cannonball solar radiation pressure with a conical shadow (spec 0014); occulters and the Sun need a shape "
-        "(their radii).";
+        "Cannonball solar radiation pressure with a conical shadow; occulters and the Sun need a shape (their radii).";
     static constexpr std::string_view tag = "solar_radiation_pressure";
     static constexpr auto fields = std::tuple{
         field( "body", &T::body, "The source; the Sun." ),
         field( "scale", &T::scale, "Parameter that multiplies the acceleration (cr: 1 and scale: Cr estimate cr)." )
             .optional(),
         field( "area", &T::area, "Cross-section area.", units::area ),
-        field( "mass", &T::mass, "Mass; none where the model has a spacecraft (spec 0027).", units::mass ).optional(),
+        field( "mass", &T::mass, "Mass; none where the model has a spacecraft.", units::mass ).optional(),
         field( "cr", &T::cr, "Reflectivity coefficient." ),
         field( "occulters", &T::occulters, "Bodies that cast shadows (at most four); the centre may be one." )
             .optional(),
         field(
             "mass_parameter", &T::mass_parameter,
-            "Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every "
-            "drag and radiation pressure term or on none." )
+            "Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and "
+            "radiation pressure term or on none." )
             .optional(),
     };
 };
@@ -259,9 +256,9 @@ struct lunorbit::config::Describe< lunorbit::dynamics::Empirical >
     using T = lunorbit::dynamics::Empirical;
     static constexpr std::string_view name = "Empirical";
     static constexpr std::string_view doc =
-        "Accelerations in the radial, along-track and cross-track directions about the centre (spec 0014): constant, "
-        "and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's "
-        "equator); each component is a parameter whose value is the acceleration in km/s^2.";
+        "Accelerations in the radial, along-track and cross-track directions about the centre: constant, and once per "
+        "revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each "
+        "component is a parameter whose value is the acceleration in km/s^2.";
     static constexpr std::string_view tag = "empirical";
     static constexpr auto fields = std::tuple{
         field( "body", &T::body, "The centre." ),
@@ -297,11 +294,10 @@ struct lunorbit::config::Describe< lunorbit::dynamics::Thrust >
     using T = lunorbit::dynamics::Thrust;
     static constexpr std::string_view name = "Thrust";
     static constexpr std::string_view doc =
-        "A thruster's thrust over the spacecraft's mass, with its mass flow (spec 0027): three components that are "
-        "parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: "
-        "RTN "
-        "about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and "
-        "gives no mass; without one, it gives its specific_impulse and mass.";
+        "A thruster's thrust over the spacecraft's mass, with its mass flow: three components that are parameters "
+        "whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about "
+        "the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives "
+        "no mass; without one, it gives its specific_impulse and mass.";
     static constexpr std::string_view tag = "thrust";
     static constexpr auto fields = std::tuple{
         field( "body", &T::body, "The centre (the RTN axes are about it)." ),
@@ -317,7 +313,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::Thrust >
         field( "mass", &T::mass, "Mass; none where the model has a spacecraft.", units::mass ).optional(),
         field(
             "mass_parameter", &T::mass_parameter,
-            "Parameter that is the spacecraft's mass [kg] (spec 0026); none where the model has a spacecraft." )
+            "Parameter that is the spacecraft's mass [kg]; none where the model has a spacecraft." )
             .optional(),
     };
 };
@@ -328,9 +324,9 @@ struct lunorbit::config::Describe< lunorbit::dynamics::CircularThreeBody >
     using T = lunorbit::dynamics::CircularThreeBody;
     static constexpr std::string_view name = "CircularThreeBody";
     static constexpr std::string_view doc =
-        "The circular restricted three-body problem (spec 0032 section 11): the primary and the secondary on circles "
-        "about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the "
-        "epoch; the dynamics' whole gravity, with thrust alone beside it.";
+        "The circular restricted three-body problem: the primary and the secondary on circles about their barycentre, "
+        "the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole "
+        "gravity, with thrust alone beside it.";
     static constexpr std::string_view tag = "cr3bp";
     static constexpr auto fields = std::tuple{
         field( "body", &T::body, "The primary." ),
@@ -346,9 +342,9 @@ struct lunorbit::config::Describe< lunorbit::dynamics::Bicircular >
     using T = lunorbit::dynamics::Bicircular;
     static constexpr std::string_view name = "Bicircular";
     static constexpr std::string_view doc =
-        "The bicircular model (spec 0032 section 11): the circular restricted three-body problem's two bodies and the "
-        "Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' "
-        "whole gravity, with thrust alone beside it.";
+        "The bicircular model: the circular restricted three-body problem's two bodies and the Sun on a circle about "
+        "their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with "
+        "thrust alone beside it.";
     static constexpr std::string_view tag = "bicircular";
     static constexpr auto fields = std::tuple{
         field( "body", &T::body, "The primary." ),
@@ -369,9 +365,8 @@ struct lunorbit::config::Describe< lunorbit::dynamics::SolidTides >
     using T = lunorbit::dynamics::SolidTides;
     static constexpr std::string_view name = "SolidTides";
     static constexpr std::string_view doc =
-        "The solid Earth tides of the IERS Conventions 2010 (spec 0016): the changes of the centre's geopotential "
-        "coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's "
-        "earth_orientation.";
+        "The solid Earth tides of the IERS Conventions 2010: the changes of the centre's geopotential coefficients of "
+        "degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.";
     static constexpr std::string_view tag = "solid_tides";
     static constexpr auto fields = std::tuple{
         field( "body", &T::body, "The centre; the Earth." ),
@@ -390,7 +385,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::EarthOrientationDescripti
 {
     using T = lunorbit::dynamics::EarthOrientationDescription;
     static constexpr std::string_view name = "EarthOrientation";
-    static constexpr std::string_view doc = "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).";
+    static constexpr std::string_view doc = "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010).";
     static constexpr auto fields = std::tuple{
         field(
             "precession_nutation", &T::precession_nutation,
@@ -433,7 +428,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::ThrusterDescription >
 {
     using T = lunorbit::dynamics::ThrusterDescription;
     static constexpr std::string_view name = "Thruster";
-    static constexpr std::string_view doc = "A thruster of the spacecraft (spec 0027).";
+    static constexpr std::string_view doc = "A thruster of the spacecraft.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "Its name, which a thrust term names." ),
         field( "thrust", &T::thrust, "Nominal thrust at the full setting.", units::force ),
@@ -447,16 +442,15 @@ struct lunorbit::config::Describe< lunorbit::dynamics::SpacecraftDescription >
     using T = lunorbit::dynamics::SpacecraftDescription;
     static constexpr std::string_view name = "Spacecraft";
     static constexpr std::string_view doc =
-        "What belongs to the spacecraft, once for every term (spec 0027): with it, no drag or radiation pressure term "
-        "gives a mass or a mass_parameter of its own.";
+        "What belongs to the spacecraft, once for every term: with it, no drag or radiation pressure term gives a "
+        "mass or a mass_parameter of its own.";
     static constexpr auto fields = std::tuple{
         field( "mass", &T::mass, "The mass of every term with a mass.", units::mass ),
         field(
             "mass_parameter", &T::mass_parameter,
-            "Parameter that is the spacecraft's mass [kg] (spec 0026): every term with a mass acts on mass / its "
-            "value." )
+            "Parameter that is the spacecraft's mass [kg]: every term with a mass acts on mass / its value." )
             .optional(),
-        field( "thrusters", &T::thrusters, "Its thrusters, by unique name (spec 0027)." ).optional(),
+        field( "thrusters", &T::thrusters, "Its thrusters, by unique name." ).optional(),
     };
 };
 
@@ -479,15 +473,14 @@ struct lunorbit::config::Describe< lunorbit::dynamics::ModelDescription >
             "The Earth's orientation, needed by spherical_harmonics and drag; relative paths as for the ephemerides." ),
         field(
             "orientations", &T::orientations,
-            "Binary PCK files of a field's axes about another body (pa, me; spec 0035); relative paths as for the "
-            "ephemerides." )
+            "Binary PCK files of a field's axes about another body (pa, me); relative paths as for the ephemerides." )
             .optional(),
         field(
             "constants", &T::constants,
             "Text kernels of a field's axes about another body: the frame kernel of pa and me, the IAU constants of "
             "iau; relative paths as for the ephemerides." )
             .optional(),
-        field( "spacecraft", &T::spacecraft, "The spacecraft: its mass, once for every term (spec 0027)." ).optional(),
+        field( "spacecraft", &T::spacecraft, "The spacecraft: its mass, once for every term." ).optional(),
         field( "dynamics", &T::dynamics, "The dynamics." ),
     };
 };

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "lunorbit manoeuvre plan result",
   "type": "object",
-  "description": "What `lunorbit-plan` found (spec 0021, 'The file contract').",
+  "description": "What `lunorbit-plan` found.",
   "properties": {
     "schema_version": {
       "const": 1,
@@ -67,7 +67,7 @@
     },
     "optimisation": {
       "$ref": "#/$defs/PlanOptimisation",
-      "description": "The optimisation, where asked for (spec 0021 (14))."
+      "description": "The optimisation, where asked for."
     },
     "products": {
       "$ref": "#/$defs/PlanProductsRecord",
@@ -241,7 +241,7 @@
     },
     "PlanSolver": {
       "type": "object",
-      "description": "How the plan was found (spec 0021 (11) to (13)).",
+      "description": "How the plan was found.",
       "properties": {
         "method": {
           "type": "string",
@@ -273,7 +273,7 @@
     },
     "PlanOptimisation": {
       "type": "object",
-      "description": "The least sum of the burns' magnitudes (spec 0021 (14)).",
+      "description": "The least sum of the burns' magnitudes.",
       "properties": {
         "solver": {
           "type": "string",

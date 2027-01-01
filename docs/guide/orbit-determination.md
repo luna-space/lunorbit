@@ -189,13 +189,13 @@ std::println(
   sigma; otherwise `estimate` names the undetermined column.
 - **A parameter's own steps:** with `.per_segment = true` and a `.step` in
   seconds, a parameter has one value per step of that length, counted from
-  `t0`, in place of one per segment: `{ .name = "Cd", .per_segment = true,
-  .step = 3 * 3600.0 }` estimates the drag coefficient every three hours
-  beside empirical accelerations per half-hour segment. A step takes the
-  segments whose middle it holds; `od.steps["Cd"]` is the value's number
-  for each segment. Steps of two orbits or more follow the density's slow
-  changes; shorter ones take up its error within the orbit and predict
-  worse (spec 0015, increment 5).
+  `t0`, in place of one per segment:
+  `{ .name = "Cd", .per_segment = true, .step = 3 * 3600.0 }` estimates the
+  drag coefficient every three hours beside empirical accelerations per
+  half-hour segment. A step takes the segments whose middle it holds;
+  `od.steps["Cd"]` is the value's number for each segment. Steps of two orbits
+  or more follow the density's slow changes; shorter ones take up its error
+  within the orbit and predict worse.
 
 ## 6. Check against the truth
 
@@ -245,7 +245,7 @@ estimated quantity.
 
 | Field | Default | Meaning |
 |---|---|---|
-| `integrator` | DOP853, 1e-12 | `dynamics::Options` or `StormerCowellSettings` (fixed step, spec 0013) |
+| `integrator` | DOP853, 1e-12 | `dynamics::Options` or `StormerCowellSettings` (fixed step) |
 | `max_iterations` | 10 | Gauss–Newton iterations before failing |
 | `epsilon` | 1e-2 | convergence: the largest step in formal standard deviations |
 | `use_velocities` | false | also fit the fixes' velocities (they need `sigma_v`) |
@@ -304,8 +304,8 @@ at 2026-01-01T17:54:00: sigma radial 12.0 m, along-track 214.0 m, cross-track 0.
 ```
 
 `est::predict( model, od, settings )` continues the estimated orbit past
-`from` (default: the arc's end) to `to`, and maps the OD's covariance to
-every epoch through the state's derivatives (spec 0017 (2) to (4)):
+`from` (default: the arc's end) to `to`, and maps the OD's covariance to every
+epoch through the state's derivatives:
 
 | `PredictionSettings` | Default | Meaning |
 |---|---|---|
@@ -350,17 +350,17 @@ orbits are about 4 formal sigmas. With `covariance_scale = 4`:
 - after 6 to 24 hours they are 0.5 to 0.75, and 1.7 in N after 12 hours.
 
 So on that week `k = 4` alone covers the density forecast's error, and a
-consider sigma on `Cd` is not needed (spec 0017, results). Other weeks
-(solar activity, storms) are checked in A10.
+consider sigma on `Cd` is not needed. Other weeks (solar activity, storms) may
+ask for more.
 
 ## 9. A run from a file
 
-The whole OD, the prediction and the products as one file, the contract of
-ADR-0029 between lunorbit and a service: [`examples/leo_od.yaml`](../../examples/leo_od.yaml)
-(spec 0018). It names the model file (the drag model with the empirical
-term, `leo_empirical.yaml`), the fixes as a file (`leo_fixes.csv`, the
-fixes simulated above, written with `write_fixes_csv`), the arc and its
-segments, what is estimated, the prediction and the products:
+The whole OD, the prediction and the products as one file, for a program that
+runs lunorbit: [`examples/leo_od.yaml`](../../examples/leo_od.yaml). It names
+the model file (the drag model with the empirical term, `leo_empirical.yaml`),
+the fixes as a file (`leo_fixes.csv`, the fixes simulated above, written with
+`write_fixes_csv`), the arc and its segments, what is estimated, the
+prediction and the products:
 
 <!-- example: examples/leo_od.yaml#run-file -->
 ```yaml
@@ -409,7 +409,7 @@ products:
 
 <!-- example: examples/orbit_determination.cpp#run -->
 ```cpp
-// The same OD from a run file (spec 0018): the model with the empirical term (leo_empirical.yaml), the fixes as a
+// The same OD from a run file: the model with the empirical term (leo_empirical.yaml), the fixes as a
 // file (leo_fixes.csv, the ones simulated above), what is estimated, the prediction and the products; the
 // products' directory overridden here. `lunorbit-od examples/leo_od.yaml` does the same from the command line.
 const auto run =
@@ -473,18 +473,17 @@ previous:
   antenna: true     # the offset's values from the previous estimate
 ```
 
-For the OEM to cover the next arc's `t0` (arcs overlap by an hour or
-two), the previous run writes its OEM from before its arc's end:
-`products.oem.start_before_end: 3 h`. The a priori covariance of `x0`
-is a full 6 × 6 matrix (`OdProblem::x0_covariance`, spec 0018 (1)); in
-the API, `x0_sigma` stays the diagonal form. The document records what
-was taken (`previous`), and lists the previous document and OEM among
-the inputs. On the Swarm A week, chained this way, the overlaps between
-consecutive arcs fall from 0.28 m to 0.20 m RMS with the a priori
-covariance (spec 0018, results).
+For the OEM to cover the next arc's `t0` (arcs overlap by an hour or two), the
+previous run writes its OEM from before its arc's end:
+`products.oem.start_before_end: 3 h`. The a priori covariance of `x0` is a
+full 6 × 6 matrix (`OdProblem::x0_covariance`); in the API, `x0_sigma` stays
+the diagonal form. The document records what was taken (`previous`), and lists
+the previous document and OEM among the inputs. On the Swarm A week, chained
+this way, the overlaps between consecutive arcs fall from 0.28 m to 0.20 m RMS
+with the a priori covariance.
 
-**Manoeuvres.** An orbit-maintenance burn or wheel off-loading inside
-the arc is an impulsive velocity change at a known epoch (spec 0019):
+**Manoeuvres.** An orbit-maintenance burn or wheel off-loading inside the arc
+is an impulsive velocity change at a known epoch:
 
 ```yaml
 manoeuvres:
@@ -508,9 +507,9 @@ the standard asks. In the API: `OdProblem::manoeuvres` and
 sigma=..., estimated=True )] )`, the result's `manoeuvres` and
 `segments`.
 
-A burn spends propellant, and the lighter spacecraft feels the drag and
-the radiation pressure more. Give the burn its mass change in one of two
-ways (spec 0019, revision 4), or leave both out and the mass stays:
+A burn spends propellant, and the lighter spacecraft feels the drag and the
+radiation pressure more. Give the burn its mass change in one of two ways, or
+leave both out and the mass stays:
 
 ```yaml
 manoeuvres:
@@ -534,10 +533,10 @@ Wheel off-loading is fixed in inertial space rather than in the orbit's
 axes: `frame: icrf` takes the components as `x`, `y`, `z` (and the
 sigma's too), and the columns are `dv[k][x]`, `dv[k][y]`, `dv[k][z]`.
 
-**Finite burns.** A burn of minutes is not an impulse: its residual
-signature over the burn is metres to hundreds of metres. Give it a
-`duration` and it becomes a thrust of the spacecraft's thruster over
-`[epoch, epoch + duration]` (spec 0027, increment 3):
+**Finite burns.** A burn of minutes is not an impulse: its residual signature
+over the burn is metres to hundreds of metres. Give it a `duration` and it
+becomes a thrust of the spacecraft's thruster over
+`[epoch, epoch + duration]`:
 
 ```yaml
 manoeuvres:
@@ -559,39 +558,36 @@ manoeuvres:
     estimated: true                  # false: applied as given
 ```
 
-The model needs its `spacecraft` block with the thruster (its specific
-impulse gives the propellant): the run adds a thrust term for each
-thruster and frame its burns use, with the parameters
-`thrust.<thruster>.R`, `.T`, `.N` (or `.x`, `.y`, `.z`), zero outside
-the burns, and the spacecraft's mass as the parameter `mass` where the
-block names none. The burn's start, end and levels become segment
-boundaries; its three components are columns of their own
-(`burn[k][R]`, ...), a coast is never thrust. The a priori is the
-thrust as given with `thrust_sigma`, or, with `delta_v`, the thrust's
-size from the rocket equation for the burn's flow and the mass before
-it, `|F| = g0 Isp m (1 − exp(−Δv / (g0 Isp))) / Δt_eff` (`Δt_eff` the
-levels' time), in the thrust's direction, its sigma to first order.
-The mass falls through the burn as `|F| / (g0 Isp)` (spec 0027 (3), (4)):
-the document's `burns` report each burn's thrust, sigma and
-significance, the mass before and after, the propellant and the Δv by
-the rocket equation. A burn after the arc's end is planned: applied in
-the prediction, its `thrust_sigma` the execution's uncertainty (consider
-columns `plan:burn[k][T]`, ...), and the prediction's `mass_end` is the
-mass it leaves. The mass itself can be a consider parameter of the
-prediction (`prediction.consider` with the name `mass` and its sigma).
-A burn need not fit the arc (spec 0027 increment 3d): one that started
-before the arc's start is taken from there (the model's mass is the mass
-at the arc's start); one that runs past the arc's end is determined from
-its part inside and continued in the prediction with the thrust found,
-its uncertainty from the estimate's columns; one past the prediction's
-end is cut there. The document has one record per burn, with
-`part_start` and `part_end` (the part the run holds, whose masses and
-propellant it gives) and `continued`.
-In the API: `OdProblem::burns` and `PredictionSettings::burns`
-(`FiniteBurn`), the results' `burns` (`BurnResult`); in Python
-`lunorbit.ManoeuvreDescription( ..., duration=600.0, thruster="main",
-thrust=lunorbit.ThrustVector( along_track=1e-3 ), profile=[lunorbit.ProfileStep(
-until=60.0, level=0.5 ), ...], delta_v=lunorbit.DeltaVPrior( ... ) )`.
+The model needs its `spacecraft` block with the thruster (its specific impulse
+gives the propellant): the run adds a thrust term for each thruster and frame
+its burns use, with the parameters `thrust.<thruster>.R`, `.T`, `.N` (or `.x`,
+`.y`, `.z`), zero outside the burns, and the spacecraft's mass as the
+parameter `mass` where the block names none. The burn's start, end and levels
+become segment boundaries; its three components are columns of their own
+(`burn[k][R]`, ...), a coast is never thrust. The a priori is the thrust as
+given with `thrust_sigma`, or, with `delta_v`, the thrust's size from the
+rocket equation for the burn's flow and the mass before it,
+`|F| = g0 Isp m (1 − exp(−Δv / (g0 Isp))) / Δt_eff` (`Δt_eff` the levels'
+time), in the thrust's direction, its sigma to first order. The mass falls
+through the burn as `|F| / (g0 Isp)`: the document's `burns` report each
+burn's thrust, sigma and significance, the mass before and after, the
+propellant and the Δv by the rocket equation. A burn after the arc's end is
+planned: applied in the prediction, its `thrust_sigma` the execution's
+uncertainty (consider columns `plan:burn[k][T]`, ...), and the prediction's
+`mass_end` is the mass it leaves. The mass itself can be a consider parameter
+of the prediction (`prediction.consider` with the name `mass` and its sigma).
+A burn need not fit the arc: one that started before the arc's start is taken
+from there (the model's mass is the mass at the arc's start); one that runs
+past the arc's end is determined from its part inside and continued in the
+prediction with the thrust found, its uncertainty from the estimate's columns;
+one past the prediction's end is cut there. The document has one record per
+burn, with `part_start` and `part_end` (the part the run holds, whose masses
+and propellant it gives) and `continued`. In the API: `OdProblem::burns` and
+`PredictionSettings::burns` (`FiniteBurn`), the results' `burns`
+(`BurnResult`); in Python `lunorbit.ManoeuvreDescription( ..., duration=600.0,
+thruster="main", thrust=lunorbit.ThrustVector( along_track=1e-3 ),
+profile=[lunorbit.ProfileStep( until=60.0, level=0.5 ), ...],
+delta_v=lunorbit.DeltaVPrior( ... ) )`.
 
 **Gaps.** A segment without fixes would leave its empirical
 accelerations undetermined: `segments.min_fixes` merges such segments
@@ -607,8 +603,7 @@ the data covered the arc. A gap at the start is only a problem without
 - **The antenna's offset:** a navigation solution is the position of the
   antenna (and of any constant bias of the receiver), not of the centre of
   mass. `OdProblem::antenna` adds a constant offset in the orbit's radial,
-  along-track and cross-track axes (spec 0015 (2a)), each component known
-  or estimated:
+  along-track and cross-track axes, each component known or estimated:
 
   ```cpp
   problem.antenna = { .rtn = Vec3d{ 0.0, 0.31e-3, 0.0 },  // km: along-track known
@@ -625,23 +620,20 @@ the data covered the arc. A gap at the start is only a problem without
   comes out at 0.25 m every day, and the along-track one known at 0.31 m
   brings the fit from 0.50 m to 0.39 m.
 - **What empirical accelerations absorb:** errors of the non-gravitational
-  forces (drag, radiation pressure), down to the noise. Not a missing Moon
-  and Sun (their tides push the orbit cross-track once per revolution, at
-  resonance) and not a truncated gravity field: model those (spec 0015,
-  results).
-- **Accuracy:** navigation fixes carry errors correlated over minutes, which
-  a fit does not average out. On a week of ESA Swarm A (fixes of 1.85 m),
-  daily arcs fit its precise orbits to 0.50 m 3D RMS, against a target of
-  1 m (spec 0015, increment 3), 0.39 m with the antenna's
-  offset (increment 4). There, fixes every 10 s did better than every
-  second; `Cd` per arc with tight along-track and looser cross-track
-  empirical accelerations per 30 minutes did best; radial ones let the
-  antenna's offset into the orbit.
+  forces (drag, radiation pressure), down to the noise. Not a missing Moon and
+  Sun (their tides push the orbit cross-track once per revolution, at
+  resonance) and not a truncated gravity field: model those.
+- **Accuracy:** navigation fixes carry errors correlated over minutes, which a
+  fit does not average out. On a week of ESA Swarm A (fixes of 1.85 m), daily
+  arcs fit its precise orbits to 0.50 m 3D RMS, against a target of 1 m, and
+  to 0.39 m with the antenna's offset estimated too. There, fixes every 10 s
+  did better than every second; `Cd` per arc with tight along-track and looser
+  cross-track empirical accelerations per 30 minutes did best; radial ones let
+  the antenna's offset into the orbit.
 
 ## Further
 
-The measurement model, the estimator, editing and the tests: spec 0015. The
-prediction, its covariance and the OEM: spec 0017. Runs from files, the fixes
-file and the result document: spec 0018. Impulsive manoeuvres: spec 0019;
-finite burns and the spacecraft block: spec 0027. Segments and empirical
-accelerations: spec 0014 and the propagation guide, section 11.
+The same in Python: [orbit determination in Python](od.md). Segments and
+empirical accelerations: [the propagation guide](propagation.md), section 11.
+A run file's and a result document's fields:
+[the reference](../reference/run.md).

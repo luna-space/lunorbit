@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Scans (spec 0040 section 5; a part of lunorbit.problem, spec 0042 section 4.5): a guess tool called at many values, each point's draft solved, on threads; the answers
-as a table, as windows and as files. The launch window is the case it was made for, a guess by the launch's epoch; any
-number or epoch a draft depends on is scanned the same way."""
+"""Scans (a part of lunorbit.problem): a guess tool called at many values, each point's draft solved, on threads; the
+answers as a table, as windows and as files. The launch window is the case it was made for, a guess by the launch's
+epoch; any number or epoch a draft depends on is scanned the same way."""
 
 from __future__ import annotations
 
@@ -230,7 +230,7 @@ def scan(
     progress: Callable[[ScanPoint], None] | None = None,
     **settings,
 ) -> Scan:
-    """A guess tool's drafts solved at each of `values`, numbers or epochs in their order (spec 0040 section 5).
+    """A guess tool's drafts solved at each of `values`, numbers or epochs in their order.
 
     `guess(value)` returns a draft, or several of which the best answer is the point's (both branches of an arrival); a
     ValueError it raises makes the point "refused", with its message. The points are independent, each from its own

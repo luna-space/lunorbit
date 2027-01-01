@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Events along a flight (spec 0042 section 4.3): interval sets, crossings, eclipses and station contacts.
+"""Events along a flight: interval sets, crossings, eclipses and station contacts.
 
 A flight answers for the times a condition holds and for a function's crossings itself:
 
@@ -18,15 +18,15 @@ value. The two analyses here give more than intervals, each of a flight alone:
 `eclipses`: a body's eclipse is where it covers some of the Sun's disc: from its penumbra's entry (`BODY.penumbra`
 falling through zero) to its exit (rising), with the umbra's contacts (`BODY.umbra`) inside where the body covers the
 whole disc, or leaves a ring of it (an annular eclipse, the body's disc the smaller). Its depth is 1 - `BODY.light` at
-its deepest: the light sampled at 64 places between the contacts, then at 64 about the deepest of them, every eclipse's
-samples in one call (to 1/2048 of the eclipse; the light is smooth there). The bodies are the universe's, with the Sun
-(NAIF id 10) and a radius each (spec 0037 sections 2 and 3).
+its deepest: the light sampled at 64 places between the contacts, then at 64 about the deepest of them, every
+eclipse's samples in one call (to 1/2048 of the eclipse; the light is smooth there). The bodies are the universe's,
+with the Sun (NAIF id 10) and a radius each.
 
-`contacts`: a station is in contact while the spacecraft stands at or above its mask (`STATION.above_mask`, or a lowest
-elevation given for every station) and no body hides it: the straight line from the station passes outside the Moon's
-sphere (`STATION.clearance(Moon)`), and outside any other body asked for. Geometric: no light time, no refraction. The
-stations are the universe's, the bodies in the way need a radius (a shape, or a text kernel's BODYnnn_RADII; spec 0037
-section 4.1).
+`contacts`: a station is in contact while the spacecraft stands at or above its mask (`STATION.above_mask`, or a
+lowest elevation given for every station) and no body hides it: the straight line from the station passes outside the
+Moon's sphere (`STATION.clearance(Moon)`), and outside any other body asked for. Geometric: no light time, no
+refraction. The stations are the universe's, the bodies in the way need a radius (a shape, or a text kernel's
+BODYnnn_RADII).
 
 An eclipse or a contact under way where the flight starts or ends is cut there (`cut_start`, `cut_end`); the arcs that
 join end to start are one run (`flight.span`), so a trajectory of flights from control points apart gives each
@@ -157,8 +157,7 @@ def eclipses(flight: Flight, occulters: str | Iterable[str] | None = None, *, st
     """Each body's eclipses along a flight, in the order of their entries.
 
     `occulters`: the body whose shadow is looked for, or several (left out: the Earth and the Moon, where the universe
-    has them). `step` [s]: the contacts' samples at most this far apart (spec 0037 (5)); a graze shorter than it can
-    be missed.
+    has them). `step` [s]: the contacts' samples at most this far apart; a graze shorter than it can be missed.
     """
     runs = list(flight.span)
     if not runs:
@@ -226,7 +225,7 @@ def contacts(flight: Flight, stations: str | Iterable[str] | None = None,
     `stations`: a station's name or several, every one of the universe's by default. `hidden_by`: the body, or the
     bodies, that can stand in the way, of those the universe has (a station's own body is its horizon, the mask's).
     `elevation` [rad]: the lowest for every station in place of their masks. `step` [s]: the crossings' samples at
-    most this far apart (spec 0037 (5)); a contact or a gap shorter than it can be missed.
+    most this far apart; a contact or a gap shorter than it can be missed.
     """
     universe = flight.universe
     known = {s.name: s for s in universe.stations}

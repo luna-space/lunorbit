@@ -1,5 +1,5 @@
 """
-The universe (spec 0042 section 4.2): its bodies, axes, stations, spacecraft and dynamics with their forces, read from and written to its document, and evaluated: a point's state about another along named axes, the rotation and the transform between two axes; the stations' geometry.
+The universe: its bodies, axes, stations, spacecraft and dynamics with their forces, read from and written to its document, and evaluated: a point's state about another along named axes, the rotation and the transform between two axes; the stations' geometry.
 """
 
 from collections.abc import Iterable, Iterator, Sequence
@@ -61,9 +61,7 @@ class Shape:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Parameter:
     """
@@ -113,9 +111,7 @@ class Parameter:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class PointMass:
     """Point-mass gravity of the centre."""
@@ -163,9 +159,7 @@ class PointMass:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class ZonalJ2:
     """J2 gravity of the centre; the centre needs a radius."""
@@ -213,9 +207,7 @@ class ZonalJ2:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class ThirdBody:
     """Point-mass perturbation of a third body, from the ephemerides."""
@@ -272,13 +264,11 @@ class ThirdBody:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class SphericalHarmonics:
     """
-    Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree` (spec 0012): the Earth's in ITRF, another body's in the axes of its `model` (spec 0035).
+    Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree`: the Earth's in ITRF, another body's in the axes of its `model`.
     """
 
     def __init__(self, *, body: str = '', scale: str = '', field: str | os.PathLike = ..., degree: int = 0, order: int = 0, epoch: object | None = None, model: str | None = None) -> None: ...
@@ -365,9 +355,7 @@ class SphericalHarmonics:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class ExponentialAtmosphere:
     """
@@ -424,13 +412,11 @@ class ExponentialAtmosphere:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Nrlmsise00Atmosphere:
     """
-    NRLMSISE-00's effective mass density for drag (spec 0016), with every switch on and the Ap array (or the daily Ap).
+    NRLMSISE-00's effective mass density for drag, with every switch on and the Ap array (or the daily Ap).
     """
 
     def __init__(self, *, space_weather: str | os.PathLike = ..., daily_ap: bool = False) -> None: ...
@@ -480,13 +466,11 @@ class Nrlmsise00Atmosphere:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Drag:
     """
-    Cannonball drag in the centre's atmosphere, co-rotating with ITRF (spec 0014); the centre (the Earth) needs a shape, and the model earth_orientation.
+    Cannonball drag in the centre's atmosphere, co-rotating with ITRF; the centre (the Earth) needs a shape, and the model earth_orientation.
     """
 
     def __init__(self, *, body: str = '', scale: str = '', area: float | str = 0.0, mass: float | str = 0.0, cd: float = 0.0, atmosphere: ExponentialAtmosphere | Nrlmsise00Atmosphere | dict = ..., mass_parameter: str = '') -> None: ...
@@ -516,7 +500,7 @@ class Drag:
 
     @property
     def mass(self) -> float:
-        """Mass; none where the model has a spacecraft (spec 0027). [kg]"""
+        """Mass; none where the model has a spacecraft. [kg]"""
 
     @mass.setter
     def mass(self, arg: float | str, /) -> None: ...
@@ -538,7 +522,7 @@ class Drag:
     @property
     def mass_parameter(self) -> str:
         """
-        Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none.
+        Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and radiation pressure term or on none.
         """
 
     @mass_parameter.setter
@@ -571,13 +555,11 @@ class Drag:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class SolarRadiationPressure:
     """
-    Cannonball solar radiation pressure with a conical shadow (spec 0014); occulters and the Sun need a shape (their radii).
+    Cannonball solar radiation pressure with a conical shadow; occulters and the Sun need a shape (their radii).
     """
 
     def __init__(self, *, body: str = '', scale: str = '', area: float | str = 0.0, mass: float | str = 0.0, cr: float = 0.0, occulters: Sequence[str] = ..., mass_parameter: str = '') -> None: ...
@@ -607,7 +589,7 @@ class SolarRadiationPressure:
 
     @property
     def mass(self) -> float:
-        """Mass; none where the model has a spacecraft (spec 0027). [kg]"""
+        """Mass; none where the model has a spacecraft. [kg]"""
 
     @mass.setter
     def mass(self, arg: float | str, /) -> None: ...
@@ -629,7 +611,7 @@ class SolarRadiationPressure:
     @property
     def mass_parameter(self) -> str:
         """
-        Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none.
+        Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and radiation pressure term or on none.
         """
 
     @mass_parameter.setter
@@ -662,13 +644,11 @@ class SolarRadiationPressure:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Empirical:
     """
-    Accelerations in the radial, along-track and cross-track directions about the centre (spec 0014): constant, and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each component is a parameter whose value is the acceleration in km/s^2.
+    Accelerations in the radial, along-track and cross-track directions about the centre: constant, and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each component is a parameter whose value is the acceleration in km/s^2.
     """
 
     def __init__(self, *, body: str = '', radial: str = '', along_track: str = '', cross_track: str = '', radial_cos: str = '', radial_sin: str = '', along_track_cos: str = '', along_track_sin: str = '', cross_track_cos: str = '', cross_track_sin: str = '') -> None: ...
@@ -770,13 +750,11 @@ class Empirical:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Thrust:
     """
-    A thruster's thrust over the spacecraft's mass, with its mass flow (spec 0027): three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.
+    A thruster's thrust over the spacecraft's mass, with its mass flow: three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.
     """
 
     def __init__(self, *, body: str = '', radial: str = '', along_track: str = '', cross_track: str = '', x: str = '', y: str = '', z: str = '', thruster: str = '', specific_impulse: float | str = 0.0, mass: float | str = 0.0, mass_parameter: str = '') -> None: ...
@@ -854,7 +832,7 @@ class Thrust:
     @property
     def mass_parameter(self) -> str:
         """
-        Parameter that is the spacecraft's mass [kg] (spec 0026); none where the model has a spacecraft.
+        Parameter that is the spacecraft's mass [kg]; none where the model has a spacecraft.
         """
 
     @mass_parameter.setter
@@ -887,13 +865,11 @@ class Thrust:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class SolidTides:
     """
-    The solid Earth tides of the IERS Conventions 2010 (spec 0016): the changes of the centre's geopotential coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.
+    The solid Earth tides of the IERS Conventions 2010: the changes of the centre's geopotential coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.
     """
 
     def __init__(self, *, body: str = '', scale: str = '', bodies: Sequence[str] = ..., frequency_dependence: bool = True, pole_tide: bool = True) -> None: ...
@@ -962,13 +938,11 @@ class SolidTides:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class CircularThreeBody:
     """
-    The circular restricted three-body problem (spec 0032 section 11): the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.
+    The circular restricted three-body problem: the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.
     """
 
     def __init__(self, *, body: str = '', secondary: str = '', distance: float | str = 0.0, epoch: object = ...) -> None: ...
@@ -1028,13 +1002,11 @@ class CircularThreeBody:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Bicircular:
     """
-    The bicircular model (spec 0032 section 11): the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.
+    The bicircular model: the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.
     """
 
     def __init__(self, *, body: str = '', secondary: str = '', distance: float | str = 0.0, epoch: object = ..., sun: str = '', sun_distance: float | str = 0.0, sun_angle: float | str = 0.0) -> None: ...
@@ -1115,14 +1087,10 @@ class Bicircular:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class EarthOrientation:
-    """
-    The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).
-    """
+    """The Earth's orientation, ITRF to ICRF (IERS Conventions 2010)."""
 
     def __init__(self, *, precession_nutation: PathList | Sequence[str | os.PathLike] = ..., eop: str | os.PathLike = ...) -> None: ...
 
@@ -1169,9 +1137,7 @@ class EarthOrientation:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Span:
     """Time interval the model covers."""
@@ -1219,9 +1185,7 @@ class Span:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class ParameterList:
     @overload
@@ -1411,7 +1375,7 @@ wgs84_equatorial_radius: float = ...
 wgs84_flattening: float = ...
 
 class LookAngles:
-    """What a station sees of a satellite (spec 0022 (4))."""
+    """What a station sees of a satellite."""
 
     @property
     def azimuth(self) -> float:
@@ -1433,27 +1397,27 @@ class LookAngles:
 
 def station_position(latitude: float, longitude: float, height: float, *, equatorial_radius: float = ..., flattening: float = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]:
     """
-    The station's position in ITRF [km] from its geodetic latitude, longitude [rad] and height [km] on the ellipsoid (default WGS84; spec 0022 (1)).
+    The station's position in ITRF [km] from its geodetic latitude, longitude [rad] and height [km] on the ellipsoid (default WGS84).
     """
 
 def topocentric_axes(latitude: float, longitude: float) -> Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')]:
     """
-    The station's east, north and up unit vectors in ITRF components, as the rows of a matrix: it takes an ITRF vector to east, north, up (spec 0022 (3)).
+    The station's east, north and up unit vectors in ITRF components, as the rows of a matrix: it takes an ITRF vector to east, north, up.
     """
 
 def look_angles(r: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], v: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], latitude: float, longitude: float, height: float, *, equatorial_radius: float = ..., flattening: float = ...) -> LookAngles:
     """
-    The satellite at r [km] with velocity v [km/s] (ITRF, v in the rotating axes) seen from the station: azimuth, elevation, range and range rate (spec 0022 (2), (4)). Geometric and instantaneous: no light time, no refraction.
+    The satellite at r [km] with velocity v [km/s] (ITRF, v in the rotating axes) seen from the station: azimuth, elevation, range and range rate. Geometric and instantaneous: no light time, no refraction.
     """
 
 def doppler_shift(range_rate: float, frequency: float) -> float:
     """
-    The one-way Doppler shift [Hz] of a downlink at `frequency` [Hz] for a range rate [km/s], to first order in v / c (spec 0022 (5)).
+    The one-way Doppler shift [Hz] of a downlink at `frequency` [Hz] for a range rate [km/s], to first order in v / c.
     """
 
 def mask_elevation(azimuth: float, constant: float = ..., horizon: Sequence[tuple[float, float]] = ...) -> float:
     """
-    The station's mask at `azimuth` [rad, in [0, 2 pi)]: `constant` without a horizon, else straight lines between the horizon's (azimuth, elevation) points [rad], round through north (spec 0022 (6)).
+    The station's mask at `azimuth` [rad, in [0, 2 pi)]: `constant` without a horizon, else straight lines between the horizon's (azimuth, elevation) points [rad], round through north.
     """
 
 class ConstantSources:
@@ -1509,9 +1473,7 @@ class ConstantSources:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Body:
     """
@@ -1606,9 +1568,7 @@ class Body:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Thruster:
     """A thruster: its thrust at the full setting and its specific impulse."""
@@ -1665,9 +1625,7 @@ class Thruster:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class ThrusterList:
     @overload
@@ -1739,7 +1697,7 @@ class ThrusterList:
 
 class Spacecraft:
     """
-    A spacecraft: what does not change along a trajectory. Its mass is a state's (ADR-0032 decision 5).
+    A spacecraft: what does not change along a trajectory. Its mass is a state's.
     """
 
     def __init__(self, *, name: str = '', thrusters: ThrusterList | Sequence[Thruster] | Sequence[str | dict] = ...) -> None: ...
@@ -1785,9 +1743,7 @@ class Spacecraft:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Dynamics:
     """
@@ -1860,9 +1816,7 @@ class Dynamics:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class BodyList:
     @overload
@@ -2070,7 +2024,7 @@ class DynamicsList:
 
 class Axes:
     """
-    Named axes of orbital elements, Cartesian states, a fraction's arcs and node events (spec 0032 sections 7.1, 9.1 and 10.3); 'icrf' needs no entry.
+    Named axes of orbital elements, Cartesian states, a fraction's arcs and node events; 'icrf' needs no entry.
     """
 
     def __init__(self, *, name: str = '', type: str = 'equator', body: str = ..., model: str | None = None, secondary: str | None = None, epoch: object | None = None) -> None: ...
@@ -2152,9 +2106,7 @@ class Axes:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class AxesList:
     @overload
@@ -2226,7 +2178,7 @@ class AxesList:
 
 class HorizonPoint:
     """
-    A point of a station's horizon (spec 0022 (6)): the lowest elevation it tracks at towards an azimuth.
+    A point of a station's horizon: the lowest elevation it tracks at towards an azimuth.
     """
 
     def __init__(self, *, azimuth: float | str = 0.0, elevation: float | str = 0.0) -> None: ...
@@ -2272,13 +2224,11 @@ class HorizonPoint:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Station:
     """
-    A ground station (spec 0032 section 9.3, spec 0022): geodetic on its body's ellipsoid, turning with the body's body-fixed axes.
+    A ground station: geodetic on its body's ellipsoid, turning with the body's body-fixed axes.
     """
 
     def __init__(self, *, name: str = '', body: str = ..., axes: str = ..., latitude: float | str = 0.0, longitude: float | str = 0.0, height: float | str = 0.0, mask: float | str = 0.0, horizon: Sequence[HorizonPoint] | Sequence[str | dict] = ...) -> None: ...
@@ -2341,7 +2291,7 @@ class Station:
     @property
     def horizon(self) -> list[HorizonPoint]:
         """
-        The mask by azimuth: points sorted by azimuth, joined by straight lines round through north (spec 0022 (6)); none: the constant mask.
+        The mask by azimuth: points sorted by azimuth, joined by straight lines round through north; none: the constant mask.
         """
 
     @horizon.setter
@@ -2374,9 +2324,7 @@ class Station:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class StationList:
     @overload
@@ -2448,7 +2396,7 @@ class StationList:
 
 class _Kept:
     """
-    What a universe's files are read into and the models built from them, kept by the universe's object between calls (spec 0042 section 4.2) and shared with the universes made from it. Threads may share it.
+    What a universe's files are read into and the models built from them, kept by the universe's object between calls and shared with the universes made from it. Threads may share it.
     """
 
 class Universe:
@@ -2486,7 +2434,7 @@ class Universe:
     @property
     def orientations(self) -> PathList:
         """
-        Binary PCK files of bodies' orientation (spec 0034: the Moon's principal axes, moon_pa_de440_200625.bpc); relative paths as for the ephemerides. Later files take precedence.
+        Binary PCK files of bodies' orientation (the Moon's principal axes, moon_pa_de440_200625.bpc); relative paths as for the ephemerides. Later files take precedence.
         """
 
     @orientations.setter
@@ -2555,9 +2503,7 @@ class Universe:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
     def __repr__(self) -> str: ...
 
@@ -2604,7 +2550,7 @@ class Universe:
     @overload
     def state(self, point: str, epoch: lunorbit._lunorbit.Epoch | str, *, center: str, axes: str = ..., dynamics: str | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
-        The state of `point` about `center` at an epoch, [x, y, z, vx, vy, vz] in km and km/s along `axes`: each of the two a body or a station of the universe by its name, the axes icrf (the default) or one of the universe's. In axes that turn, the velocity is the one relative to them. Geometric: no light time. A list or a grid of epochs gives a row an epoch, the files read once. Named axes are read through `dynamics` (the universe's first by default; spec 0042 section 4.2). The universe resolved (load, resolved).
+        The state of `point` about `center` at an epoch, [x, y, z, vx, vy, vz] in km and km/s along `axes`: each of the two a body or a station of the universe by its name, the axes icrf (the default) or one of the universe's. In axes that turn, the velocity is the one relative to them. Geometric: no light time. A list or a grid of epochs gives a row an epoch, the files read once. Named axes are read through `dynamics` (the universe's first by default). The universe resolved (load, resolved).
         """
 
     @overload
@@ -2630,10 +2576,10 @@ class Universe:
 
     def model_description(self, dynamics: str, *, spacecraft: str | None = ..., mass: float = ...) -> lunorbit._lunorbit.model.ModelDescription:
         """
-        Spec 0032 section 5.3: the model description (lunorbit.model.ModelDescription) of one of the resolved universe's dynamics, to change before it is built: its bodies, span, parameters and forces, the universe's ephemerides and Earth orientation; with a spacecraft of the universe, its thrusters and `mass` [kg] as the model's spacecraft. Its data files' paths are the universe's (Universe.load's are absolute). `model` gives the model itself.
+        The model description (lunorbit.model.ModelDescription) of one of the resolved universe's dynamics, to change before it is built: its bodies, span, parameters and forces, the universe's ephemerides and Earth orientation; with a spacecraft of the universe, its thrusters and `mass` [kg] as the model's spacecraft. Its data files' paths are the universe's (Universe.load's are absolute). `model` gives the model itself.
         """
 
     def model(self, dynamics: str | None = ..., *, spacecraft: str | None = ..., mass: float | None = ...) -> lunorbit._lunorbit.model.Model:
         """
-        The model of one of the resolved universe's dynamics, built (spec 0042 section 4.5, part 5): the one a flight of `spacecraft` flies in from `mass` [kg], kept by the universe, so that a second call gives the same model. `dynamics` and `spacecraft` are the universe's first where none is named; `mass` is needed where it acts (a dynamics with drag or radiation pressure). A universe without a spacecraft gives the dynamics' model alone, where no term has a mass. For what takes a built model: the transfer design's flights (lunorbit.transfer), lunorbit.model's propagations.
+        The model of one of the resolved universe's dynamics, built: the one a flight of `spacecraft` flies in from `mass` [kg], kept by the universe, so that a second call gives the same model. `dynamics` and `spacecraft` are the universe's first where none is named; `mass` is needed where it acts (a dynamics with drag or radiation pressure). A universe without a spacecraft gives the dynamics' model alone, where no term has a mass. For what takes a built model: the transfer design's flights (lunorbit.transfer), lunorbit.model's propagations.
         """

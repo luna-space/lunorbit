@@ -163,7 +163,7 @@ const Vec3d a_values = math::values( ad ); // bitwise equal to acceleration( r, 
 ```
 
 The value parts are **bitwise** the result of the same function in `double`.
-Requesting derivatives never changes the values (spec 0004, test 2).
+Requesting derivatives never changes the values.
 
 ## 7. Second derivatives
 
@@ -208,11 +208,10 @@ const auto jb = math::jacobian( acceleration( rb, mu ) );
 - **Comparisons look at values only.** `x < y` compares `x.v < y.v`. A branch
   such as `if ( x > 0.0 )` gives the derivative of the branch taken. lunorbit
   model code avoids branches on values altogether and uses
-  `lunorbit::select( mask, a, b )`, so the same code also runs on SIMD lanes and
-  GPUs (ADR-0005).
+  `lunorbit::select( mask, a, b )`, so the same code also runs on SIMD lanes
+  and GPUs.
 - **Cost** grows roughly in proportion to the number of columns. For the orbit
-  force model, 6 columns cost about 8 times the `double` computation
-  (spec 0005).
+  force model, 6 columns cost about 8 times the `double` computation.
 - **No `std::` functions** on generic types. `std::sqrt( x )` with a dual does
   not compile.
 
@@ -221,6 +220,4 @@ const auto jb = math::jacobian( acceleration( rb, mu ) );
 - Vector-valued duals (one Jacobian matrix for a whole vector):
   `lunorbit/math/vector_dual.hpp`.
 - Derivative boundaries: a function evaluated with a few local columns, with
-  the chain rule applied to many global ones (`lunorbit/math/boundary.hpp`;
-  spec 0004, "Derivative boundaries").
-- The arithmetic rules and tests: spec 0004.
+  the chain rule applied to many global ones (`lunorbit/math/boundary.hpp`).

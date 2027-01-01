@@ -810,21 +810,20 @@ TEST_CASE( "Axes: the errors (spec 0032 increment 4.1)", "[trajectory][axes]" )
         V{ "axes.icrf: 'icrf' is ICRF's axes, which need no entry; name these otherwise" } );
     CHECK(
         universe_errors( "axes:\n  - name: lunar\n    type: equator\n    body: Moon\n" ) ==
-        V{ "axes.lunar.model: name the model of the equator of Moon (spec 0034): pa (the principal axes, a gravity "
+        V{ "axes.lunar.model: name the model of the equator of Moon: pa (the principal axes, a gravity "
            "field's), me (the mean Earth / polar axis frame, sites' and maps') or iau (the IAU model, about 100 m "
            "from me)" } );
     CHECK(
         universe_errors( "axes:\n  - name: geo\n    type: equator\n    body: Earth\n", false ) ==
-        V{ "axes.geo.body: the Earth's equator needs the universe's earth_orientation (its pole the CIP, spec "
-           "0011)" } );
+        V{ "axes.geo.body: the Earth's equator needs the universe's earth_orientation (its pole the CIP)" } );
     CHECK(
         universe_errors( "axes:\n  - name: lunar\n    type: body_fixed\n    body: Moon\n" ) ==
-        V{ "axes.lunar.model: name the model of the body-fixed axes of Moon (spec 0034): pa (the principal axes, a "
+        V{ "axes.lunar.model: name the model of the body-fixed axes of Moon: pa (the principal axes, a "
            "gravity field's), me (the mean Earth / polar axis frame, sites' and maps') or iau (the IAU model, about "
            "100 m from me)" } );
     CHECK(
         universe_errors( "axes:\n  - name: itrf\n    type: body_fixed\n    body: Earth\n", false ) ==
-        V{ "axes.itrf.body: the Earth's body-fixed axes, ITRF, need the universe's earth_orientation (spec 0011)" } );
+        V{ "axes.itrf.body: the Earth's body-fixed axes, ITRF, need the universe's earth_orientation" } );
 
     CHECK(
         trajectory_errors( replaced( "      axes: date\n", "" ) ) ==

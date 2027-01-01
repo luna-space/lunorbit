@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Drafts of scenarios (spec 0036 section 9.4; a part of lunorbit.problem, spec 0042 section 4.5): what a tool that
-generates a first guess returns. A draft is the text of a trajectory and of a problem document, commented and in units to
-read, so that a person can review and change the files before the solve, or solve it as it is."""
+"""Drafts of scenarios (a part of lunorbit.problem): what a tool that generates a first guess returns. A draft is the
+text of a trajectory and of a problem document, commented and in units to read, so that a person can review and change
+the files before the solve, or solve it as it is."""
 
 from __future__ import annotations
 

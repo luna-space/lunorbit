@@ -77,7 +77,7 @@ x(2.5) = -0.801143615544 from the dense output
 const Tdb t0 = tf::parse_epoch< tf::TimeScale::TDB >( "2026-01-01T00:00:00 TDB" ).value();
 const Tdb t1 = t0 + 1_day;
 
-// Earth point mass and J2 (spec 0001).
+// Earth point mass and J2.
 const dyn::EarthField earth{ .mu = 398600.4415, .radius = 6378.1363, .j2 = 1.0826359e-3 };
 const dyn::SliceDynamics two_body_j2{ .earth = earth };
 
@@ -180,8 +180,7 @@ print_state( "x(t1), with Moon and Sun", perturbed.end.x );
 - **Forces** have one type each: `dyn::PointMass` and `dyn::ZonalJ2` of the
   centre, and `dyn::ThirdBody`. With `indirect_oblateness`, a third body term
   also includes the body's pull on the Earth's oblateness, which accelerates
-  the Earth-centred frame (spec 0001 eq. (1)). Forces are added in the order
-  written.
+  the Earth-centred frame. Forces are added in the order written.
 - **Span** (optional). The model is valid from `start` to `end`. The build
   checks that the ephemeris covers it, and evaluation outside it is an error.
   Without a span, the model covers what the ephemeris files cover for its
@@ -190,8 +189,7 @@ print_state( "x(t1), with Moon and Sun", perturbed.end.x );
   `dynamics.model: dynamics.forces[2].body: unknown body 'Mon'`.
 - **`model->dynamics()`** is used like any other dynamics. It refers to the
   model, which must stay alive while it is used. The model is immutable, so
-  one model can be shared by many propagations running in parallel
-  (ADR-0028).
+  one model can be shared by many propagations running in parallel.
 - **Parameters.** A force term can be scaled by a named parameter
   (`.scale = "earth_gm_scale"`, nominal value 1); section 7 shows the
   derivatives with respect to it.
@@ -295,7 +293,7 @@ STM row 0: [-136.544, -0.589, -0.649, -1173.508, -75491.999, -95319.025]
 - When the initial state depends on many variables (say 20 columns, in an
   orbit determination), `dyn::propagate_boundary` propagates with only the
   arc's own columns and applies the chain rule at each output, which is 2–4×
-  cheaper (`lunorbit/dynamics/host/propagator_boundary.hpp`, spec 0004 test 10).
+  cheaper (`lunorbit/dynamics/host/propagator_boundary.hpp`).
 
 ## 7. Derivatives with respect to model parameters
 
@@ -336,24 +334,24 @@ d r(t1) / d moon_scale = [-0.046195, 0.074229, 0.055688] km
 - **Model parameters are matched by name**: `parameter_values( model, vars )`
   gives the values of all the model's parameters; those without a variable
   are constants at their nominal values.
-- **The boundary** propagates with columns for `x0` and the model's
-  parameters only, then applies the chain rule to the variables
-  (`x(t).d = Φ x0.d + Ψ p.d`, spec 0007). Its cost does not grow with the
-  number of variables: with 20 variables it is 6 times cheaper than carrying
-  them all through the integrator. `boundary.local( t )` gives `Φ`, `Ψ` and,
-  with epoch partials, `χ` directly.
+- **The boundary** propagates with columns for `x0` and the model's parameters
+  only, then applies the chain rule to the variables
+  (`x(t).d = Φ x0.d + Ψ p.d`). Its cost does not grow with the number of
+  variables: with 20 variables it is 6 times cheaper than carrying them all
+  through the integrator. `boundary.local( t )` gives `Φ`, `Ψ` and, with epoch
+  partials, `χ` directly.
 - **The epoch as a variable:** `vars.add( "t0", 0.0 )` and
   `propagate_boundary( model, t0, t0_var, x0, p, t1 )` add the derivatives
-  with respect to the initial epoch (spec 0004).
+  with respect to the initial epoch.
 - **Two passes:** `dyn::propagate_two_pass( model, t0, x0, p, t1 )`
   (`lunorbit/dynamics/host/two_pass.hpp`) propagates the state first, then the
   derivatives on every step in parallel (Lobatto collocation, 6 nodes by
   default). It gives the same `local( t )` to about 1e-10 and is 1.5 times
-  faster than the boundary on one thread and about 3 times on 16 (spec
-  0009). `dyn::propagate_staggered( ... )` gives the values at `t1` only,
-  without storing the trajectory. Switched models with stop conditions go
-  through `propagate_two_pass_events` (`host/two_pass_events.hpp`), with
-  the saltation at switches and the time row at the stop.
+  faster than the boundary on one thread and about 3 times on 16.
+  `dyn::propagate_staggered( ... )` gives the values at `t1` only, without
+  storing the trajectory. Switched models with stop conditions go through
+  `propagate_two_pass_events` (`host/two_pass_events.hpp`), with the saltation
+  at switches and the time row at the stop.
 
 ## 8. Long orbit arcs: Störmer–Cowell
 
@@ -378,13 +376,13 @@ d r(t1) / d moon_scale = [-0.046195, 0.074229, 0.055688] km (Stormer-Cowell)
 step 48 s; evaluations: 1927 against DOP853's 11732
 ```
 
-- **The step:** the step rule (spec 0013, "The step rule") chooses it from
-  the orbit (its mean motion at perigee) and the force model (the degree of
-  the gravity field). In low orbit that is 45 to 50 s with J2 and 12 s
-  with a 70 × 70 field, which kept the error within a few millimetres over
-  7 days in the study's orbits. `.step` (seconds) sets it yourself, and
-  `.order` the order: 10 by default, 8 and 12 also have rules,
-  `dyn::stormer_cowell_step( model, x0, order )` tells the rule's step.
+- **The step:** the step rule chooses it from the orbit (its mean motion at
+  perigee) and the force model (the degree of the gravity field). In low orbit
+  that is 45 to 50 s with J2 and 12 s with a 70 × 70 field, which kept the
+  error within a few millimetres over 7 days in the study's orbits. `.step`
+  (seconds) sets it yourself, and `.order` the order: 10 by default, 8 and 12
+  also have rules, `dyn::stormer_cowell_step( model, x0, order )` tells the
+  rule's step.
 - **Stability:** each order is stable only up to a number of steps per
   orbit, at least 52 for order 10 and 98 for order 12. The start refuses a
   longer step (`StepTooLong`), and a run that diverges stops with the same
@@ -456,7 +454,7 @@ dynamics:
 
 <!-- example: examples/propagation.cpp#drag -->
 ```cpp
-// Drag: the model file adds an atmosphere to the Earth (spec 0014); c_D is the parameter Cd. One day from the
+// Drag: the model file adds an atmosphere to the Earth; c_D is the parameter Cd. One day from the
 // same 400 km orbit, with the derivatives with respect to x0 and Cd by the two-pass method.
 const auto drag_model = dyn::load_model( drag_path ).value();
 const auto with_drag = dyn::propagate( drag_model.dynamics(), {}, t0, x0, t1 ).value();
@@ -475,7 +473,7 @@ d r(t1) / d Cd = [5.204, -6.365, -7.433] km
 ```
 
 - **The force** is `−½ c_D (A/m) ρ |v_r| v_r`, with `v_r` the velocity
-  relative to the atmosphere, which co-rotates with ITRF (spec 0014).
+  relative to the atmosphere, which co-rotates with ITRF.
 - **The density** is exponential in the geodetic height above the body's
   `shape` (equatorial radius and flattening): `reference_density` at
   `reference_height`, falling by e every `scale_height`. Or NRLMSISE-00,
@@ -491,12 +489,11 @@ d r(t1) / d Cd = [5.204, -6.365, -7.433] km
   DOP853, the two-pass method and Störmer–Cowell (whose step rule is not
   changed by drag).
 
-**NRLMSISE-00.** The empirical model of the thermosphere (Picone et al.,
-NRL, 2002; spec 0016) gives the density from the position, the time and
-the space weather: the solar flux F10.7 and the geomagnetic index ap. Its
-inputs come from CelesTrak's `SW-All.csv`
-(<https://celestrak.org/SpaceData/SW-All.csv>), observed values and then
-45 days of predictions:
+**NRLMSISE-00.** The empirical model of the thermosphere (Picone et al., NRL,
+2002) gives the density from the position, the time and the space weather: the
+solar flux F10.7 and the geomagnetic index ap. Its inputs come from
+CelesTrak's `SW-All.csv` (<https://celestrak.org/SpaceData/SW-All.csv>),
+observed values and then 45 days of predictions:
 
 ```yaml
       atmosphere:
@@ -512,7 +509,7 @@ inputs come from CelesTrak's `SW-All.csv`
   81-day mean centred on `d`, the day's Ap and the 3-hour ap. They change
   every 3 hours and every day, as NRL defines them, so the density steps
   there; integrator steps cross these points (about 0.1 m per day of LEO
-  propagation at a tolerance of 1e-13; spec 0016, "Results").
+  propagation at a tolerance of 1e-13).
 - **Needs:** the file must cover the span from four days before its start
   (the ap history) to a day after its end; a forecast beyond the 45 days
   of predictions fails to build. One NRLMSISE-00 atmosphere per model.
@@ -577,7 +574,7 @@ dynamics:
 
 <!-- example: examples/propagation.cpp#srp -->
 ```cpp
-// Solar radiation pressure with the Earth's and the Moon's shadows (spec 0014); c_R is the parameter Cr. The same
+// Solar radiation pressure with the Earth's and the Moon's shadows; c_R is the parameter Cr. The same
 // model without occulters shows the shadow's effect.
 auto srp_description = dyn::read_model( lunorbit::config::read_file( srp_path ).value(), srp_path ).value();
 srp_description.ephemerides = { kernel_path };
@@ -602,22 +599,22 @@ the shadow moves the satellite by 5.655 m in a day
 Stormer-Cowell restarts 64 times at the shadow's contacts; 0.11 mm from DOP853
 ```
 
-- **The force** is `c_R (A/m) P (AU/d)² ν` along the direction from the
-  Sun, with `P = 4.56e-6 N/m²` at 1 AU and `ν` the visible fraction of the
-  Sun's disc (spec 0014).
+- **The force** is `c_R (A/m) P (AU/d)² ν` along the direction from the Sun,
+  with `P = 4.56e-6 N/m²` at 1 AU and `ν` the visible fraction of the Sun's
+  disc.
 - **The shadow** is conical, with a penumbra: each body in `occulters` is a
   sphere of its shape's equatorial radius, and the Sun one of its own. The
   centre may be an occulter. Without `occulters`, the satellite is always in
   sunlight.
 - **`c_R` as a parameter:** `scale: Cr` with `cr: 1`, as for drag.
 - **Steps end at the shadow's contacts:** the passage through the penumbra
-  takes seconds in LEO, much less than a step. The integrators therefore
-  end their steps where the Sun's disc starts and stops being covered;
-  Störmer–Cowell restarts there (`restarts` lists its pieces). Without
-  this, a day in LEO was off by metres. All integrators, the STM and the
-  parameter derivatives handle it. What remains is about 0.1 mm per day
-  for this satellite (more over longer arcs: spec 0014, "Contacts"), and
-  Störmer–Cowell's restarts cost it most of its speed in LEO with shadows.
+  takes seconds in LEO, much less than a step. The integrators therefore end
+  their steps where the Sun's disc starts and stops being covered;
+  Störmer–Cowell restarts there (`restarts` lists its pieces). Without this, a
+  day in LEO was off by metres. All integrators, the STM and the parameter
+  derivatives handle it. What remains is about 0.1 mm per day for this
+  satellite (more over longer arcs), and Störmer–Cowell's restarts cost it
+  most of its speed in LEO with shadows.
 - **Needs:** the Sun as `body` (NAIF 10), the ephemerides of the Sun and
   of the occulters, and a `shape` on the Sun and each occulter. At most one
   `solar_radiation_pressure` term.
@@ -631,7 +628,7 @@ is typically one orbit or a fixed length; the boundaries are epochs:
 
 <!-- example: examples/propagation.cpp#empirical -->
 ```cpp
-// Empirical accelerations (spec 0014): constant radial, along-track and cross-track components, each a parameter
+// Empirical accelerations: constant radial, along-track and cross-track components, each a parameter
 // in km/s^2. The drag model with an along-track component that takes a value in each of 16 segments of 90 minutes;
 // the derivatives with respect to x0, Cd and the component of every segment.
 auto empirical = dyn::read_model( lunorbit::config::read_file( drag_path ).value(), drag_path ).value();
@@ -695,11 +692,10 @@ std::println(
 
 ## 12. Solid Earth tides
 
-The Moon and the Sun deform the Earth, and the deformation changes its
-gravity field: about 1e-8 in the coefficients of degree 2, enough to move a
-LEO by about 13 m in a day (11 m along-track, 8 m cross-track at 400 km).
-The `solid_tides` force type models it as the IERS Conventions (2010)
-prescribe (spec 0016):
+The Moon and the Sun deform the Earth, and the deformation changes its gravity
+field: about 1e-8 in the coefficients of degree 2, enough to move a LEO by
+about 13 m in a day (11 m along-track, 8 m cross-track at 400 km). The
+`solid_tides` force type models it as the IERS Conventions (2010) prescribe:
 
 ```yaml
 - type: solid_tides
@@ -813,7 +809,7 @@ print_state( "x(t1), point mass only", lunorbit::integrate( two_body, t0, x0, t1
   `describe( Error )` function. Event functions then work in the same error
   domain without adapters.
 - **No state inside the model.** It is called many times per step, in any
-  order and possibly from several threads (ADR-0028).
+  order and possibly from several threads.
 
 ## 16. Options
 
@@ -832,9 +828,6 @@ print_state( "x(t1), point mass only", lunorbit::integrate( two_body, t0, x0, t1
 
 - The lower level, for custom drivers, GPU and on board: `dop853_start`,
   `dop853_step`, `dop853_event_step` (`lunorbit/dynamics/dop853.hpp`,
-  `lunorbit/dynamics/events.hpp`). Models whose force changes at an event (thrust on
-  and off) are switched models with internal events (spec 0003, "Events").
-- The integrator, step control and time handling: spec 0003. The multistep
-  integrator: spec 0013. STMs, epoch partials and derivatives through events:
-  spec 0004. The force model: spec 0001. Model descriptions and their build:
-  spec 0007.
+  `lunorbit/dynamics/events.hpp`). Models whose force changes at an event
+  (thrust on and off) are switched models with internal events.
+- A model file's fields: [the reference](../reference/model.md).

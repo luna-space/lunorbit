@@ -12,8 +12,7 @@ PYTHONPATH=build/gate/python python examples/products.py
 It flies the [flights' page](flights.md)'s low orbit for two days in
 [`examples/scenario/orbit/universe.yaml`](../../examples/scenario/orbit/universe.yaml), which has the Earth's
 orientation and the two stations the products use. `lo` is `import lunorbit as lo`, and `products` is
-`from lunorbit import products`. The design is spec 0042, section 4.5, part 4; the methods are specs 0022 (passes)
-and 0023 (SGP4 and TLEs).
+`from lunorbit import products`.
 
 Values are in the internal units: km, km/s, s and rad. A TLE's fields alone are in the units its lines write them
 in.
@@ -204,12 +203,11 @@ SAT
 2881 samples, converged True: rms 0.643 km, at most 1.131 km
 ```
 
-`products.fit_tle( flight )` fits SGP4's mean elements to the orbit (spec 0023): the elements at `epoch` (the
-span's start where left out) that bring SGP4's positions closest to the orbit's at samples `step` seconds (60) apart
-from `start` to `end`. B*, SGP4's drag term, is estimated unless `estimate_bstar=False` holds it at `bstar`. Two
-days of a low orbit are a good span: over one day B* is poorly separated from the rest. The identifiers are the
-TLE's: `name` (its title line), `catalog`, `classification`, `international_designator`, `element_set`,
-`revolution`.
+`products.fit_tle( flight )` fits SGP4's mean elements to the orbit: the elements at `epoch` (the span's start where
+left out) that bring SGP4's positions closest to the orbit's at samples `step` seconds (60) apart from `start` to `end`.
+B*, SGP4's drag term, is estimated unless `estimate_bstar=False` holds it at `bstar`. Two days of a low orbit are a good
+span: over one day B* is poorly separated from the rest. The identifiers are the TLE's: `name` (its title line),
+`catalog`, `classification`, `international_designator`, `element_set`, `revolution`.
 
 The `TleFit` has the `tle` and how well it holds: `rms` and `largest`, the position's error against the orbit over
 the span [km], `rms_rtn` by axis, `at_end`, with `samples`, `converged`, `iterations`, and `cut` where the span
@@ -261,9 +259,9 @@ print(f"a day with B* held at zero: rms {again.rms:.3f} km")
 a day with B* held at zero: rms 0.680 km
 ```
 
-`passes`, `pointing` and `fit_tle` take an `Oem` in the flight's place, with `universe=`: the station, the Earth's
-shape and its orientation are the universe's. The message is the Earth's (`CENTER_NAME = EARTH`), in GCRF or ITRF.
-Given a flight they make its message first, a state a minute about the Earth, so for several products of one long
+`passes`, `pointing` and `fit_tle` take an `Oem` in the flight's place, with `universe=`: the station, the Earth's shape
+and its orientation are the universe's. The message must be about the Earth (`CENTER_NAME = EARTH`), in GCRF, EME2000 or
+ITRF. Given a flight they make its message first, a state a minute about the Earth, so for several products of one long
 flight it is quicker to make the message once and give that.
 
 ## 8. Runs from files

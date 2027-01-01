@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Checks that the user guide quotes the example programs verbatim, and that the documents' links lead somewhere.
+"""Checks that the user guide quotes the example programs verbatim, that the documents' links lead somewhere, and that
+what a user reads cites no internal document.
 
 A code block in docs/guide/*.md, in the package's own page python/README.md or in README.md, preceded by a marker
 line
@@ -19,10 +20,16 @@ guide, the reference, oracle/README.md) must name a file or a folder of the tree
 repository's own address on `main`: python/README.md is the page the package index shows, where a relative link
 leads nowhere.
 
+The design documents are internal, and the code's comments cite them by number ("spec 0004", "ADR-0028"). No such
+number stands where a user reads: the documents above, the examples and the models, the JSON Schemas, the strings of
+the Python package and its stubs (help() shows them), the strings of the C++ sources (messages, the module's
+docstrings, the field tables' descriptions).
+
     tools/check_docs.py          check
     tools/check_docs.py --fix    copy the example regions into the marked blocks
 """
 
+import ast
 import pathlib
 import re
 import sys
@@ -35,13 +42,20 @@ FENCE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
 CODE = re.compile(r"`[^`\n]*`")
 OWN = re.compile(r"https://github\.com/luna-space/lunorbit/(?:blob|tree)/main/")
 
+INTERNAL = re.compile(r"\b(?:[Ss]pecs?|ADRs?)[\s-]+\d{4}\b")
+# The one sentence that says what the numbers in the code's comments are (docs/guide/README.md, "Background").
+SAID_ONCE = '("spec 0004", "ADR-0028")'
+# C++ outside its strings: comments, character literals; and its string literals, adjacent ones one text.
+CPP = re.compile(r"""//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\\n])'|"(?:\\.|[^"\\\n])*"(?:\s*"(?:\\.|[^"\\\n])*")*""", re.DOTALL)
+
 
 def documents() -> list[pathlib.Path]:
     """The documents whose links are checked."""
     found = [*ROOT.glob("*.md"), *(ROOT / "python").glob("*.md"), *(ROOT / "docs").glob("*.md"),
              *(ROOT / "docs" / "guide").glob("*.md"), *(ROOT / "docs" / "reference").glob("*.md"),
              ROOT / "oracle" / "README.md"]
-    return sorted(doc for doc in found if doc.exists())
+    # A link at the top is the private material of a working checkout (never in git).
+    return sorted(doc for doc in found if doc.exists() and not doc.is_symlink())
 
 
 def dead_links(doc: pathlib.Path):
@@ -61,6 +75,35 @@ def dead_links(doc: pathlib.Path):
                 continue
             if not (doc.parent / target.split("#")[0]).exists():
                 yield number, target
+
+
+def read_by_users():
+    """(file, line number, text) of each text a user reads: a whole file, or one string of a source."""
+    whole = [*documents(), *(ROOT / "examples").rglob("*.py"), *(ROOT / "examples").rglob("*.yaml"),
+             *(ROOT / "models").rglob("*.yaml"), *(ROOT / "schema").glob("*.json"),
+             *(ROOT / "python" / "lunorbit").rglob("*.pyi")]
+    for path in sorted(whole):
+        yield path, 1, path.read_text()
+    for path in sorted((ROOT / "python" / "lunorbit").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                yield path, node.lineno, node.value
+    for top in ("src", "apps", "python/src"):
+        for path in sorted((ROOT / top).rglob("*.[ch]pp")):
+            if "tests" in path.parts:
+                continue
+            text = path.read_text()
+            for m in CPP.finditer(text):
+                if m.group(0).startswith('"'):
+                    joined = re.sub(r'"\s*"', "", m.group(0)) if "\n" in m.group(0) else m.group(0)
+                    yield path, text.count("\n", 0, m.start()) + 1, joined
+
+
+def internal_references():
+    """(file, line number, reference) of each internal document cited where a user reads."""
+    for path, first, text in read_by_users():
+        for m in INTERNAL.finditer(text.replace(SAID_ONCE, " " * len(SAID_ONCE))):
+            yield path, first + text.count("\n", 0, m.start()), " ".join(m.group(0).split())
 
 
 def region(path: pathlib.Path, name: str):
@@ -124,6 +167,9 @@ def main() -> int:
         for line, target in dead_links(doc):
             print(f"{doc.relative_to(ROOT)}:{line}: the link to {target} leads nowhere")
             issues += 1
+    for path, line, reference in internal_references():
+        print(f"{path.relative_to(ROOT)}:{line}: cites {reference}, an internal document")
+        issues += 1
     print(f"docs: {checked} quoted block(s), {len(documents())} document(s)' links, {issues} issue(s)")
     return 1 if issues else 0
 

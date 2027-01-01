@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "lunorbit TLE and OMM fit",
   "type": "object",
-  "description": "SGP4's elements fitted to an ephemeris, written as a TLE and an OMM (spec 0023).",
+  "description": "SGP4's elements fitted to an ephemeris, written as a TLE and an OMM.",
   "properties": {
     "schema_version": {
       "const": 1,
@@ -22,7 +22,7 @@
     },
     "earth_orientation": {
       "$ref": "#/$defs/EarthOrientation",
-      "description": "ITRF to TEME's sidereal time and pole (spec 0011)."
+      "description": "ITRF to TEME's sidereal time and pole."
     },
     "fit": {
       "$ref": "#/$defs/TleFit",
@@ -78,7 +78,7 @@
     },
     "EarthOrientation": {
       "type": "object",
-      "description": "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).",
+      "description": "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010).",
       "properties": {
         "precession_nutation": {
           "type": "array",
@@ -97,7 +97,7 @@
     },
     "TleFit": {
       "type": "object",
-      "description": "The fit (spec 0023 (3)).",
+      "description": "The fit.",
       "properties": {
         "step": {
           "type": "string",

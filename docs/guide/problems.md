@@ -13,7 +13,7 @@ PYTHONPATH=build/gate/python python examples/targeting.py
 It uses the universe of [the flights' page](flights.md),
 [`examples/scenario/orbit/universe.yaml`](../../examples/scenario/orbit/universe.yaml). How the documents are written
 (free values, a constraint's line, the functions there are) is [the scenario documents' page](scenarios.md), sections 2
-and 3; the design of what follows is spec 0042, section 4.5.
+and 3.
 
 Values are in the internal units throughout: km, km/s, kg, s and rad.
 
@@ -172,7 +172,7 @@ columns `sqp_heading()` names. The infeasibility is the largest violation, in to
 A problem may also have an objective (`Objective.from_line("maximise mass @ transfer.end")`; `minimise delta_v`
 is the sum over the impulses), constraints along a whole arc (`over ARC`), and the solver's settings (`problem.solver`:
 the iterations' and the time's limits, the quasi-Newton update, `feasible_first`). Without an objective the solver
-looks for a trajectory that meets the constraints. [The scenario documents' page](scenarios.md) has each of them at
+looks for a trajectory that meets the constraints. [The page on first guesses](guesses.md) has them at
 work, and the [reference](../reference/problem.md) lists every field.
 
 ## 5. The documents
@@ -194,13 +194,13 @@ another, `solution.scenario.save("answer.yaml")`.
 
 ## 6. Tools on a solve
 
-`lunorbit.problem` also has what is built on solves, each shown on [the scenario documents' page](scenarios.md):
+`lunorbit.problem` also has what is built on solves, each shown on [the page on first guesses](guesses.md):
 
-| Tool | What it does | There |
-|---|---|---|
-| `ScenarioDraft`, `readable`, `annotated` | A first guess as two commented documents, a trajectory and a problem: to review, to write as files, or to solve in one call | Section 12 |
-| `finite_burns` | A solved trajectory's impulses made arcs of their thrusters, as a draft | Section 12 |
-| `scan`, `follow` | A guess solved at many values of a parameter on threads, and the window around one answer | Section 12 |
+| Tool | What it does |
+|---|---|
+| `ScenarioDraft`, `readable`, `annotated` | A first guess as two commented documents, a trajectory and a problem: to review, to write as files, or to solve in one call |
+| `finite_burns` | A solved trajectory's impulses made arcs of their thrusters, as a draft |
+| `scan`, `follow` | A guess solved at many values of a parameter on threads, and the window around one answer |
 
 ## Things to know
 

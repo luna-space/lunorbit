@@ -208,7 +208,7 @@ void bind_forms( nb::module_& m )
             const dyn::ZonalJ2Field f = field( j2, radius );
             return by_row( states, [&]( const lunorbit::Vec6d& x ) { return mean_row( x, mu, f ); } );
         },
-        "states"_a, "mu"_a, "j2"_a, "radius"_a, "Each row's Eckstein-Ustinov mean elements (spec 0021 (5a) to (5f))." );
+        "states"_a, "mu"_a, "j2"_a, "radius"_a, "Each row's Eckstein-Ustinov mean elements." );
     m.def(
         "_osculating_state",
         []( const Rows6& mean, double mu, double j2, double radius )
@@ -230,7 +230,7 @@ void bind_forms( nb::module_& m )
             }
             return out;
         },
-        "circular"_a, "aop + M of each row of circular elements (spec 0021 (5e))." );
+        "circular"_a, "aop + M of each row of circular elements." );
 }
 
 // The problem's solution with those revolutions on that path: an error where the time allows none.
@@ -262,8 +262,8 @@ void bind_lambert( nb::module_& m )
     using S = dyn::LambertSolution;
     nb::class_< S >(
         m, "LambertSolution",
-        "One solution of Lambert's problem (spec 0042 section 4.4): the velocities at r1 and r2 [km/s], its full "
-        "revolutions, and which of a revolution count's pair it is." )
+        "One solution of Lambert's problem: the velocities at r1 and r2 [km/s], its full revolutions, and which of a "
+        "revolution count's pair it is." )
         .def_ro( "v1", &S::v1, "The velocity at r1 [km/s]." )
         .def_ro( "v2", &S::v2, "The velocity at r2 [km/s]." )
         .def_ro( "revolutions", &S::revolutions, "The full revolutions." )

@@ -1,6 +1,4 @@
-"""
-The native part of lunorbit.problem (spec 0042 section 4.5): see that module.
-"""
+"""The native part of lunorbit.problem: see that module."""
 
 from collections.abc import Callable, Iterable, Iterator, Sequence
 import os
@@ -15,7 +13,7 @@ import lunorbit._lunorbit.universe
 
 class SqpIteration:
     """
-    One iteration of the sparse SQP (spec 0028 revision 14): the point's objective, infeasibility (the largest constraint's violation over its tolerance: 1 or less is met) and stationarity (19); the step from it: its length, alpha (the share the line search took; 0: the last row), taken (how LUNOPT 0.4.0's filter took the step: 'f' for the objective, 'h' for the violation, ' ' none), the regularisation; hessian (evaluated anew after the step); the evaluations so far and the seconds since the start; restoration (an iteration of LUNOPT 0.3.0's feasibility restoration, ADR-0030), fallback (an iteration of LUNOPT 0.12.0's feasibility fallback). penalty is 0: the l1 merit's penalty until LUNOPT 0.4.0, kept for the readers of older wheels. str() is its line of the log (sqp_heading()).
+    One iteration of the sparse SQP: the point's objective, infeasibility (the largest constraint's violation over its tolerance: 1 or less is met) and stationarity (19); the step from it: its length, alpha (the share the line search took; 0: the last row), taken (how LUNOPT 0.4.0's filter took the step: 'f' for the objective, 'h' for the violation, ' ' none), the regularisation; hessian (evaluated anew after the step); the evaluations so far and the seconds since the start; restoration (an iteration of LUNOPT 0.3.0's feasibility restoration), fallback (an iteration of LUNOPT 0.12.0's feasibility fallback). penalty is 0: the l1 merit's penalty until LUNOPT 0.4.0, kept for the readers of older wheels. str() is its line of the log (sqp_heading()).
     """
 
     @property
@@ -154,7 +152,7 @@ class SqpUnknownFamily:
 
 class SqpDiagnosis:
     """
-    What holds an optimisation back at its last point (spec 0028 (53)): the families of constraints and unknowns; the constraints violated (the worst first) and priced (the highest first: the prohibitive ones); the unknowns at a bound and unsettled; the constraints' Jacobian's rank, the constraints it finds dependent, the unknowns nothing depends on; least_squares where the multipliers are the least-squares ones. str() is the text.
+    What holds an optimisation back at its last point: the families of constraints and unknowns; the constraints violated (the worst first) and priced (the highest first: the prohibitive ones); the unknowns at a bound and unsettled; the constraints' Jacobian's rank, the constraints it finds dependent, the unknowns nothing depends on; least_squares where the multipliers are the least-squares ones. str() is the text.
     """
 
     @property
@@ -196,7 +194,7 @@ class SqpDiagnosis:
 
 class ArcPoint:
     """
-    A point of the trajectory: an arc's start or end, ArcPoint('raise', 'end') or its line ArcPoint('raise.end'); or a control point, by its name, ArcPoint('slot') (spec 0032 section 12.6). A string where an ArcPoint is expected is read as its line.
+    A point of the trajectory: an arc's start or end, ArcPoint('raise', 'end') or its line ArcPoint('raise.end'); or a control point, by its name, ArcPoint('slot'). A string where an ArcPoint is expected is read as its line.
     """
 
     def __init__(self, arc: str, end: str | None = ...) -> None: ...
@@ -227,7 +225,7 @@ class ArcPoint:
 
 class Objective:
     """
-    The objective: a function at a point, minimised or maximised (spec 0032 section 7.5), or delta_v without a point, the sum over the impulses (spec 0036 section 4); its scale in the function's internal unit (None: the solver's objective_scale).
+    The objective: a function at a point, minimised or maximised, or delta_v without a point, the sum over the impulses; its scale in the function's internal unit (None: the solver's objective_scale).
     """
 
     def __init__(self, goal: str, function: str, at: ArcPoint | None = ..., body: str | None = ..., axes: str | None = ..., mean: bool = ..., scale: float | None = ..., station: str | None = ...) -> None: ...
@@ -243,7 +241,7 @@ class Objective:
     @staticmethod
     def from_line(text: str) -> Objective:
         """
-        The objective from its line, GOAL FUNCTION @ ARC.start|end or @ CONTROL (spec 0032 section 7.5), or 'minimise delta_v'.
+        The objective from its line, GOAL FUNCTION @ ARC.start|end or @ CONTROL, or 'minimise delta_v'.
         """
 
     def line(self) -> str | None:
@@ -305,7 +303,7 @@ class Objective:
 
 class Constraint:
     """
-    A constraint: a function at a point or over an arc within its relation, its values in the function's unit (spec 0032 sections 1.3, 7.4, 7.5).
+    A constraint: a function at a point or over an arc within its relation, its values in the function's unit.
     """
 
     def __init__(self, *, name: str = '', function: str = 'semi_major_axis', body: str | None = None, station: str | None = None, axes: str | None = None, mean: bool = False, equal: float | None = None, min: float | None = None, max: float | None = None, at: ArcPoint | str | dict | None = None, since: ArcPoint | str | dict | None = None, over: str | None = None, tolerance: float | None = None, places: float | None = None) -> None: ...
@@ -439,14 +437,12 @@ class Constraint:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
     @staticmethod
     def from_line(name: str, text: str) -> Constraint:
         """
-        A constraint from its line, FUNCTION RELATION PLACE [| TOLERANCE] (spec 0032 section 1.3), its values read in the units written.
+        A constraint from its line, FUNCTION RELATION PLACE [| TOLERANCE], its values read in the units written.
         """
 
     def line(self) -> str | None:
@@ -521,17 +517,13 @@ class ConstraintList:
         """The entries' names, in their order."""
 
 class Matching:
-    """
-    The tolerances of the rows that hold a meeting's two sides together (spec 0032 section 7.2).
-    """
+    """The tolerances of the rows that hold a meeting's two sides together."""
 
     def __init__(self, *, at: str | None = None, elements: str = 'cartesian', position: float | str | None = None, velocity: float | str | None = None, tolerance: float | str | None = None, mass: float | str = 0.001, epoch: float | str = 0.001) -> None: ...
 
     @property
     def at(self) -> str | None:
-        """
-        In 'matches' only: the meeting, its match or control point (spec 0032 section 12.2).
-        """
+        """In 'matches' only: the meeting, its match or control point."""
 
     @at.setter
     def at(self, arg: str | None, /) -> None: ...
@@ -607,9 +599,7 @@ class Matching:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class MatchingList:
     @overload
@@ -667,7 +657,7 @@ class MatchingList:
     def __delitem__(self, arg: slice, /) -> None: ...
 
 class Solver:
-    """LUNOPT's settings (spec 0032 section 7.5)."""
+    """LUNOPT's settings."""
 
     def __init__(self, *, max_iterations: int = 200, max_seconds: float | str | None = None, optimality: float = 1e-06, step_tolerance: float = 1e-09, objective_scale: float = 0.0, fallback: bool = True, update: str = 'limited_bfgs', memory: int = 6, threads: int = 0, place_rounds: int = 2, feasible_first: bool = False, arrival_margin: float | str = 0.0) -> None: ...
 
@@ -739,7 +729,7 @@ class Solver:
     @property
     def place_rounds(self) -> int:
         """
-        The rounds of places added where a constraint over an arc leaves its range between them (spec 0032 section 7.6); none: 2.
+        The rounds of places added where a constraint over an arc leaves its range between them; none: 2.
         """
 
     @place_rounds.setter
@@ -790,13 +780,11 @@ class Solver:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
 class Problem:
     """
-    A lunorbit problem: the objective, the constraints at a trajectory's points and over its arcs, the matching of its meetings and the solver's settings (spec 0032 section 7.5). Its unknowns are the trajectory's free values.
+    A lunorbit problem: the objective, the constraints at a trajectory's points and over its arcs, the matching of its meetings and the solver's settings. Its unknowns are the trajectory's free values.
     """
 
     def __init__(self, *, name: str = '', objective: Objective | str | dict | None = None, constraints: ConstraintList | Sequence[Constraint] | dict[str, str | dict] = ..., matching: Matching | dict | None = None, matches: MatchingList | Sequence[Matching] | Sequence[str | dict] = ..., solver: Solver | dict = ...) -> None: ...
@@ -874,9 +862,7 @@ class Problem:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
     @staticmethod
     def load(path: str | os.PathLike, universe: lunorbit._lunorbit.universe.Universe, trajectory: lunorbit._lunorbit.trajectory.Trajectory) -> Problem:
@@ -904,7 +890,7 @@ class Problem:
 
     def check(self, universe: lunorbit._lunorbit.universe.Universe, trajectory: lunorbit._lunorbit.trajectory.Trajectory) -> list[str]:
         """
-        Every rule and reference broken against that universe and trajectory (spec 0032 section 7.5), one message each; empty: it can be solved.
+        Every rule and reference broken against that universe and trajectory, one message each; empty: it can be solved.
         """
 
 class LinearTerm:
@@ -936,7 +922,7 @@ class LinearTerm:
 
 class LinearRow:
     """
-    A linear row on the unknowns (spec 0032 section 11.5): sum_k c_k ( u_k - u0_k ) = value within its tolerance, held beside the problem's rows by solve( ..., linear= ) and last in the solution's rows and Jacobian. A driver's row, not a mission's: pseudo-arclength continuation's step along a family's tangent.
+    A linear row on the unknowns: sum_k c_k ( u_k - u0_k ) = value within its tolerance, held beside the problem's rows by solve( ..., linear= ) and last in the solution's rows and Jacobian. A driver's row, not a mission's: pseudo-arclength continuation's step along a family's tangent.
     """
 
     def __init__(self, name: str, terms: Sequence[LinearTerm], value: float = ..., tolerance: float = ...) -> None: ...
@@ -1018,7 +1004,7 @@ class Solution:
 
     def fly(self, *, rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., partials: bool = ..., nodes: int = ..., device: str = ..., dense: bool = ...) -> lunorbit._lunorbit.trajectory.Flight:
         """
-        The answer's trajectory flown in its universe: its Flight. Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or until its event (spec 0032 section 6.4); the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each end's and each meeting's partials by the variables (section 6.5): `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's files are read into is kept by the universe for the next call (spec 0042 section 4.2).
+        The answer's trajectory flown in its universe: its Flight. Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or until its event; the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each end's and each meeting's partials by the variables: `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's files are read into is kept by the universe for the next call.
         """
 
     @property
@@ -1060,7 +1046,7 @@ class Solution:
     @property
     def jacobian(self) -> Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')]:
         """
-        The rows' partials by the variables at the answer (spec 0032 section 11.5): a row each of `rows`, a column each of `variables`, in their internal units.
+        The rows' partials by the variables at the answer: a row each of `rows`, a column each of `variables`, in their internal units.
         """
 
     @property
@@ -1079,7 +1065,7 @@ class Solution:
 
 class Scenario:
     """
-    A scenario: a universe, a trajectory and an optional problem (spec 0032 section 7.7). The universe and the trajectory are members (a change through them changes the scenario); the problem is a copy, assigned back to change it. A scenario read keeps the texts it was read from, so that write writes a value unchanged as read and a changed one in its units as read.
+    A scenario: a universe, a trajectory and an optional problem. The universe and the trajectory are members (a change through them changes the scenario); the problem is a copy, assigned back to change it. A scenario read keeps the texts it was read from, so that write writes a value unchanged as read and a changed one in its units as read.
     """
 
     def __init__(self, universe: lunorbit._lunorbit.universe.Universe, trajectory: lunorbit._lunorbit.trajectory.Trajectory, problem: Problem | None = ...) -> None: ...
@@ -1133,7 +1119,7 @@ class Scenario:
 
     def solve(self, *, rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., nodes: int = ..., device: str = ..., progress: Callable | None = ..., linear: Sequence[LinearRow] = ...) -> Solution:
         """
-        The scenario solved, as lunorbit.solve solves its three parts; the answer's scenario keeps the texts this one was read from. The problem solved (spec 0032 section 7.7): the trajectory's free values the unknowns, the rows and the objective from flights with their partials, LUNOPT's sparse SQP on quasi-Newton updates, rounds of places where a constraint over an arc leaves its range. The flights as a trajectory's fly (`rtol`, `atol`, `event_tolerance`, `event_search`, `threads`, `nodes`, `device`); `progress`, where given, is called with each SqpIteration as it ends; `linear`, LinearRows on the unknowns held beside the problem's rows (section 11.5: a driver's, such as pseudo-arclength continuation's step). What the universe's files are read into is the universe's to keep, and the answer's universe shares it. Without the GIL.
+        The scenario solved, as lunorbit.solve solves its three parts; the answer's scenario keeps the texts this one was read from. The problem solved: the trajectory's free values the unknowns, the rows and the objective from flights with their partials, LUNOPT's sparse SQP on quasi-Newton updates, rounds of places where a constraint over an arc leaves its range. The flights as a trajectory's fly (`rtol`, `atol`, `event_tolerance`, `event_search`, `threads`, `nodes`, `device`); `progress`, where given, is called with each SqpIteration as it ends; `linear`, LinearRows on the unknowns held beside the problem's rows (a driver's, such as pseudo-arclength continuation's step). What the universe's files are read into is the universe's to keep, and the answer's universe shares it. Without the GIL.
         """
 
     def copy(self) -> Scenario: ...
@@ -1150,10 +1136,10 @@ class Scenario:
 
     def fly(self, *, rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., partials: bool = ..., nodes: int = ..., device: str = ..., dense: bool = ...) -> lunorbit._lunorbit.trajectory.Flight:
         """
-        Its trajectory flown in its universe, its problem left aside: its Flight. Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or until its event (spec 0032 section 6.4); the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each end's and each meeting's partials by the variables (section 6.5): `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's files are read into is kept by the universe for the next call (spec 0042 section 4.2).
+        Its trajectory flown in its universe, its problem left aside: its Flight. Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or until its event; the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each end's and each meeting's partials by the variables: `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's files are read into is kept by the universe for the next call.
         """
 
 def solve(universe: lunorbit._lunorbit.universe.Universe, trajectory: lunorbit._lunorbit.trajectory.Trajectory, problem: Problem | None = ..., *, rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., nodes: int = ..., device: str = ..., progress: Callable | None = ..., linear: Sequence[LinearRow] = ...) -> Solution:
     """
-    The problem solved (spec 0032 section 7.7): the trajectory's free values the unknowns, the rows and the objective from flights with their partials, LUNOPT's sparse SQP on quasi-Newton updates, rounds of places where a constraint over an arc leaves its range. The flights as a trajectory's fly (`rtol`, `atol`, `event_tolerance`, `event_search`, `threads`, `nodes`, `device`); `progress`, where given, is called with each SqpIteration as it ends; `linear`, LinearRows on the unknowns held beside the problem's rows (section 11.5: a driver's, such as pseudo-arclength continuation's step). What the universe's files are read into is the universe's to keep, and the answer's universe shares it. Without the GIL. Without a problem, the trajectory's meetings alone.
+    The problem solved: the trajectory's free values the unknowns, the rows and the objective from flights with their partials, LUNOPT's sparse SQP on quasi-Newton updates, rounds of places where a constraint over an arc leaves its range. The flights as a trajectory's fly (`rtol`, `atol`, `event_tolerance`, `event_search`, `threads`, `nodes`, `device`); `progress`, where given, is called with each SqpIteration as it ends; `linear`, LinearRows on the unknowns held beside the problem's rows (a driver's, such as pseudo-arclength continuation's step). What the universe's files are read into is the universe's to keep, and the answer's universe shares it. Without the GIL. Without a problem, the trajectory's meetings alone.
     """

@@ -11,9 +11,9 @@ PYTHONPATH=build/release/python python examples/transfer.py
 ```
 
 It uses the universe of [the flights' page](flights.md),
-[`examples/scenario/orbit/universe.yaml`](../../examples/scenario/orbit/universe.yaml). The module is in every wheel;
-of the development builds the `release` preset has it. The methods are specs 0028 to 0031, the module's design spec
-0042, section 4.5.
+[`examples/scenario/orbit/universe.yaml`](../../examples/scenario/orbit/universe.yaml).
+The module is in every wheel; of the development builds the `release` preset
+has it.
 
 Values are in the internal units throughout: km, km/s, kg, s and rad, and kN for a thrust.
 

@@ -723,7 +723,7 @@ inline void refusals( const ProblemDescription& p, std::vector< Error >& out )
         {
             out.push_back( error(
                 std::format( "constraints.{}.mean", c.name ),
-                "a mean over an arc comes with a use: state it at the arc's ends (spec 0032 section 7.6)" ) );
+                "a mean over an arc comes with a use: state it at the arc's ends" ) );
         }
     }
 }

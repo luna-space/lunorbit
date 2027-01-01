@@ -3,6 +3,7 @@ __pycache__/
 build/
 .venv-python
 .venv-oracle
+.venv-docs
 .cache/
 CMakeUserPresets.json
 compile_commands.json
@@ -10,3 +11,4 @@ dist/
 examples/products/
 leo_llo_out/
 guess_out/
+plan_out/

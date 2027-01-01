@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/orbits.md, sections 1 to 4 (the interface's acceptance script A3, ADR-0036): a state
-as Keplerian, equinoctial and circular elements and back; anomalies, the period, the apsides and J2's secular rates;
-a document's orbit as the state it is at an epoch, and a flight's states as rows of elements; J2's mean elements
-along the flight. Run by ctest when the Python bindings are built:
+"""The program behind docs/guide/orbits.md, sections 1 to 4: a state as Keplerian, equinoctial and circular elements
+and back; anomalies, the period, the apsides and J2's secular rates; a document's orbit as the state it is at an
+epoch, and a flight's states as rows of elements; J2's mean elements along the flight. Run by ctest when the Python
+bindings are built:
 
     PYTHONPATH=build/gate/python python examples/elements.py
 """

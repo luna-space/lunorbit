@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# The universe behind docs/guide/scenarios.md section 12: the Earth as a point mass, its constants written here, so
+# The universe behind docs/guide/guesses.md: the Earth as a point mass, its constants written here, so
 # that no data file is needed, and a spacecraft with one engine.
 # [universe]
 schema_version: 1

@@ -130,7 +130,7 @@ struct lunorbit::config::Describe< lunorbit::products::GroundTrackDescription >
     using T = lunorbit::products::GroundTrackDescription;
     static constexpr std::string_view name = "GroundTrack";
     static constexpr std::string_view doc =
-        "The ground track's table (spec 0024 (8), (9)): from each stretch's start every step, and at its end.";
+        "The ground track's table: from each stretch's start every step, and at its end.";
     static constexpr auto fields = std::tuple{
         field( "step", &T::step, "The table's step.", units::time ).optional(),
     };
@@ -158,7 +158,7 @@ struct lunorbit::config::Describe< lunorbit::products::EventsDescription >
     static constexpr std::string_view name = "Events";
     static constexpr std::string_view kind = "events";
     static constexpr std::string_view doc =
-        "Orbit events (spec 0024): eclipses, node crossings with the beta angle, orbits, the ground track.";
+        "Orbit events: eclipses, node crossings with the beta angle, orbits, the ground track.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "A name, in the events document." ).optional(),
         field( "orbit", &T::orbit, "The orbit." ),
@@ -166,12 +166,9 @@ struct lunorbit::config::Describe< lunorbit::products::EventsDescription >
             "ephemerides", &T::ephemerides,
             "SPK files with the Sun and the Earth; with `orbit.previous` none takes the model's." )
             .optional(),
-        field(
-            "earth_orientation", &T::earth_orientation,
-            "ITRF to ICRF (spec 0011); none: the model's (with `orbit.previous`)." ),
+        field( "earth_orientation", &T::earth_orientation, "ITRF to ICRF; none: the model's (with `orbit.previous`)." ),
         field( "window", &T::window, "A window narrower than the orbit." ),
-        field( "step", &T::step, "The sampling step of the search (spec 0024, 'Finding the events').", units::time )
-            .optional(),
+        field( "step", &T::step, "The sampling step of the search.", units::time ).optional(),
         field( "first_orbit", &T::first_orbit, "The number of the orbit the first ascending node begins." ).optional(),
         field( "ground_track", &T::ground_track, "The ground track's table; none: none." ),
         field( "products", &T::products, "The products." ).optional(),
@@ -184,7 +181,7 @@ struct lunorbit::config::Describe< lunorbit::products::EclipseRecord >
     using T = lunorbit::products::EclipseRecord;
     static constexpr std::string_view name = "Eclipse";
     static constexpr std::string_view doc =
-        "An eclipse by the Earth (spec 0024 (3)): its contacts in UTC, empty where it has none or is cut.";
+        "An eclipse by the Earth: its contacts in UTC, empty where it has none or is cut.";
     static constexpr auto fields = std::tuple{
         field( "penumbra_start", &T::penumbra_start, "The penumbra's start; empty: the orbit starts inside it." )
             .optional(),
@@ -205,7 +202,7 @@ struct lunorbit::config::Describe< lunorbit::products::NodeRecord >
 {
     using T = lunorbit::products::NodeRecord;
     static constexpr std::string_view name = "Node";
-    static constexpr std::string_view doc = "A crossing of the equator (spec 0024 (4)-(7)).";
+    static constexpr std::string_view doc = "A crossing of the equator.";
     static constexpr auto fields = std::tuple{
         field( "epoch", &T::epoch, "When (UTC)." ),
         field( "ascending", &T::ascending, "Northwards (true) or southwards." ),
@@ -253,7 +250,7 @@ struct lunorbit::config::Describe< lunorbit::products::EventsDocument >
     using T = lunorbit::products::EventsDocument;
     static constexpr std::string_view name = "EventsDocument";
     static constexpr std::string_view kind = "events_result";
-    static constexpr std::string_view doc = "What `lunorbit-events` found (spec 0024, 'The file contract').";
+    static constexpr std::string_view doc = "What `lunorbit-events` found.";
     static constexpr auto fields = std::tuple{
         field( "engine_version", &T::engine_version, "The lunorbit that made it." ),
         field( "name", &T::name, "The description's name." ).optional(),

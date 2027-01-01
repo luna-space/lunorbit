@@ -226,7 +226,7 @@ using time_frames::Duration;
         consider += std::format( " {} {:.3g}", name, sigma );
     }
     return std::format(
-        "Predicted from {} (spec 0017 (4)): formal covariance x {:.3g}^2{}", p.from, p.covariance_scale,
+        "Predicted from {}: formal covariance x {:.3g}^2{}", p.from, p.covariance_scale,
         consider.empty() ? std::string{} : "; consider sigmas" + consider );
 }
 

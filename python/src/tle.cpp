@@ -150,15 +150,14 @@ std::vector< lunorbit::Vec6d > states_of(
 void bind_tle_class( nb::module_& m )
 {
     const char* state_doc =
-        "SGP4's state at an epoch, [x, y, z, vx, vy, vz] in km and km/s about the Earth (spec 0023): along TEME, "
-        "SGP4's own axes, or with `universe` (its Earth orientation) in 'ITRF' (the velocity relative to it) or "
-        "'GCRF'. A list or a grid of epochs gives a row an epoch. Near-Earth orbits alone (a period under 225 "
-        "minutes).";
+        "SGP4's state at an epoch, [x, y, z, vx, vy, vz] in km and km/s about the Earth: along TEME, SGP4's own axes, "
+        "or with `universe` (its Earth orientation) in 'ITRF' (the velocity relative to it) or 'GCRF'. A list or a "
+        "grid of epochs gives a row an epoch. Near-Earth orbits alone (a period under 225 minutes).";
     nb::class_< pr::Tle >(
         m, "Tle",
-        "A two-line element set (spec 0023): SGP4's mean elements at an epoch with the object's identifiers, the "
-        "fields in the units its lines write them in (degrees, revolutions a day, B* in 1/Earth radii). `read` "
-        "gives one from its lines, `write` the lines; `state` is SGP4's orbit from it." )
+        "A two-line element set: SGP4's mean elements at an epoch with the object's identifiers, the fields in the "
+        "units its lines write them in (degrees, revolutions a day, B* in 1/Earth radii). `read` gives one from its "
+        "lines, `write` the lines; `state` is SGP4's orbit from it." )
         .def( nb::init<>() )
         .def_rw( "name", &pr::Tle::name, "The title line; '': none." )
         .def_rw( "catalog", &pr::Tle::catalog, "The catalogue number, 0 to 339 999 (Alpha-5 above 99 999)." )
@@ -247,8 +246,8 @@ void bind_tle_class( nb::module_& m )
 
     nb::class_< PyTleFit >(
         m, "TleFit",
-        "SGP4's elements fitted to an orbit (spec 0023 (3)): the TLE, the span fitted, and the TLE's position errors "
-        "against the orbit over it." )
+        "SGP4's elements fitted to an orbit: the TLE, the span fitted, and the TLE's position errors against the "
+        "orbit over it." )
         .def_prop_ro(
             "tle", []( const PyTleFit& f ) { return f.tle; },
             "The TLE, its elements as fitted; its lines round them to the format's columns." )
@@ -340,8 +339,7 @@ void bind_tle_class( nb::module_& m )
         "step"_a = 60.0, "estimate_bstar"_a = true, "bstar"_a = 0.0, "max_iterations"_a = 30, "name"_a = "",
         "catalog"_a = 99999, "classification"_a = "U", "international_designator"_a = "", "element_set"_a = 1,
         "revolution"_a = 0,
-        "SGP4's elements fitted to an orbit ephemeris message's orbit (spec 0023 (3)): see "
-        "lunorbit.products.fit_tle." );
+        "SGP4's elements fitted to an orbit ephemeris message's orbit: see lunorbit.products.fit_tle." );
 }
 
 } // namespace
@@ -349,8 +347,8 @@ void bind_tle_class( nb::module_& m )
 void bind_tle( nb::module_& m )
 {
     bind_tle_class( m );
-    m.def( "tle_schema", &pr::tle_schema, "The JSON Schema of TLE descriptions (spec 0023)." );
-    m.def( "tle_result_schema", &pr::tle_result_schema, "The JSON Schema of TLE documents (spec 0023)." );
+    m.def( "tle_schema", &pr::tle_schema, "The JSON Schema of TLE descriptions." );
+    m.def( "tle_result_schema", &pr::tle_result_schema, "The JSON Schema of TLE documents." );
     m.def(
         "_run_tle_reporting",
         []( const std::filesystem::path& path, const std::optional< std::filesystem::path >& directory ) -> nb::object
@@ -374,7 +372,7 @@ void bind_tle( nb::module_& m )
             return d;
         },
         "path"_a, "directory"_a = nb::none(),
-        "run_tle for the command line (spec 0023): {'document', 'directory'}, or for a failed run {'stage', 'text', "
+        "run_tle for the command line: {'document', 'directory'}, or for a failed run {'stage', 'text', "
         "'error_document'}." );
     m.def(
         "run_tle",
@@ -392,9 +390,9 @@ void bind_tle( nb::module_& m )
             return to_python( cfg::write_document( result->document, pr::tle_result_schema_version ) );
         },
         "path"_a, nb::kw_only(), "directory"_a = nb::none(),
-        "Runs a TLE description (spec 0023): SGP4's elements fitted to the orbit (an ephemeris, or a run's prediction "
-        "continued, two days when not said), written as a TLE and an OMM; the document (the orbit, the elements, the "
-        "fit's errors, the TLE's lines) as a dictionary. A failure raises lunorbit.Error and leaves error.json in the "
+        "Runs a TLE description: SGP4's elements fitted to the orbit (an ephemeris, or a run's prediction continued, "
+        "two days when not said), written as a TLE and an OMM; the document (the orbit, the elements, the fit's "
+        "errors, the TLE's lines) as a dictionary. A failure raises lunorbit.Error and leaves error.json in the "
         "products' directory." );
     m.def(
         "read_tle_result",

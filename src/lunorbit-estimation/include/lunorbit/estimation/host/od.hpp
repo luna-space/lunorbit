@@ -408,7 +408,7 @@ struct Layout
     }
     if ( p.model->view().mass_parameter < 0 )
     {
-        return std::unexpected{ error( "finite burns need the model's mass parameter (spec 0027 (3))" ) };
+        return std::unexpected{ error( "finite burns need the model's mass parameter" ) };
     }
     for ( std::size_t k = 0; k < p.burns.size(); ++k )
     {

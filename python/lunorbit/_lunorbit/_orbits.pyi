@@ -1,6 +1,4 @@
-"""
-The native part of lunorbit.orbits (spec 0042 section 4.4): see that module.
-"""
+"""The native part of lunorbit.orbits: see that module."""
 
 from collections.abc import Sequence
 from typing import Annotated, overload
@@ -26,17 +24,17 @@ def _anomaly(values: Annotated[NDArray[numpy.float64], dict(shape=(None,), order
     """Each anomaly as another (dynamics::anomaly)."""
 
 def _mean_elements(states: Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')], mu: float, j2: float, radius: float) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')]:
-    """Each row's Eckstein-Ustinov mean elements (spec 0021 (5a) to (5f))."""
+    """Each row's Eckstein-Ustinov mean elements."""
 
 def _osculating_state(mean: Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')], mu: float, j2: float, radius: float) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')]:
     """Each row of mean elements as its state: _mean_elements' inverse."""
 
 def _mean_argument_of_latitude(circular: Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')]) -> Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]:
-    """aop + M of each row of circular elements (spec 0021 (5e))."""
+    """aop + M of each row of circular elements."""
 
 class LambertSolution:
     """
-    One solution of Lambert's problem (spec 0042 section 4.4): the velocities at r1 and r2 [km/s], its full revolutions, and which of a revolution count's pair it is.
+    One solution of Lambert's problem: the velocities at r1 and r2 [km/s], its full revolutions, and which of a revolution count's pair it is.
     """
 
     @property
@@ -173,14 +171,12 @@ class KeplerianOrbit:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
     @overload
     def state(self, universe: lunorbit._lunorbit.universe.Universe, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ..., dynamics: str | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
-        The state the orbit is at an epoch, [x, y, z, vx, vy, vz] in km and km/s about `center` (the orbit's own by default) along `axes` (icrf by default, or one of the universe's; in axes that turn, the velocity relative to them): what a flight from a control point of this orbit starts at, to the bit where its dynamics are about the orbit's centre. Keplerian elements and an asymptote take their frame as fixed at the epoch; a Cartesian orbit's velocity is relative to its frame. A list or a grid of epochs gives a row an epoch. Named axes are read through `dynamics` (the universe's first by default). The universe resolved (load, resolved); the values as written, free or fixed (spec 0042 section 4.4).
+        The state the orbit is at an epoch, [x, y, z, vx, vy, vz] in km and km/s about `center` (the orbit's own by default) along `axes` (icrf by default, or one of the universe's; in axes that turn, the velocity relative to them): what a flight from a control point of this orbit starts at, to the bit where its dynamics are about the orbit's centre. Keplerian elements and an asymptote take their frame as fixed at the epoch; a Cartesian orbit's velocity is relative to its frame. A list or a grid of epochs gives a row an epoch. Named axes are read through `dynamics` (the universe's first by default). The universe resolved (load, resolved); the values as written, free or fixed.
         """
 
     @overload
@@ -194,7 +190,7 @@ class KeplerianOrbit:
 
 class CartesianOrbit:
     """
-    A Cartesian state about a body (spec 0032 section 10.1): the position in its axes and the velocity relative to them (the transport term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial components).
+    A Cartesian state about a body: the position in its axes and the velocity relative to them (the transport term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial components).
     """
 
     def __init__(self, *, center: str = ..., frame: str = ..., x: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., y: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., z: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., vx: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., vy: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., vz: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ...) -> None: ...
@@ -282,14 +278,12 @@ class CartesianOrbit:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
     @overload
     def state(self, universe: lunorbit._lunorbit.universe.Universe, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ..., dynamics: str | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
-        The state the orbit is at an epoch, [x, y, z, vx, vy, vz] in km and km/s about `center` (the orbit's own by default) along `axes` (icrf by default, or one of the universe's; in axes that turn, the velocity relative to them): what a flight from a control point of this orbit starts at, to the bit where its dynamics are about the orbit's centre. Keplerian elements and an asymptote take their frame as fixed at the epoch; a Cartesian orbit's velocity is relative to its frame. A list or a grid of epochs gives a row an epoch. Named axes are read through `dynamics` (the universe's first by default). The universe resolved (load, resolved); the values as written, free or fixed (spec 0042 section 4.4).
+        The state the orbit is at an epoch, [x, y, z, vx, vy, vz] in km and km/s about `center` (the orbit's own by default) along `axes` (icrf by default, or one of the universe's; in axes that turn, the velocity relative to them): what a flight from a control point of this orbit starts at, to the bit where its dynamics are about the orbit's centre. Keplerian elements and an asymptote take their frame as fixed at the epoch; a Cartesian orbit's velocity is relative to its frame. A list or a grid of epochs gives a row an epoch. Named axes are read through `dynamics` (the universe's first by default). The universe resolved (load, resolved); the values as written, free or fixed.
         """
 
     @overload
@@ -303,7 +297,7 @@ class CartesianOrbit:
 
 class AsymptoteOrbit:
     """
-    A hyperbola about a body by its asymptote (spec 0036 section 2.2): the periapsis radius, the speed at infinity, the asymptote's direction in the frame's axes, the angle of B in the B-plane from T (along S x z) towards R, and the true anomaly.
+    A hyperbola about a body by its asymptote: the periapsis radius, the speed at infinity, the asymptote's direction in the frame's axes, the angle of B in the B-plane from T (along S x z) towards R, and the true anomaly.
     """
 
     def __init__(self, *, center: str = ..., frame: str = ..., direction: str = 'incoming', periapsis_radius: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., v_infinity: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., right_ascension: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., declination: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., b_plane_angle: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., true_anomaly: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ...) -> None: ...
@@ -400,14 +394,12 @@ class AsymptoteOrbit:
 
     @staticmethod
     def table() -> object:
-        """
-        The field table as data (spec 0032 section 8.1): this type's and every type it reaches.
-        """
+        """The field table as data: this type's and every type it reaches."""
 
     @overload
     def state(self, universe: lunorbit._lunorbit.universe.Universe, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ..., dynamics: str | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
-        The state the orbit is at an epoch, [x, y, z, vx, vy, vz] in km and km/s about `center` (the orbit's own by default) along `axes` (icrf by default, or one of the universe's; in axes that turn, the velocity relative to them): what a flight from a control point of this orbit starts at, to the bit where its dynamics are about the orbit's centre. Keplerian elements and an asymptote take their frame as fixed at the epoch; a Cartesian orbit's velocity is relative to its frame. A list or a grid of epochs gives a row an epoch. Named axes are read through `dynamics` (the universe's first by default). The universe resolved (load, resolved); the values as written, free or fixed (spec 0042 section 4.4).
+        The state the orbit is at an epoch, [x, y, z, vx, vy, vz] in km and km/s about `center` (the orbit's own by default) along `axes` (icrf by default, or one of the universe's; in axes that turn, the velocity relative to them): what a flight from a control point of this orbit starts at, to the bit where its dynamics are about the orbit's centre. Keplerian elements and an asymptote take their frame as fixed at the epoch; a Cartesian orbit's velocity is relative to its frame. A list or a grid of epochs gives a row an epoch. Named axes are read through `dynamics` (the universe's first by default). The universe resolved (load, resolved); the values as written, free or fixed.
         """
 
     @overload

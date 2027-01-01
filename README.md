@@ -111,6 +111,8 @@ Earth's gravity field with the Sun and the Moon, sampled along the axes that tur
   [`examples/`](examples/) that the tests run, so the code on the pages runs.
 - [Coming from GODOT-1](docs/guide/coming-from-godot1.md): where each thing a GODOT-1 user does is here, what is
   different on purpose, and what is not here.
+- [Models and methods](docs/methods/README.md): the equations behind the results, with their sources, their accuracy
+  and their limits.
 - [The reference](docs/reference/README.md): every document's fields, made from the tables the reader uses.
 - [The commands](docs/guide/commands.md): `lunorbit-od`, `lunorbit-plan`, `lunorbit-passes`, `lunorbit-tle`,
   `lunorbit-events` and `lunorbit-ephemeris` run from files; `lunorbit-data` fetches the public data.

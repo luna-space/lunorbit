@@ -1321,7 +1321,7 @@ using Partials = std::vector< Eigen::Matrix< double, 6, point_inputs > >;
 
 [[nodiscard]] inline Error batch_error( const Error& e )
 {
-    return error( std::format( "the points' batch: {} (spec 0029 increment 2)", e.message ) );
+    return error( std::format( "the points' batch: {}", e.message ) );
 }
 
 // The points' rate partials: on the setup's batch where it has one (spec 0029 increment 2), else over the threads.
@@ -2156,8 +2156,8 @@ namespace detail::collocation_impl
     {
         return std::unexpected{ error(
             std::format(
-                "the start's {} {} is outside the path constraint's range (spec 0028 (82))",
-                path_name( t.path[c].function ), path_quantity( t.path[c].function, at ) ) ) };
+                "the start's {} {} is outside the path constraint's range", path_name( t.path[c].function ),
+                path_quantity( t.path[c].function, at ) ) ) };
     }
     for ( const double share : t.path[c].places ) // (91)
     {
@@ -2165,7 +2165,7 @@ namespace detail::collocation_impl
         {
             return std::unexpected{ error(
                 std::format(
-                    "the path constraint {}'s place {}: a share of the transfer's time from 0 to 1 (spec 0028 (91))",
+                    "the path constraint {}'s place {}: a share of the transfer's time from 0 to 1",
                     path_name( t.path[c].function ), share ) ) };
         }
     }
@@ -2273,13 +2273,11 @@ inline void add_path_slacks( Data& d )
         if ( !unit_share( share ) )
         {
             return std::unexpected{ error(
-                std::format(
-                    "a lifted place's share {}: of the transfer's time, from 0 to 1 (spec 0029 (35))", share ) ) };
+                std::format( "a lifted place's share {}: of the transfer's time, from 0 to 1", share ) ) };
         }
         if ( !d.law() )
         {
-            return std::unexpected{ error(
-                "lifted places need the transfer's law, 2 nodes or more (spec 0029 (35))" ) };
+            return std::unexpected{ error( "lifted places need the transfer's law, 2 nodes or more" ) };
         }
         const double point = share * 2.0 * n;
         if ( const double whole = std::round( point ); std::fabs( point - whole ) <= 1e-9 )
@@ -2329,7 +2327,7 @@ inline void set_lifts( const Data& d, Eigen::VectorXd& z )
     {
         return std::unexpected{ error(
             "the fastest transfer takes the model's fraction and a free duration; the least propellant a given "
-            "duration and a free fraction (spec 0028 (36) to (38))" ) };
+            "duration and a free fraction" ) };
     }
     const bool bounded = 0.0 < t.fraction_min && t.fraction_min <= t.fraction_max && t.fraction_max < 1.0; // not NaN
     if ( free && !bounded )
@@ -2586,8 +2584,7 @@ inline void turn( dynamics::AveragedState< double >& x, double angle )
     if ( std::isnan( t.raan ) )
     {
         return std::unexpected{ error(
-            "a free start node needs the target's node: with both free every start node is as good (spec 0028 "
-            "(56))" ) };
+            "a free start node needs the target's node: with both free every start node is as good" ) };
     }
     const TransferSetup aimed = guess_transfer( s.transfer );
     const Eigen::VectorXd guess = transfer_guess( aimed );

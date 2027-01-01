@@ -620,7 +620,7 @@ struct Weights
         return std::unexpected{ error(
             "at least 4 intervals, positive limits, a model with mu, a margin of at least 1, a positive slewing "
             "weight, a jerk weight of 0 or more, a cone within ( 0, 1 ] rad, a positive smoothing multiple, a refusal "
-            "of at least 1 (spec 0029 (5), (8), (28), (30), (31), (36), (38))" ) };
+            "of at least 1" ) };
     }
     Vec3d sun = Vec3d::Zero();
     if ( s.sun )
@@ -643,8 +643,7 @@ struct Weights
     if ( !( sun.norm() > 0.0 ) )
     {
         return std::unexpected{ error(
-            "the Sun's direction: given, the model's bodies, eclipses or zone, or at its bodies' epoch (spec 0029 "
-            "(2))" ) };
+            "the Sun's direction: given, the model's bodies, eclipses or zone, or at its bodies' epoch" ) };
     }
     sun = unit( sun );
     auto d = std::make_shared< Data >(

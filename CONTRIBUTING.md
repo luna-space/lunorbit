@@ -49,9 +49,13 @@ cmake --preset gate && cmake --build --preset gate && ctest --preset gate
   types in `CamelCase`, functions and variables in `snake_case`. Errors are returned as `std::expected`, not
   thrown; the model code that also runs on a device allocates nothing and has no virtual functions.
 - **The Python interface.** A public name added, removed or renamed gets its line in `python/public_api.yaml`
-  (`python3 tools/api_inventory.py`), and the type stubs are regenerated (`tools/gen_stubs.sh`).
+  (`python3 tools/api_inventory.py`) and its name on its module's page in `docs/api/`, and the type stubs are
+  regenerated (`tools/gen_stubs.sh`).
 - **The guide.** Its code blocks are regions of the programs in `examples/`, which the tests build and run
-  (`tools/check_docs.py`): update the page when what it shows changes.
+  (`tools/check_docs.py`): update the page when what it shows changes. A change to a model or a method changes its page
+  in `docs/methods/` too.
+- **The documentation site** is built by Sphinx from `docs/`, with the packages of `docs/requirements.txt` in
+  `.venv-docs`: `.venv-docs/bin/sphinx-build -W -b html docs build/site`. The gate builds it where that folder exists.
 - **Licence notice.** Each new source file starts with the MPL-2.0 notice of the existing files
   (`tools/check_notices.py --fix` writes it); the gate checks it.
 - **Dependencies and other people's code.** A new dependency, or code or data taken from another project, is

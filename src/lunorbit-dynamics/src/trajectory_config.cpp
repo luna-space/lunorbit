@@ -52,8 +52,8 @@ std::expected< TrajectoryDescription, std::vector< Error > > read_checked(
     {
         return std::unexpected{ std::vector{ c.error(
             "arcs", arcs->position,
-            "a trajectory's entries are its `timeline` since schema_version 2 (spec 0032 section 12): its states as "
-            "`type: control` entries, `start: match` as a `type: match` entry, `duration` and `until` as `end`" ) } };
+            "a trajectory's entries are its `timeline` since schema_version 2: its states as `type: control` entries, "
+            "`start: match` as a `type: match` entry, `duration` and `until` as `end`" ) } };
     }
     declare( c, universe );
     auto t = config::read_document_errors< TrajectoryDescription >( tree, trajectory_schema_version, c );

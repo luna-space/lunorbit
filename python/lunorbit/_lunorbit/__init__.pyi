@@ -1,5 +1,5 @@
 """
-lunorbit: flight dynamics. The universe, the trajectory and its flight, problems, orbit determination, products: each in its module (spec 0042).
+lunorbit: flight dynamics. The universe, the trajectory and its flight, problems, orbit determination, products: each in its module.
 """
 
 from collections.abc import Sequence
@@ -69,7 +69,7 @@ class Epoch:
 
     def to(self, scale: str) -> Epoch:
         """
-        The same instant in another scale: exact between UTC, TAI, TT and GPS; to TDB by the series the engine uses (about 10 microseconds, spec 0011 (2)) and from TDB by its inverse, so there and back is the same epoch.
+        The same instant in another scale: exact between UTC, TAI, TT and GPS; to TDB by the series the engine uses (about 10 microseconds) and from TDB by its inverse, so there and back is the same epoch.
         """
 
     def utc(self) -> Epoch:
@@ -189,7 +189,7 @@ class Epoch:
 
 def quantity(text: str, unit: str) -> float:
     """
-    The value of 'value unit' text in the unit given, as lunorbit's files read units (spec 0007): quantity('10000 km', 'km') is 10000.0, quantity('0.3 N', 'mN') 300.0, quantity('53 deg', 'rad') 0.925...; symbols m, cm, mm, km, au, s, min, h, d, Hz, kHz, MHz, GHz, kg, g, N, mN, kN, rad, deg, with powers and one '/'. Decimal prefixes apply to the text (a value in its own unit reads exactly). ValueError for a missing unit, another dimension, an unknown symbol or a bad number.
+    The value of 'value unit' text in the unit given, as lunorbit's files read units: quantity('10000 km', 'km') is 10000.0, quantity('0.3 N', 'mN') 300.0, quantity('53 deg', 'rad') 0.925...; symbols m, cm, mm, km, au, s, min, h, d, Hz, kHz, MHz, GHz, kg, g, N, mN, kN, rad, deg, with powers and one '/'. Decimal prefixes apply to the text (a value in its own unit reads exactly). ValueError for a missing unit, another dimension, an unknown symbol or a bad number.
     """
 
 cuda: bool = ...
@@ -222,7 +222,7 @@ def _quantity(text: str, unit: str) -> float:
 
 def _tables(kind: str) -> object:
     """
-    A document kind's table document (spec 0032 section 8.1): its root type and every type it reaches.
+    A document kind's table document: its root type and every type it reaches.
     """
 
 def _kinds() -> list:

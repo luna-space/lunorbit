@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The command line of the wheel (spec 0018): one OD run from its file.
+"""The command line of the wheel: one OD run from its file.
 
     lunorbit-od RUN.yaml [--directory DIR]
 
 Runs the description, writes its products (the result document, the residuals table, the OEM) into the products'
 directory (the run file's `products.directory`, or DIR), prints one line and exits 0. A failed run prints its error,
-leaves the error document `error.json` in the products' directory and exits with a status that says where it stopped
-(spec 0018, "Failures"): 2 at the description, the model, the fixes or the previous run (an input), 3 at the estimation
-or the prediction, 4 at the products. Status 1 is an error outside a run.
+leaves the error document `error.json` in the products' directory and exits with a status that says where it stopped:
+2 at the description, the model, the fixes or the previous run (an input), 3 at the estimation or the prediction, 4 at
+the products. Status 1 is an error outside a run.
 """
 
 import argparse

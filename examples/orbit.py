@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/flights.md, sections 1 to 5 (the interface's acceptance script A4, ADR-0036): an orbit
-flown from its elements in a field of degree 8 with drag, the Sun and the Moon; where it is at epochs, in the
-Earth-fixed axes; functions of its state; what the drag does; its ground track plotted. Run by ctest when the Python
-bindings are built:
+"""The program behind docs/guide/flights.md, sections 1 to 5: an orbit flown from its elements in a field of degree 8
+with drag, the Sun and the Moon; where it is at epochs, in the Earth-fixed axes; functions of its state; what the drag
+does; its ground track plotted. Run by ctest when the Python bindings are built:
 
     PYTHONPATH=build/gate/python python examples/orbit.py [ground_track.png]
 """

@@ -1,8 +1,8 @@
 # The model: `kind: model`
 
-<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->
+<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->
 
-A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]` (spec 0032 section 1.2). Limits are in the internal unit. The document's root type comes first.
+A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]`, explained in the guide's [scenario page](../guide/scenarios.md). Limits are in the internal unit. The document's root type comes first.
 
 ## Model
 
@@ -16,9 +16,9 @@ A document: `kind: model`.
 | `bodies` | list of [Body](#body) |  | required |  | Bodies, by unique name. |
 | `parameters` | list of [Parameter](#parameter) |  |  |  | Parameters, by unique name. |
 | `earth_orientation` | [EarthOrientation](#earthorientation) |  |  |  | The Earth's orientation, needed by spherical_harmonics and drag; relative paths as for the ephemerides. |
-| `orientations` | list of path |  |  |  | Binary PCK files of a field's axes about another body (pa, me; spec 0035); relative paths as for the ephemerides. |
+| `orientations` | list of path |  |  |  | Binary PCK files of a field's axes about another body (pa, me); relative paths as for the ephemerides. |
 | `constants` | list of path |  |  |  | Text kernels of a field's axes about another body: the frame kernel of pa and me, the IAU constants of iau; relative paths as for the ephemerides. |
-| `spacecraft` | [Spacecraft](#spacecraft) |  |  |  | The spacecraft: its mass, once for every term (spec 0027). |
+| `spacecraft` | [Spacecraft](#spacecraft) |  |  |  | The spacecraft: its mass, once for every term. |
 | `dynamics` | [Dynamics](#dynamics) |  | required |  | The dynamics. |
 
 ## Body
@@ -54,7 +54,7 @@ A model parameter: forces refer to it by name; its value can be changed, or diff
 
 ## EarthOrientation
 
-The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).
+The Earth's orientation, ITRF to ICRF (IERS Conventions 2010).
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -63,17 +63,17 @@ The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).
 
 ## Spacecraft
 
-What belongs to the spacecraft, once for every term (spec 0027): with it, no drag or radiation pressure term gives a mass or a mass_parameter of its own.
+What belongs to the spacecraft, once for every term: with it, no drag or radiation pressure term gives a mass or a mass_parameter of its own.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
 | `mass` | quantity | kg, g | required |  | The mass of every term with a mass. |
-| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg] (spec 0026): every term with a mass acts on mass / its value. |
-| `thrusters` | list of [Thruster](#thruster) |  |  |  | Its thrusters, by unique name (spec 0027). |
+| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg]: every term with a mass acts on mass / its value. |
+| `thrusters` | list of [Thruster](#thruster) |  |  |  | Its thrusters, by unique name. |
 
 ## Thruster
 
-A thruster of the spacecraft (spec 0027).
+A thruster of the spacecraft.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -137,7 +137,7 @@ An alternative: `type: third_body`.
 
 ## SphericalHarmonics
 
-Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree` (spec 0012): the Earth's in ITRF, another body's in the axes of its `model` (spec 0035).
+Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree`: the Earth's in ITRF, another body's in the axes of its `model`.
 
 An alternative: `type: spherical_harmonics`.
 
@@ -153,7 +153,7 @@ An alternative: `type: spherical_harmonics`.
 
 ## Drag
 
-Cannonball drag in the centre's atmosphere, co-rotating with ITRF (spec 0014); the centre (the Earth) needs a shape, and the model earth_orientation.
+Cannonball drag in the centre's atmosphere, co-rotating with ITRF; the centre (the Earth) needs a shape, and the model earth_orientation.
 
 An alternative: `type: drag`.
 
@@ -162,10 +162,10 @@ An alternative: `type: drag`.
 | `body` | text |  | required |  | The centre; the Earth. |
 | `scale` | text |  |  |  | Parameter that multiplies the acceleration (cd: 1 and scale: Cd estimate cd). |
 | `area` | quantity | m^2, km^2 | required |  | Cross-section area. |
-| `mass` | quantity | kg, g | `0 kg` |  | Mass; none where the model has a spacecraft (spec 0027). |
+| `mass` | quantity | kg, g | `0 kg` |  | Mass; none where the model has a spacecraft. |
 | `cd` | number |  | required |  | Drag coefficient. |
 | `atmosphere` | one of `exponential` ([ExponentialAtmosphere](#exponentialatmosphere)), `nrlmsise00` ([Nrlmsise00Atmosphere](#nrlmsise00atmosphere)) |  | required |  | Density model. |
-| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none. |
+| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and radiation pressure term or on none. |
 
 ## ExponentialAtmosphere
 
@@ -181,7 +181,7 @@ An alternative: `type: exponential`.
 
 ## Nrlmsise00Atmosphere
 
-NRLMSISE-00's effective mass density for drag (spec 0016), with every switch on and the Ap array (or the daily Ap).
+NRLMSISE-00's effective mass density for drag, with every switch on and the Ap array (or the daily Ap).
 
 An alternative: `type: nrlmsise00`.
 
@@ -192,7 +192,7 @@ An alternative: `type: nrlmsise00`.
 
 ## SolarRadiationPressure
 
-Cannonball solar radiation pressure with a conical shadow (spec 0014); occulters and the Sun need a shape (their radii).
+Cannonball solar radiation pressure with a conical shadow; occulters and the Sun need a shape (their radii).
 
 An alternative: `type: solar_radiation_pressure`.
 
@@ -201,14 +201,14 @@ An alternative: `type: solar_radiation_pressure`.
 | `body` | text |  | required |  | The source; the Sun. |
 | `scale` | text |  |  |  | Parameter that multiplies the acceleration (cr: 1 and scale: Cr estimate cr). |
 | `area` | quantity | m^2, km^2 | required |  | Cross-section area. |
-| `mass` | quantity | kg, g | `0 kg` |  | Mass; none where the model has a spacecraft (spec 0027). |
+| `mass` | quantity | kg, g | `0 kg` |  | Mass; none where the model has a spacecraft. |
 | `cr` | number |  | required |  | Reflectivity coefficient. |
 | `occulters` | list of text |  |  |  | Bodies that cast shadows (at most four); the centre may be one. |
-| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none. |
+| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and radiation pressure term or on none. |
 
 ## Empirical
 
-Accelerations in the radial, along-track and cross-track directions about the centre (spec 0014): constant, and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each component is a parameter whose value is the acceleration in km/s^2.
+Accelerations in the radial, along-track and cross-track directions about the centre: constant, and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each component is a parameter whose value is the acceleration in km/s^2.
 
 An alternative: `type: empirical`.
 
@@ -227,7 +227,7 @@ An alternative: `type: empirical`.
 
 ## SolidTides
 
-The solid Earth tides of the IERS Conventions 2010 (spec 0016): the changes of the centre's geopotential coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.
+The solid Earth tides of the IERS Conventions 2010: the changes of the centre's geopotential coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.
 
 An alternative: `type: solid_tides`.
 
@@ -241,7 +241,7 @@ An alternative: `type: solid_tides`.
 
 ## Thrust
 
-A thruster's thrust over the spacecraft's mass, with its mass flow (spec 0027): three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.
+A thruster's thrust over the spacecraft's mass, with its mass flow: three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.
 
 An alternative: `type: thrust`.
 
@@ -257,11 +257,11 @@ An alternative: `type: thrust`.
 | `thruster` | text |  |  |  | The spacecraft's thruster: its specific impulse. |
 | `specific_impulse` | quantity | s, min, h, d | `0 s` |  | Specific impulse; none with a spacecraft. |
 | `mass` | quantity | kg, g | `0 kg` |  | Mass; none where the model has a spacecraft. |
-| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg] (spec 0026); none where the model has a spacecraft. |
+| `mass_parameter` | text |  |  |  | Parameter that is the spacecraft's mass [kg]; none where the model has a spacecraft. |
 
 ## CircularThreeBody
 
-The circular restricted three-body problem (spec 0032 section 11): the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.
+The circular restricted three-body problem: the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.
 
 An alternative: `type: cr3bp`.
 
@@ -274,7 +274,7 @@ An alternative: `type: cr3bp`.
 
 ## Bicircular
 
-The bicircular model (spec 0032 section 11): the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.
+The bicircular model: the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.
 
 An alternative: `type: bicircular`.
 

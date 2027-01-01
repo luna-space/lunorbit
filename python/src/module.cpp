@@ -263,7 +263,7 @@ PySegmentedArc propagate_segments_py(
 NB_MODULE( _lunorbit, m )
 {
     m.doc() = "lunorbit: flight dynamics. The universe, the trajectory and its flight, problems, orbit determination, "
-              "products: each in its module (spec 0042).";
+              "products: each in its module.";
     m.attr( "__version__" ) = LUNORBIT_VERSION; // the CMake project's version (python/CMakeLists.txt)
     // A text that is no line of the type it is given for is an exception where it is taken, not a print on stderr too.
     nb::set_implicit_cast_warnings( false );
@@ -278,17 +278,17 @@ NB_MODULE( _lunorbit, m )
     // scenario's binder (which needs lunorbit.trajectory's adjustable values first).
     nb::module_ universe = m.def_submodule(
         "universe",
-        "The universe (spec 0042 section 4.2): its bodies, axes, stations, spacecraft and dynamics with their forces, "
-        "read from and written to its document, and evaluated: a point's state about another along named axes, the "
-        "rotation and the transform between two axes; the stations' geometry." );
+        "The universe: its bodies, axes, stations, spacecraft and dynamics with their forces, read from and written "
+        "to its document, and evaluated: a point's state about another along named axes, the rotation and the "
+        "transform between two axes; the stations' geometry." );
     // lunorbit.model (spec 0042 section 4.5, part 5): the engine's model, outside the interface's front.
     nb::module_ model = m.def_submodule(
         "model",
-        "The engine's model (spec 0042 section 4.5, part 5): what a universe's dynamics builds "
-        "(Universe.model). Its description and file (the model files the run and plan files name), the built "
-        "Model, and the propagations of a model: with dense output, with partials to the start, the parameters and "
-        "the epoch, and in segments. A script flies a universe (lunorbit.propagate, lunorbit.trajectory); this is "
-        "the layer under it, for the model files, the transfer design's flights and the engine's own checks." );
+        "The engine's model: what a universe's dynamics builds (Universe.model). Its description and file (the model "
+        "files the run and plan files name), the built Model, and the propagations of a model: with dense output, "
+        "with partials to the start, the parameters and the epoch, and in segments. A script flies a universe "
+        "(lunorbit.propagate, lunorbit.trajectory); this is the layer under it, for the model files, the transfer "
+        "design's flights and the engine's own checks." );
 
     // Descriptions (the same types, fields and documentation as the documents'). The forces and their parts.
     bind_described< dyn::ShapeDescription >( universe, "Shape" );
@@ -384,15 +384,14 @@ NB_MODULE( _lunorbit, m )
             return *v;
         },
         "text"_a, "unit"_a,
-        "The value of 'value unit' text in the unit given, as lunorbit's files read units (spec 0007): "
-        "quantity('10000 km', 'km') is 10000.0, quantity('0.3 N', 'mN') 300.0, quantity('53 deg', 'rad') 0.925...; "
-        "symbols m, cm, mm, km, au, s, min, h, d, Hz, kHz, MHz, GHz, kg, g, N, mN, kN, rad, deg, with powers and "
-        "one '/'. Decimal prefixes apply to the text (a value in its own unit reads exactly). ValueError for a "
-        "missing unit, another dimension, an unknown symbol or a bad number." );
+        "The value of 'value unit' text in the unit given, as lunorbit's files read units: quantity('10000 km', 'km') "
+        "is 10000.0, quantity('0.3 N', 'mN') 300.0, quantity('53 deg', 'rad') 0.925...; symbols m, cm, mm, km, au, s, "
+        "min, h, d, Hz, kHz, MHz, GHz, kg, g, N, mN, kN, rad, deg, with powers and one '/'. Decimal prefixes apply to "
+        "the text (a value in its own unit reads exactly). ValueError for a missing unit, another dimension, an "
+        "unknown symbol or a bad number." );
 
     // Propagation.
-    nb::class_< PyTrajectory >(
-        model, "Trajectory", "A propagated arc with dense output (spec 0003's stored trajectory)." )
+    nb::class_< PyTrajectory >( model, "Trajectory", "A propagated arc with dense output." )
         .def_prop_ro(
             "start", []( const PyTrajectory& t )
             { return std::visit( []( const auto& p ) { return p.start; }, t.trajectory ); } )
@@ -446,10 +445,9 @@ NB_MODULE( _lunorbit, m )
         },
         "model"_a, "t0"_a, "x0"_a, "t1"_a, nb::kw_only(), "method"_a = "dop853", "step"_a = nb::none(), "order"_a = 10,
         "rtol"_a = nb::none(), "atol"_a = nb::none(), nb::call_guard< nb::gil_scoped_release >(),
-        "Propagates x0 = (r [km], v [km/s]) from t0 to t1 with the nominal parameters. method='dop853' (default: "
-        "rtol = atol = 1e-12) or 'stormer_cowell' (spec 0013: a fixed step in seconds, by default from the step rule "
-        "for orders 8, 10 and 12; the order 4 to 14; rtol and "
-        "atol of its DOP853 start and end piece, default 1e-13)." );
+        "Propagates x0 = (r [km], v [km/s]) from t0 to t1 with the nominal parameters. method='dop853' (default: rtol "
+        "= atol = 1e-12) or 'stormer_cowell' (a fixed step in seconds, by default from the step rule for orders 8, 10 "
+        "and 12; the order 4 to 14; rtol and atol of its DOP853 start and end piece, default 1e-13)." );
 
     nb::class_< dyn::LocalDerivatives >( model, "Derivatives", "The state and its derivatives at an epoch of an arc." )
         .def_ro( "x", &dyn::LocalDerivatives::x )
@@ -513,8 +511,7 @@ NB_MODULE( _lunorbit, m )
         .def_ro(
             "psi", &SegmentDerivatives::psi,
             "d x / d p by parameter name: one column, or one per segment for a parameter in `segments`" );
-    nb::class_< PySegmentedArc >(
-        model, "SegmentedArc", "An arc in segments, with parameter values per segment (spec 0014, \"Segments\")." )
+    nb::class_< PySegmentedArc >( model, "SegmentedArc", "An arc in segments, with parameter values per segment." )
         .def_prop_ro(
             "epochs",
             []( const PySegmentedArc& a ) { return std::visit( []( const auto& arc ) { return arc.epochs; }, a.arc ); },
@@ -545,15 +542,14 @@ NB_MODULE( _lunorbit, m )
         "step"_a = nb::none(), "order"_a = 10, "rtol"_a = nb::none(), "atol"_a = nb::none(), nb::keep_alive< 0, 1 >(),
         nb::call_guard< nb::gil_scoped_release >(),
         "Propagates in segments split at `boundaries` (epochs strictly between t0 and t1), with derivatives with "
-        "respect to x0, every model parameter and, with epoch=True, the initial epoch (spec 0014). A parameter in "
-        "`segments` takes one value per segment (len(boundaries) + 1 values); the others one value, from "
-        "`parameters` or nominal. method, step, order, rtol and atol as for propagate." );
+        "respect to x0, every model parameter and, with epoch=True, the initial epoch. A parameter in `segments` "
+        "takes one value per segment (len(boundaries) + 1 values); the others one value, from `parameters` or "
+        "nominal. method, step, order, rtol and atol as for propagate." );
 
     // lunorbit.products' native area (spec 0042 section 4.5, part 4): the orbit ephemeris message's classes here,
     // before the signatures that name them (a prediction's `oem`, the passes, the TLE's fit); the passes, the TLEs,
     // the events and the ephemerides below; the public module is python/lunorbit/products.py.
-    nb::module_ products = m.def_submodule(
-        "_products", "The native part of lunorbit.products (spec 0042 section 4.5): see that module." );
+    nb::module_ products = m.def_submodule( "_products", "The native part of lunorbit.products: see that module." );
     lunorbit_python::bind_products( products );
     // The stations' functions (lunorbit.universe, made above).
     lunorbit_python::bind_stations( universe );
@@ -561,15 +557,14 @@ NB_MODULE( _lunorbit, m )
     // the flight's signatures name.
     nb::module_ trajectory = m.def_submodule(
         "trajectory",
-        "The trajectory (spec 0042 section 4.3): a spacecraft's timeline of control points, arcs, impulses and "
-        "matches, read from and written to its document, and flown; propagate, the flight of one orbit from a "
-        "state; the flight, which answers for the spacecraft's state, its mass and any function's value at epochs, "
-        "for the crossings and for the times a condition holds, as interval sets." );
+        "The trajectory: a spacecraft's timeline of control points, arcs, impulses and matches, read from and written "
+        "to its document, and flown; propagate, the flight of one orbit from a state; the flight, which answers for "
+        "the spacecraft's state, its mass and any function's value at epochs, for the crossings and for the times a "
+        "condition holds, as interval sets." );
     lunorbit_python::bind_intervals( trajectory );
     // lunorbit.orbits' native area (spec 0042 section 4.4): the rows' functions here, the documents' orbits by the
     // scenario's binder; the public module is python/lunorbit/orbits.py, which adds what is written in Python.
-    nb::module_ orbits =
-        m.def_submodule( "_orbits", "The native part of lunorbit.orbits (spec 0042 section 4.4): see that module." );
+    nb::module_ orbits = m.def_submodule( "_orbits", "The native part of lunorbit.orbits: see that module." );
     lunorbit_python::bind_orbit_functions( orbits );
     lunorbit_python::bind_elements( model );
     lunorbit_python::bind_passes( products );
@@ -579,24 +574,20 @@ NB_MODULE( _lunorbit, m )
     // lunorbit.problem's native area (spec 0042 section 4.5): the solver's report here, the problem, the scenario
     // and the solve by the scenario's binder; the public module is python/lunorbit/problem.py, with the tools
     // written in Python (scans, drafts, finite burns).
-    nb::module_ problem =
-        m.def_submodule( "_problem", "The native part of lunorbit.problem (spec 0042 section 4.5): see that module." );
+    nb::module_ problem = m.def_submodule( "_problem", "The native part of lunorbit.problem: see that module." );
     lunorbit_python::bind_solver( m, problem );
 #ifdef LUNORBIT_PYTHON_TRANSFERS
     // lunorbit.transfer's native area (spec 0042 section 4.5, part 2), in the builds with the transfer design alone
     // (LUNORBIT_TRANSFER_DESIGN, python/CMakeLists.txt); the public module is python/lunorbit/transfer.py.
-    nb::module_ transfer = m.def_submodule(
-        "_transfer", "The native part of lunorbit.transfer (spec 0042 section 4.5): see that module." );
+    nb::module_ transfer = m.def_submodule( "_transfer", "The native part of lunorbit.transfer: see that module." );
     lunorbit_python::bind_transfers( transfer );
 #endif
     lunorbit_python::bind_scenario( m );
     // lunorbit.od's and lunorbit.plan's native areas (spec 0042 section 4.5, part 3), after the classes their
     // signatures name (the universe, the documents' orbits, the OEM): the prediction before the result that gives it;
     // the public modules are python/lunorbit/od.py and plan.py.
-    nb::module_ od =
-        m.def_submodule( "_od", "The native part of lunorbit.od (spec 0042 section 4.5): see that module." );
-    nb::module_ plan =
-        m.def_submodule( "_plan", "The native part of lunorbit.plan (spec 0042 section 4.5): see that module." );
+    nb::module_ od = m.def_submodule( "_od", "The native part of lunorbit.od: see that module." );
+    nb::module_ plan = m.def_submodule( "_plan", "The native part of lunorbit.plan: see that module." );
     lunorbit_python::bind_prediction( od );
     lunorbit_python::bind_estimation( model, od );
     lunorbit_python::bind_runs( od, plan );

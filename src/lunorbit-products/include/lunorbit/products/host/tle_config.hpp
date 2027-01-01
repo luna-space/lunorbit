@@ -179,7 +179,7 @@ struct lunorbit::config::Describe< lunorbit::products::TleFitDescription >
 {
     using T = lunorbit::products::TleFitDescription;
     static constexpr std::string_view name = "TleFit";
-    static constexpr std::string_view doc = "The fit (spec 0023 (3)).";
+    static constexpr std::string_view doc = "The fit.";
     static constexpr auto fields = std::tuple{
         field( "step", &T::step, "The ephemeris sampled every step.", units::time ).optional(),
         field(
@@ -232,12 +232,11 @@ struct lunorbit::config::Describe< lunorbit::products::TleDescription >
     using T = lunorbit::products::TleDescription;
     static constexpr std::string_view name = "Tle";
     static constexpr std::string_view kind = "tle";
-    static constexpr std::string_view doc =
-        "SGP4's elements fitted to an ephemeris, written as a TLE and an OMM (spec 0023).";
+    static constexpr std::string_view doc = "SGP4's elements fitted to an ephemeris, written as a TLE and an OMM.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "A name, in the document." ).optional(),
         field( "orbit", &T::orbit, "The orbit: an ephemeris, or a run's prediction continued." ),
-        field( "earth_orientation", &T::earth_orientation, "ITRF to TEME's sidereal time and pole (spec 0011)." ),
+        field( "earth_orientation", &T::earth_orientation, "ITRF to TEME's sidereal time and pole." ),
         field( "fit", &T::fit, "The fit." ).optional(),
         field( "object", &T::object, "The object's identifiers." ).optional(),
         field( "products", &T::products, "The products." ).optional(),
@@ -331,7 +330,7 @@ struct lunorbit::config::Describe< lunorbit::products::TleDocument >
     using T = lunorbit::products::TleDocument;
     static constexpr std::string_view name = "TleDocument";
     static constexpr std::string_view kind = "tle_result";
-    static constexpr std::string_view doc = "What `lunorbit-tle` fitted (spec 0023, 'The file contract').";
+    static constexpr std::string_view doc = "What `lunorbit-tle` fitted.";
     static constexpr auto fields = std::tuple{
         field( "engine_version", &T::engine_version, "The lunorbit that made it." ),
         field( "name", &T::name, "The description's name." ).optional(),

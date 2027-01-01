@@ -52,7 +52,7 @@ using Mean = dyn::MeanElements< double, tf::TimeScale::TDB >;
 void bind_elements( nb::module_& m )
 {
     using El = dyn::Elements< double >;
-    nb::class_< Mean >( m, "MeanElements", "Elements averaged over a nodal period (spec 0021 (3), (4))." )
+    nb::class_< Mean >( m, "MeanElements", "Elements averaged over a nodal period." )
         .def_prop_ro(
             "elements",
             []( const Mean& mean )
@@ -94,8 +94,7 @@ void bind_elements( nb::module_& m )
         },
         "model"_a, "t0"_a, "x0"_a, "mu"_a, nb::kw_only(), "panels"_a = 96, nb::call_guard< nb::gil_scoped_release >(),
         "The mean elements of the model's orbit from x0 at t0 (ICRF): the osculating elements averaged over the first "
-        "nodal period after t0, from one ascending node to the next (spec 0021 (3), (4)); `panels` of eight "
-        "Gauss-Legendre nodes." );
+        "nodal period after t0, from one ascending node to the next; `panels` of eight Gauss-Legendre nodes." );
 }
 
 } // namespace

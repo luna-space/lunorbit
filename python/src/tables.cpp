@@ -237,7 +237,7 @@ void bind_tables( nb::module_& m )
         "text"_a, "unit"_a, "A quantity's text in the unit given; unit '1' a ratio (a number, or a number and '%')." );
     m.def(
         "_tables", []( const std::string& kind ) { return to_python( kind_tables( kind ) ); }, "kind"_a,
-        "A document kind's table document (spec 0032 section 8.1): its root type and every type it reaches." );
+        "A document kind's table document: its root type and every type it reaches." );
     m.def(
         "_kinds",
         []()

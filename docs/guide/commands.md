@@ -7,7 +7,7 @@ from a shell give the same files. The seventh fetches the public data files.
 | Command | Its file | Writes | From Python |
 |---|---|---|---|
 | `lunorbit-od RUN.yaml` | [an orbit determination run](../reference/run.md) | the result document, the residuals' table, the predicted orbit as an OEM | `lunorbit.od.run` ([Orbit determination in Python](od.md)) |
-| `lunorbit-plan PLAN.yaml` | [a manoeuvre plan](../reference/plan.md) | the plan document, the orbit with its burns as an OEM | `lunorbit.plan.run` |
+| `lunorbit-plan PLAN.yaml` | [a manoeuvre plan](../reference/plan.md) | the plan document, the orbit with its burns as an OEM | `lunorbit.plan.run` ([The manoeuvre planner](planning.md)) |
 | `lunorbit-passes PASSES.yaml` | [ground station passes](../reference/passes.md) | the passes document, a pointing table | `lunorbit.products.run_passes` ([Orbit files, passes and TLEs](products.md)) |
 | `lunorbit-tle TLE.yaml` | [a TLE fitted to an orbit](../reference/tle.md) | the TLE, the OMM, the fit's errors | `lunorbit.products.run_tle` |
 | `lunorbit-events EVENTS.yaml` | [orbit events](../reference/events.md) | the events document, a ground track's table | `lunorbit.products.run_events` |

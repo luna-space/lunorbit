@@ -1,12 +1,12 @@
 # The TLE fit: `kind: tle`
 
-<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->
+<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->
 
-A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]` (spec 0032 section 1.2). Limits are in the internal unit. The document's root type comes first.
+A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]`, explained in the guide's [scenario page](../guide/scenarios.md). Limits are in the internal unit. The document's root type comes first.
 
 ## Tle
 
-SGP4's elements fitted to an ephemeris, written as a TLE and an OMM (spec 0023).
+SGP4's elements fitted to an ephemeris, written as a TLE and an OMM.
 
 A document: `kind: tle`.
 
@@ -14,7 +14,7 @@ A document: `kind: tle`.
 |---|---|---|---|---|---|
 | `name` | text |  |  |  | A name, in the document. |
 | `orbit` | [TleOrbit](#tleorbit) |  | required |  | The orbit: an ephemeris, or a run's prediction continued. |
-| `earth_orientation` | [EarthOrientation](#earthorientation) |  | required |  | ITRF to TEME's sidereal time and pole (spec 0011). |
+| `earth_orientation` | [EarthOrientation](#earthorientation) |  | required |  | ITRF to TEME's sidereal time and pole. |
 | `fit` | [TleFit](#tlefit) |  |  |  | The fit. |
 | `object` | [TleObject](#tleobject) |  |  |  | The object's identifiers. |
 | `products` | [TleProducts](#tleproducts) |  |  |  | The products. |
@@ -34,7 +34,7 @@ The orbit the elements are fitted to: an ephemeris (a CCSDS OEM), or a run's pre
 
 ## EarthOrientation
 
-The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).
+The Earth's orientation, ITRF to ICRF (IERS Conventions 2010).
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -43,7 +43,7 @@ The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).
 
 ## TleFit
 
-The fit (spec 0023 (3)).
+The fit.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|

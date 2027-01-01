@@ -30,15 +30,23 @@ Before 1.0.0 a release may change a name; [`CHANGELOG.md`](../../CHANGELOG.md) s
 | solve Lambert's problem over a grid of dates: a porkchop table | [Orbits](orbits.md), sections 5 and 6 | `porkchop.py` |
 | determine an orbit from navigation fixes, read its residuals and covariance, predict it | [Orbit determination in Python](od.md) | `orbit_determination.py` |
 | write an orbit file, find a station's passes, fit a TLE | [Orbit files, passes and TLEs](products.md) | `products.py` |
+| plan the burns that keep a height, turn a plane or meet a phase | [The manoeuvre planner](planning.md) | `planning.py` |
+| write a first guess by a tool of your own, solve it at many departures, turn its impulses into burns | [First guesses, scans and finite burns](guesses.md) | `scenario_guess.py` |
+| find a periodic orbit of the three-body problem, its family and its manifolds | [The three-body problem](three-body.md) | `scenario_cr3bp.py`, `scenario_periodic_orbits.py`, `scenario_manifolds.py` |
+| fly a halo orbit in the ephemerides, a transfer to the Moon, an orbit about it with its eclipses and contacts | [About the Moon](moon.md) | `scenario_moon.py`, `scenario_transfer.py`, `scenario_eclipses.py` |
 | design a low-thrust transfer and fly its law | [Low-thrust transfers](transfers.md) | `transfer.py` |
 
 ## Documents and commands
 
 | Page | What you learn |
 |---|---|
-| [Scenario documents](scenarios.md) | A universe, a trajectory of arcs and a problem in YAML: free values with bounds and scales, constraints at points and along arcs, stations, another centre; solved from Python; the Earth and the Moon, the three-body problem; a first guess written by a tool, scanned, its impulses made finite burns |
+| [Scenario documents](scenarios.md) | A universe, a trajectory of arcs and a problem in YAML: free values with bounds and scales, constraints at points and along arcs, stations, another centre; solved from Python |
 | [The commands](commands.md) | The wheel's seven commands: a run from its file, what it writes, how it fails; the public data fetched |
+| [The Python interface](../api/README.md) | Every public name, by module |
 | [The reference](../reference/README.md) | Every document's fields (universe, trajectory, problem, scenario, model, the runs' and the products' descriptions), made from the same tables the reader uses |
+
+The equations behind all of it, their sources and their limits are in [Models and methods](../methods/README.md), and
+every program of the guide is listed in [The example programs](examples.md).
 
 ## Inside the engine
 
@@ -79,16 +87,15 @@ component you use:
 | `lunorbit::config` | `lunorbit/host/config/...` | configuration files: YAML reading and writing, units, JSON Schema (a compiled library; needed for model files) |
 | `lunorbit::estimation` | `lunorbit/estimation/...` | orbit determination from GNSS fixes: fixes, the simulator, batch least squares |
 
-Headers under `.../host/` are host only (they may allocate or throw). All
-other headers also compile for the GPU and on board (ADR-0025). For printing
-with `std::format`, include `lunorbit/math/host/format.hpp` (vectors, matrices, dual
-numbers), `lunorbit/time_frames/host/format.hpp` (epochs, durations, time scales)
-and `lunorbit/dynamics/host/format.hpp` (integration errors).
+Headers under `.../host/` are host only (they may allocate or throw). All other
+headers also compile for the GPU and on board. For printing with `std::format`,
+include `lunorbit/math/host/format.hpp` (vectors, matrices, dual numbers),
+`lunorbit/time_frames/host/format.hpp` (epochs, durations, time scales) and
+`lunorbit/dynamics/host/format.hpp` (integration errors).
 
 ### Background
 
-The pages explain how to use the code. The reasoning behind it is in the
-architecture decisions (ADRs), and the equations are in the specifications,
-which the pages and the code's comments cite by number: dual numbers and STMs
-in spec 0004, the integrator and events in spec 0003, and time in spec 0006.
-They are being published one by one.
+The pages explain how to use the code. The reasoning behind it and the
+equations are in design documents of their own, which the code's comments cite
+by number ("spec 0004", "ADR-0028"). They are not public yet; the pages do not
+need them.

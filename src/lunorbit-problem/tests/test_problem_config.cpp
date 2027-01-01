@@ -449,7 +449,7 @@ TEST_CASE( "Problem documents: the lines' errors located (spec 0032 increment 4.
            "'maximise'?" } );
     CHECK(
         errors_of( "schema_version: 1\nkind: problem\nname: p\nobjective: maximise mass @ raise\n" ) ==
-        V{ "p.yaml:4:12: objective.at: raise is an arc: its points are raise.start and raise.end (section 12.2)" } );
+        V{ "p.yaml:4:12: objective.at: raise is an arc: its points are raise.start and raise.end" } );
     // Spec 0036 section 4: delta_v without a point, the impulses' sum, read and written back; another function needs
     // its point.
     const auto sum = pr::read_problem(
@@ -615,16 +615,16 @@ TEST_CASE( "Problem documents: a control point's name as a point (spec 0032 incr
     const std::string at = "p.yaml:8:6: constraints.c";
     CHECK(
         errors( "mass >= 900 kg @ meet" ) ==
-        V{ at + ".at: meet is a match, where two arcs meet: name one's point, ARC.start or ARC.end (section 12.2)" } );
+        V{ at + ".at: meet is a match, where two arcs meet: name one's point, ARC.start or ARC.end" } );
     CHECK(
         errors( "mass >= 900 kg @ drift" ) ==
-        V{ at + ".at: drift is an arc: its points are drift.start and drift.end (section 12.2)" } );
+        V{ at + ".at: drift is an arc: its points are drift.start and drift.end" } );
     CHECK(
         errors( "mass >= 900 kg @ slit" ) ==
         V{ at + ".at: no control point named 'slit' (defined: injection, slot); did you mean 'slot'?" } );
     CHECK(
         errors( "mass >= 900 kg @ slot.start" ) ==
-        V{ at + ".at: slot is a control point, not an arc: its state is the point 'slot' (section 12.2)" } );
+        V{ at + ".at: slot is a control point, not an arc: its state is the point 'slot'" } );
     CHECK(
         errors( "mass >= 900 kg @ slot.state" ) ==
         V{ "p.yaml:8:28: constraints.c: unknown choice 'state' (one of: start, end); did you mean 'start'?" } );
@@ -678,8 +678,7 @@ TEST_CASE( "Problem documents: a change between two points (spec 0032 increment 
         V{ at + ".since: no control point named 'slit' (defined: injection, slot); did you mean 'slot'?" } );
     CHECK(
         errors( "mass >= 0 kg @ slot since meet" ) ==
-        V{ at +
-           ".since: meet is a match, where two arcs meet: name one's point, ARC.start or ARC.end (section 12.2)" } );
+        V{ at + ".since: meet is a match, where two arcs meet: name one's point, ARC.start or ARC.end" } );
     CHECK(
         errors( "mass >= 0 kg @ slot since" ) ==
         V{ "p.yaml:8:31: constraints.c: expected a point after 'since', ARC.start, ARC.end or a control point's name, "

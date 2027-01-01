@@ -23,8 +23,9 @@ records the rules a tool cannot fully enforce.
 Types and enumerators `CamelCase` (PascalCase): `Crossing::Rising`,
 `IntegrationStatus::DynamicsFailed`; an enumerator that is itself an acronym
 keeps its capitals (`TimeScale::TDB`). Functions, variables and namespaces
-`snake_case`; namespaces `lunorbit::<component>`. Tier-K headers in `include/lunorbit/<component>/`,
-tier-H headers in `include/lunorbit/<component>/host/` (ADR-0025).
+`snake_case`; namespaces `lunorbit::<component>`. Tier-K headers in
+`include/lunorbit/<component>/`, tier-H headers in
+`include/lunorbit/<component>/host/`.
 
 ## Initialisation
 
@@ -82,7 +83,7 @@ Rules for lunorbit's own types, so braces stay unambiguous:
 - Value types (scalars such as `Dual`, vectors, matrices, states) have **no
   `std::initializer_list` constructors**. Fixed-size types take their elements
   through constructors with a fixed number of parameters, or are aggregates.
-  Tier K cannot include `<initializer_list>` anyway (ADR-0025 allow-list).
+  Tier K cannot include `<initializer_list>` anyway: it is not among the headers a kernel may use.
 - Converting constructors from `double` in generic scalar types are
   `constexpr` and not `explicit` only when the conversion is exact
   (e.g. `Dual< double, N >` from `double`: value with zero derivative part);
@@ -92,9 +93,10 @@ Rules for lunorbit's own types, so braces stay unambiguous:
 ## Numerical code
 
 - Elementary functions unqualified: `sqrt( x )`, `sin( x )`, `select( m, a, b )`,
-  never `std::` (ADR-0005, ADR-0019). Using-declarations in namespace `lunorbit`
-  (`lunorbit/math/real.hpp`, `lunorbit/math/vector_ops.hpp`) make lunorbit code find them
-  before the C library's global functions, also for `double`. Exceptions:
+  never `std::`. Using-declarations in namespace `lunorbit`
+  (`lunorbit/math/real.hpp`, `lunorbit/math/vector_ops.hpp`) make lunorbit code
+  find them before the C library's global functions, also for `double`.
+  Exceptions:
   - inside classes with members of the same names (`RealTraits`
     specialisations), qualify `lunorbit::math::sqrt`, or the member is found;
   - code outside namespace `lunorbit` (examples, user code) writes `lunorbit::sqrt( x )`.
@@ -106,15 +108,14 @@ Rules for lunorbit's own types, so braces stay unambiguous:
 - Vector and matrix types: `Vec< T, N >`, `Vec3< T >`, `Vec6< T >`, `Mat3< T >`,
   `Mat6< T >` in generic code; `Vec3d`, `Vec6d`, `Mat3d`, `Mat6d` for `double`
   (`lunorbit/math/eigen.hpp`).
-- Durations from constants as literals (`using namespace
-  lunorbit::time_frames::literals;`): `1_day`, `12_h`, `90_min`, `0.1_s`, `250_ms`.
-  They are exact, also for decimal fractions (spec 0006, "Literals").
-- Fixed-size storage: `std::array` (also in tier K; ADR-0025).
+- Durations from constants as literals
+  (`using namespace lunorbit::time_frames::literals;`): `1_day`, `12_h`,
+  `90_min`, `0.1_s`, `250_ms`. They are exact, also for decimal fractions.
+- Fixed-size storage: `std::array` (also in tier K).
 - Vector reductions in model code: `dot`, `squared_norm`, `norm`, `cross`
-  (`lunorbit::math`, fixed summation order), not Eigen's `dot()` / `norm()`
-  (ADR-0006, item 4).
+  (`lunorbit::math`, fixed summation order), not Eigen's `dot()` / `norm()`.
 - Element-wise and block operations as Eigen expressions, not component by
-  component (ADR-0006, item 4):
+  component:
 
   ```cpp
   a += ab;                          // not a[0] = a[0] + ab[0]; ...
@@ -124,6 +125,5 @@ Rules for lunorbit's own types, so braces stay unambiguous:
 
 ## Other rules
 
-From the architecture decisions (ADRs): generic scalar code and
-branch-free model code (ADR-0005), tier K vs tier H (ADR-0025), no implicit
-FMA contraction and no fast-math (ADR-0019), errors (ADR-0008).
+Generic scalar code and branch-free model code, tier K vs tier H, no implicit
+FMA contraction and no fast-math, errors.

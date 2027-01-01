@@ -13,8 +13,9 @@ PYTHONPATH=build/gate/python python examples/porkchop.py [porkchop.png]  # secti
 ```
 
 The first uses the universe of [the scenario documents' page](scenarios.md),
-[`examples/scenario/universe.yaml`](../../examples/scenario/universe.yaml): the Earth with its J2, the equator of
-date (`date`) and the Earth-fixed axes (`itrf`). The design of what follows is spec 0042, section 4.4.
+[`examples/scenario/universe.yaml`](../../examples/scenario/universe.yaml):
+the Earth with its J2, the equator of date (`date`) and the Earth-fixed axes
+(`itrf`).
 
 Values are in the internal units throughout: km, km/s, s and rad.
 
@@ -161,9 +162,9 @@ of date, 0.15 degrees away in 2026, the mean a of this orbit would swing by 73 m
 
 ## 5. Lambert's problem
 
-The second program's universe, [`examples/scenario/porkchop/universe.yaml`](../../examples/scenario/porkchop/universe.yaml),
-has the Sun, the Earth and Mars from DE440. A universe has at least one dynamics, here the Sun's point mass, though
-this page flies nothing in it:
+The second program's universe,
+[`examples/scenario/porkchop/universe.yaml`](../../examples/scenario/porkchop/universe.yaml), has the Sun, the Earth and
+Mars from DE440. A universe has at least one dynamics, here the Sun's point mass, though this page flies nothing in it:
 
 <!-- example: examples/scenario/porkchop/universe.yaml#universe -->
 ```yaml
@@ -286,6 +287,6 @@ Sun and its plane, through two positions nearly along one line, tips out of the 
 - Two orbits are compared along one's radial, transverse and normal axes by `orbits.rtn( states, reference )`;
   `orbits.rtn_axes( states )` are those axes.
 - `patched_conic`, `PatchedConic` and `sphere_of_influence` (the textbook's direct transfer between two bodies on
-  circles, [the scenario documents' page](scenarios.md), section 10) are `lunorbit.orbits`' too.
+  circles: [the page about the Moon](moon.md), section 2) are `lunorbit.orbits`' too.
 - The partials of the conversions are not in Python yet; a flight's partials against its start are
   [Flights](flights.md), section 9.

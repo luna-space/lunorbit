@@ -53,7 +53,7 @@
               "items": {
                 "type": "string"
               },
-              "description": "Binary PCK files of bodies' orientation (spec 0034: the Moon's principal axes, moon_pa_de440_200625.bpc); relative paths as for the ephemerides. Later files take precedence."
+              "description": "Binary PCK files of bodies' orientation (the Moon's principal axes, moon_pa_de440_200625.bpc); relative paths as for the ephemerides. Later files take precedence."
             },
             "earth_orientation": {
               "$ref": "#/$defs/EarthOrientation",
@@ -126,7 +126,7 @@
         },
         {
           "type": "object",
-          "description": "A lunorbit trajectory: a spacecraft's timeline of control points, arcs and matches in time order, in a universe's dynamics (spec 0032 sections 6 and 12).",
+          "description": "A lunorbit trajectory: a spacecraft's timeline of control points, arcs and matches in time order, in a universe's dynamics.",
           "properties": {
             "schema_version": {
               "const": 2,
@@ -175,7 +175,7 @@
         },
         {
           "type": "object",
-          "description": "A lunorbit problem: the objective, the constraints at a trajectory's points and over its arcs, the matching of its meetings and the solver's settings (spec 0032 section 7.5). Its unknowns are the trajectory's free values.",
+          "description": "A lunorbit problem: the objective, the constraints at a trajectory's points and over its arcs, the matching of its meetings and the solver's settings. Its unknowns are the trajectory's free values.",
           "properties": {
             "schema_version": {
               "const": 1,
@@ -213,7 +213,7 @@
                   {
                     "type": "string",
                     "pattern": "^(mean +)?([A-Za-z][A-Za-z0-9_-]*\\.)?[a-z_]+( *\\( *[A-Za-z][A-Za-z0-9_-]* *\\))? *(=|<=|>=|in *\\().*(@ *[A-Za-z][A-Za-z0-9_-]*(\\.(start|end))?( +since +[A-Za-z][A-Za-z0-9_-]*(\\.(start|end))?)?|over +[A-Za-z][A-Za-z0-9_-]*)( *\\|.*)?$",
-                    "description": "[mean] [BODY.]FUNCTION[(AXES)] or STATION.FUNCTION then '= V', '<= V', '>= V' or 'in (MIN, MAX)', then '@ ARC.start', '@ ARC.end', '@ CONTROL' or 'over ARC', after a point 'since POINT' for the change between the two, then '| TOLERANCE' if not the function's default (spec 0032 sections 1.3 and 12.7).",
+                    "description": "[mean] [BODY.]FUNCTION[(AXES)] or STATION.FUNCTION then '= V', '<= V', '>= V' or 'in (MIN, MAX)', then '@ ARC.start', '@ ARC.end', '@ CONTROL' or 'over ARC', after a point 'since POINT' for the change between the two, then '| TOLERANCE' if not the function's default.",
                     "examples": [ "Earth.semi_major_axis = 7578 km @ raise.end | 100 m", "Earth.eccentricity <= 0.002 @ raise.end", "Earth.perigee_radius >= 6850 km over raise", "Earth.inclination(icrf) in (52.9 deg, 53.1 deg) @ raise.end", "epoch <= 120 h @ arrival since departure" ]
                   },
                   {
@@ -250,7 +250,7 @@
   "$defs": {
     "EarthOrientation": {
       "type": "object",
-      "description": "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).",
+      "description": "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010).",
       "properties": {
         "precession_nutation": {
           "type": "array",
@@ -419,7 +419,7 @@
     },
     "Spacecraft": {
       "type": "object",
-      "description": "A spacecraft: what does not change along a trajectory. Its mass is a state's (ADR-0032 decision 5).",
+      "description": "A spacecraft: what does not change along a trajectory. Its mass is a state's.",
       "properties": {
         "name": {
           "type": "string",
@@ -534,7 +534,7 @@
     },
     "SphericalHarmonics": {
       "type": "object",
-      "description": "Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree` (spec 0012): the Earth's in ITRF, another body's in the axes of its `model` (spec 0035).",
+      "description": "Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree`: the Earth's in ITRF, another body's in the axes of its `model`.",
       "properties": {
         "type": {
           "const": "spherical_harmonics"
@@ -571,7 +571,7 @@
         "model": {
           "type": "string",
           "enum": [ "itrf", "pa", "me", "iau" ],
-          "enumDescriptions": [ "The Earth's ITRF (spec 0011), its body-fixed axes' model (the default there).", "The Moon's principal axes (spec 0034): the frame kernel's MOON_PA, a binary PCK's frame among the orientations (DE440's with NAIF's moon_de440 kernels); a lunar gravity field's axes.", "The Moon's mean Earth / polar axis frame (spec 0034): the frame kernel's MOON_ME, a fixed rotation from the principal axes (875 m on the surface); sites', stations' and maps' axes.", "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM (spec 0008), any body's; the Moon's is about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for epochs that no file of Earth orientation reaches." ],
+          "enumDescriptions": [ "The Earth's ITRF, its body-fixed axes' model (the default there).", "The Moon's principal axes: the frame kernel's MOON_PA, a binary PCK's frame among the orientations (DE440's with NAIF's moon_de440 kernels); a lunar gravity field's axes.", "The Moon's mean Earth / polar axis frame: the frame kernel's MOON_ME, a fixed rotation from the principal axes (875 m on the surface); sites', stations' and maps' axes.", "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM, any body's; the Moon's is about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for epochs that no file of Earth orientation reaches." ],
           "description": "The field's axes: the Earth's ITRF without it (from earth_orientation); another body's pa, me or iau, from the orientations and constants (the field's file states its frame: GL1800F's is pa)."
         }
       },
@@ -609,7 +609,7 @@
     },
     "Nrlmsise00Atmosphere": {
       "type": "object",
-      "description": "NRLMSISE-00's effective mass density for drag (spec 0016), with every switch on and the Ap array (or the daily Ap).",
+      "description": "NRLMSISE-00's effective mass density for drag, with every switch on and the Ap array (or the daily Ap).",
       "properties": {
         "type": {
           "const": "nrlmsise00"
@@ -628,7 +628,7 @@
     },
     "Drag": {
       "type": "object",
-      "description": "Cannonball drag in the centre's atmosphere, co-rotating with ITRF (spec 0014); the centre (the Earth) needs a shape, and the model earth_orientation.",
+      "description": "Cannonball drag in the centre's atmosphere, co-rotating with ITRF; the centre (the Earth) needs a shape, and the model earth_orientation.",
       "properties": {
         "type": {
           "const": "drag"
@@ -651,7 +651,7 @@
           "type": "string",
           "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
           "examples": [ "1 kg" ],
-          "description": "Mass; none where the model has a spacecraft (spec 0027). Unit: kg or another unit of mass."
+          "description": "Mass; none where the model has a spacecraft. Unit: kg or another unit of mass."
         },
         "cd": {
           "type": "number",
@@ -670,7 +670,7 @@
         },
         "mass_parameter": {
           "type": "string",
-          "description": "Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none."
+          "description": "Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and radiation pressure term or on none."
         }
       },
       "required": [ "type", "body", "area", "cd", "atmosphere" ],
@@ -678,7 +678,7 @@
     },
     "SolarRadiationPressure": {
       "type": "object",
-      "description": "Cannonball solar radiation pressure with a conical shadow (spec 0014); occulters and the Sun need a shape (their radii).",
+      "description": "Cannonball solar radiation pressure with a conical shadow; occulters and the Sun need a shape (their radii).",
       "properties": {
         "type": {
           "const": "solar_radiation_pressure"
@@ -701,7 +701,7 @@
           "type": "string",
           "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
           "examples": [ "1 kg" ],
-          "description": "Mass; none where the model has a spacecraft (spec 0027). Unit: kg or another unit of mass."
+          "description": "Mass; none where the model has a spacecraft. Unit: kg or another unit of mass."
         },
         "cr": {
           "type": "number",
@@ -716,7 +716,7 @@
         },
         "mass_parameter": {
           "type": "string",
-          "description": "Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none."
+          "description": "Parameter that is the spacecraft's mass [kg]: the term acts on mass / its value; on every drag and radiation pressure term or on none."
         }
       },
       "required": [ "type", "body", "area", "cr" ],
@@ -724,7 +724,7 @@
     },
     "Empirical": {
       "type": "object",
-      "description": "Accelerations in the radial, along-track and cross-track directions about the centre (spec 0014): constant, and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each component is a parameter whose value is the acceleration in km/s^2.",
+      "description": "Accelerations in the radial, along-track and cross-track directions about the centre: constant, and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each component is a parameter whose value is the acceleration in km/s^2.",
       "properties": {
         "type": {
           "const": "empirical"
@@ -775,7 +775,7 @@
     },
     "SolidTides": {
       "type": "object",
-      "description": "The solid Earth tides of the IERS Conventions 2010 (spec 0016): the changes of the centre's geopotential coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.",
+      "description": "The solid Earth tides of the IERS Conventions 2010: the changes of the centre's geopotential coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.",
       "properties": {
         "type": {
           "const": "solid_tides"
@@ -809,7 +809,7 @@
     },
     "Thrust": {
       "type": "object",
-      "description": "A thruster's thrust over the spacecraft's mass, with its mass flow (spec 0027): three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.",
+      "description": "A thruster's thrust over the spacecraft's mass, with its mass flow: three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.",
       "properties": {
         "type": {
           "const": "thrust"
@@ -860,7 +860,7 @@
         },
         "mass_parameter": {
           "type": "string",
-          "description": "Parameter that is the spacecraft's mass [kg] (spec 0026); none where the model has a spacecraft."
+          "description": "Parameter that is the spacecraft's mass [kg]; none where the model has a spacecraft."
         }
       },
       "required": [ "type", "body" ],
@@ -868,7 +868,7 @@
     },
     "CircularThreeBody": {
       "type": "object",
-      "description": "The circular restricted three-body problem (spec 0032 section 11): the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.",
+      "description": "The circular restricted three-body problem: the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.",
       "properties": {
         "type": {
           "const": "cr3bp"
@@ -898,7 +898,7 @@
     },
     "Bicircular": {
       "type": "object",
-      "description": "The bicircular model (spec 0032 section 11): the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.",
+      "description": "The bicircular model: the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.",
       "properties": {
         "type": {
           "const": "bicircular"
@@ -1014,7 +1014,7 @@
     },
     "Axes": {
       "type": "object",
-      "description": "Named axes of orbital elements, Cartesian states, a fraction's arcs and node events (spec 0032 sections 7.1, 9.1 and 10.3); 'icrf' needs no entry.",
+      "description": "Named axes of orbital elements, Cartesian states, a fraction's arcs and node events; 'icrf' needs no entry.",
       "properties": {
         "name": {
           "type": "string",
@@ -1035,7 +1035,7 @@
         "model": {
           "type": "string",
           "enum": [ "itrf", "pa", "me", "iau" ],
-          "enumDescriptions": [ "The Earth's ITRF (spec 0011), its body-fixed axes' model (the default there).", "The Moon's principal axes (spec 0034): the frame kernel's MOON_PA, a binary PCK's frame among the orientations (DE440's with NAIF's moon_de440 kernels); a lunar gravity field's axes.", "The Moon's mean Earth / polar axis frame (spec 0034): the frame kernel's MOON_ME, a fixed rotation from the principal axes (875 m on the surface); sites', stations' and maps' axes.", "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM (spec 0008), any body's; the Moon's is about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for epochs that no file of Earth orientation reaches." ],
+          "enumDescriptions": [ "The Earth's ITRF, its body-fixed axes' model (the default there).", "The Moon's principal axes: the frame kernel's MOON_PA, a binary PCK's frame among the orientations (DE440's with NAIF's moon_de440 kernels); a lunar gravity field's axes.", "The Moon's mean Earth / polar axis frame: the frame kernel's MOON_ME, a fixed rotation from the principal axes (875 m on the surface); sites', stations' and maps' axes.", "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM, any body's; the Moon's is about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for epochs that no file of Earth orientation reaches." ],
           "description": "Where a body's equator or body-fixed axes come from; required but for the Earth's (ITRF, its equator the CIP's); none for two bodies' axes."
         },
         "secondary": {
@@ -1054,7 +1054,7 @@
     },
     "HorizonPoint": {
       "type": "object",
-      "description": "A point of a station's horizon (spec 0022 (6)): the lowest elevation it tracks at towards an azimuth.",
+      "description": "A point of a station's horizon: the lowest elevation it tracks at towards an azimuth.",
       "properties": {
         "azimuth": {
           "type": "string",
@@ -1074,7 +1074,7 @@
     },
     "Station": {
       "type": "object",
-      "description": "A ground station (spec 0032 section 9.3, spec 0022): geodetic on its body's ellipsoid, turning with the body's body-fixed axes.",
+      "description": "A ground station: geodetic on its body's ellipsoid, turning with the body's body-fixed axes.",
       "properties": {
         "name": {
           "type": "string",
@@ -1120,7 +1120,7 @@
           "items": {
             "$ref": "#/$defs/HorizonPoint"
           },
-          "description": "The mask by azimuth: points sorted by azimuth, joined by straight lines round through north (spec 0022 (6)); none: the constant mask."
+          "description": "The mask by azimuth: points sorted by azimuth, joined by straight lines round through north; none: the constant mask."
         }
       },
       "required": [ "name", "body", "axes", "latitude", "longitude", "height" ],
@@ -1247,7 +1247,7 @@
     },
     "CartesianOrbit": {
       "type": "object",
-      "description": "A Cartesian state about a body (spec 0032 section 10.1): the position in its axes and the velocity relative to them (the transport term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial components).",
+      "description": "A Cartesian state about a body: the position in its axes and the velocity relative to them (the transport term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial components).",
       "properties": {
         "type": {
           "const": "cartesian"
@@ -1352,7 +1352,7 @@
     },
     "AsymptoteOrbit": {
       "type": "object",
-      "description": "A hyperbola about a body by its asymptote (spec 0036 section 2.2): the periapsis radius, the speed at infinity, the asymptote's direction in the frame's axes, the angle of B in the B-plane from T (along S x z) towards R, and the true anomaly.",
+      "description": "A hyperbola about a body by its asymptote: the periapsis radius, the speed at infinity, the asymptote's direction in the frame's axes, the angle of B in the B-plane from T (along S x z) towards R, and the true anomaly.",
       "properties": {
         "type": {
           "const": "asymptote"
@@ -1590,7 +1590,7 @@
     },
     "CostatesLaw": {
       "type": "object",
-      "description": "The averaged design's law (spec 0032 section 7.9): the thrust along the primer of the osculating equinoctial elements ( p, f, g, h, k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, linear between them.",
+      "description": "The averaged design's law: the thrust along the primer of the osculating equinoctial elements ( p, f, g, h, k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, linear between them.",
       "properties": {
         "type": {
           "const": "costates"
@@ -1695,7 +1695,7 @@
     },
     "EndCondition": {
       "type": "object",
-      "description": "Where an arc's propagation stops, one of a duration, an epoch and an event (spec 0032 section 12.1).",
+      "description": "Where an arc's propagation stops, one of a duration, an epoch and an event.",
       "properties": {
         "duration": {
           "anyOf": [
@@ -1734,7 +1734,7 @@
         "function": {
           "type": "string",
           "enum": [ "semi_major_axis", "eccentricity", "perigee_radius", "apogee_radius", "inclination", "node", "argument_of_perigee", "argument_of_latitude", "true_anomaly", "radius", "speed", "x", "y", "z", "vx", "vy", "vz", "radial_velocity", "mass", "epoch", "longitude", "latitude", "height", "elevation", "azimuth", "range", "range_rate", "above_mask", "clearance", "jacobi", "c3", "v_infinity", "b_dot_r", "b_dot_t", "incoming_right_ascension", "incoming_declination", "outgoing_right_ascension", "outgoing_declination", "flight_path_angle", "delta_v", "light", "penumbra", "umbra", "beta", "right_ascension", "declination" ],
-          "enumDescriptions": [ "The semi-major axis [km].", "The eccentricity.", "The periapsis radius, p / ( 1 + e ) [km], any eccentricity.", "The apogee's radius, a ( 1 + e ) [km].", "The inclination to the axes' equator [rad].", "The ascending node's right ascension on the axes' equator [rad], across the wrap.", "The argument of perigee from the node on the axes' equator [rad], across the wrap.", "The argument of latitude from the node on the axes' equator [rad], across the wrap.", "The true anomaly [rad], across the wrap.", "The distance from the body [km].", "The speed relative to the body [km/s].", "The position's x about the body in the axes [km].", "The position's y about the body in the axes [km].", "The position's z about the body in the axes [km].", "The velocity's x about the body, relative to the axes as they turn [km/s].", "The velocity's y about the body, relative to the axes as they turn [km/s].", "The velocity's z about the body, relative to the axes as they turn [km/s].", "The distance's rate, r . v / |r| [km/s]: zero at an apsis, rising through it at a periapsis.", "The spacecraft's mass [kg]; no body.", "The point's epoch, in TDB; no body.", "The longitude east in the body's body-fixed axes [rad], across the wrap.", "The geodetic latitude on the body's ellipsoid, in its body-fixed axes [rad].", "The geodetic height above the body's ellipsoid, in its body-fixed axes [km].", "The point's elevation above the station's horizontal plane [rad]; a station's.", "The point's azimuth from the station, from north towards east [rad], across the wrap; a station's.", "The distance from the station [km]; a station's.", "The range's rate, positive receding, relative to the turning body [km/s]; a station's.", "The elevation less the station's mask at the azimuth [rad], at least 0 where it sees the point; a station's.", "How far the line from the station to the point passes outside a body, named in parentheses [km]: negative where the body hides the point; a station's (spec 0037).", "The Jacobi constant in axes that turn with two bodies, of date: the state about their barycentre, nondimensional (spec 0032 (5)); no body.", "The orbit's energy, v^2 - 2 mu / r [km^2/s^2]: negative where bound (spec 0036).", "The speed at infinity, the root of C3 [km/s]; a hyperbola's.", "The incoming asymptote's B . R [km], R = S x T, T along S x z of the axes; a hyperbola's.", "The incoming asymptote's B . T [km], T along S x z of the axes; a hyperbola's.", "The incoming asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The incoming asymptote's declination in the axes [rad]; a hyperbola's.", "The outgoing asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The outgoing asymptote's declination in the axes [rad]; a hyperbola's.", "The velocity's angle above the local horizontal, relative to the axes as they turn [rad].", "An impulse's |delta v| [km/s], at an impulse arc's point; the objective's without a point: the sum over the impulses.", "The share of the Sun's disc the body leaves visible: 1 in full light, 0 in its umbra (spec 0037).", "The body's outer contact with the Sun's disc, c - ( a + b ) [rad]: positive in full light, 0 at the penumbra's edge (spec 0037).", "The body's inner contact with the Sun's disc, c - |b - a| [rad]: negative in its umbra or its annulus (spec 0037).", "The Sun's elevation above the orbit's plane about the body, asin( h . s ) [rad] (spec 0037).", "The point's right ascension about the body in the axes [rad], across the wrap (spec 0037).", "The point's declination about the body in the axes [rad] (spec 0037)." ],
+          "enumDescriptions": [ "The semi-major axis [km].", "The eccentricity.", "The periapsis radius, p / ( 1 + e ) [km], any eccentricity.", "The apogee's radius, a ( 1 + e ) [km].", "The inclination to the axes' equator [rad].", "The ascending node's right ascension on the axes' equator [rad], across the wrap.", "The argument of perigee from the node on the axes' equator [rad], across the wrap.", "The argument of latitude from the node on the axes' equator [rad], across the wrap.", "The true anomaly [rad], across the wrap.", "The distance from the body [km].", "The speed relative to the body [km/s].", "The position's x about the body in the axes [km].", "The position's y about the body in the axes [km].", "The position's z about the body in the axes [km].", "The velocity's x about the body, relative to the axes as they turn [km/s].", "The velocity's y about the body, relative to the axes as they turn [km/s].", "The velocity's z about the body, relative to the axes as they turn [km/s].", "The distance's rate, r . v / |r| [km/s]: zero at an apsis, rising through it at a periapsis.", "The spacecraft's mass [kg]; no body.", "The point's epoch, in TDB; no body.", "The longitude east in the body's body-fixed axes [rad], across the wrap.", "The geodetic latitude on the body's ellipsoid, in its body-fixed axes [rad].", "The geodetic height above the body's ellipsoid, in its body-fixed axes [km].", "The point's elevation above the station's horizontal plane [rad]; a station's.", "The point's azimuth from the station, from north towards east [rad], across the wrap; a station's.", "The distance from the station [km]; a station's.", "The range's rate, positive receding, relative to the turning body [km/s]; a station's.", "The elevation less the station's mask at the azimuth [rad], at least 0 where it sees the point; a station's.", "How far the line from the station to the point passes outside a body, named in parentheses [km]: negative where the body hides the point; a station's.", "The Jacobi constant in axes that turn with two bodies, of date: the state about their barycentre, nondimensional; no body.", "The orbit's energy, v^2 - 2 mu / r [km^2/s^2]: negative where bound.", "The speed at infinity, the root of C3 [km/s]; a hyperbola's.", "The incoming asymptote's B . R [km], R = S x T, T along S x z of the axes; a hyperbola's.", "The incoming asymptote's B . T [km], T along S x z of the axes; a hyperbola's.", "The incoming asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The incoming asymptote's declination in the axes [rad]; a hyperbola's.", "The outgoing asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The outgoing asymptote's declination in the axes [rad]; a hyperbola's.", "The velocity's angle above the local horizontal, relative to the axes as they turn [rad].", "An impulse's |delta v| [km/s], at an impulse arc's point; the objective's without a point: the sum over the impulses.", "The share of the Sun's disc the body leaves visible: 1 in full light, 0 in its umbra.", "The body's outer contact with the Sun's disc, c - ( a + b ) [rad]: positive in full light, 0 at the penumbra's edge.", "The body's inner contact with the Sun's disc, c - |b - a| [rad]: negative in its umbra or its annulus.", "The Sun's elevation above the orbit's plane about the body, asin( h . s ) [rad].", "The point's right ascension about the body in the axes [rad], across the wrap.", "The point's declination about the body in the axes [rad]." ],
           "description": "A function's event: the function, the problem's catalogue's."
         },
         "body": {
@@ -1773,7 +1773,7 @@
     },
     "TimelineEntry": {
       "type": "object",
-      "description": "A timeline's entry in time order (spec 0032 section 12.1): a control point (a state), an arc in flight until its end, an impulse (section 7.3) or a match.",
+      "description": "A timeline's entry in time order: a control point (a state), an arc in flight until its end, an impulse or a match.",
       "properties": {
         "name": {
           "type": "string",
@@ -1858,7 +1858,7 @@
                   "pattern": "^((apogee|perigee|ascending_node|descending_node)( *\\( *[A-Za-z][A-Za-z0-9_-]* *\\))?|[A-Za-z][A-Za-z0-9_.-]*( *\\( *[A-Za-z][A-Za-z0-9_-]* *\\))? *= *[^=]+)$"
                 }
               ],
-              "description": "Where the arc's propagation stops: a duration, an epoch or an event (spec 0032 section 12.1)."
+              "description": "Where the arc's propagation stops: a duration, an epoch or an event."
             },
             {
               "$ref": "#/$defs/EndCondition"
@@ -1956,8 +1956,8 @@
         "function": {
           "type": "string",
           "enum": [ "semi_major_axis", "eccentricity", "perigee_radius", "apogee_radius", "inclination", "node", "argument_of_perigee", "argument_of_latitude", "true_anomaly", "radius", "speed", "x", "y", "z", "vx", "vy", "vz", "radial_velocity", "mass", "epoch", "longitude", "latitude", "height", "elevation", "azimuth", "range", "range_rate", "above_mask", "clearance", "jacobi", "c3", "v_infinity", "b_dot_r", "b_dot_t", "incoming_right_ascension", "incoming_declination", "outgoing_right_ascension", "outgoing_declination", "flight_path_angle", "delta_v", "light", "penumbra", "umbra", "beta", "right_ascension", "declination" ],
-          "enumDescriptions": [ "The semi-major axis [km].", "The eccentricity.", "The periapsis radius, p / ( 1 + e ) [km], any eccentricity.", "The apogee's radius, a ( 1 + e ) [km].", "The inclination to the axes' equator [rad].", "The ascending node's right ascension on the axes' equator [rad], across the wrap.", "The argument of perigee from the node on the axes' equator [rad], across the wrap.", "The argument of latitude from the node on the axes' equator [rad], across the wrap.", "The true anomaly [rad], across the wrap.", "The distance from the body [km].", "The speed relative to the body [km/s].", "The position's x about the body in the axes [km].", "The position's y about the body in the axes [km].", "The position's z about the body in the axes [km].", "The velocity's x about the body, relative to the axes as they turn [km/s].", "The velocity's y about the body, relative to the axes as they turn [km/s].", "The velocity's z about the body, relative to the axes as they turn [km/s].", "The distance's rate, r . v / |r| [km/s]: zero at an apsis, rising through it at a periapsis.", "The spacecraft's mass [kg]; no body.", "The point's epoch, in TDB; no body.", "The longitude east in the body's body-fixed axes [rad], across the wrap.", "The geodetic latitude on the body's ellipsoid, in its body-fixed axes [rad].", "The geodetic height above the body's ellipsoid, in its body-fixed axes [km].", "The point's elevation above the station's horizontal plane [rad]; a station's.", "The point's azimuth from the station, from north towards east [rad], across the wrap; a station's.", "The distance from the station [km]; a station's.", "The range's rate, positive receding, relative to the turning body [km/s]; a station's.", "The elevation less the station's mask at the azimuth [rad], at least 0 where it sees the point; a station's.", "How far the line from the station to the point passes outside a body, named in parentheses [km]: negative where the body hides the point; a station's (spec 0037).", "The Jacobi constant in axes that turn with two bodies, of date: the state about their barycentre, nondimensional (spec 0032 (5)); no body.", "The orbit's energy, v^2 - 2 mu / r [km^2/s^2]: negative where bound (spec 0036).", "The speed at infinity, the root of C3 [km/s]; a hyperbola's.", "The incoming asymptote's B . R [km], R = S x T, T along S x z of the axes; a hyperbola's.", "The incoming asymptote's B . T [km], T along S x z of the axes; a hyperbola's.", "The incoming asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The incoming asymptote's declination in the axes [rad]; a hyperbola's.", "The outgoing asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The outgoing asymptote's declination in the axes [rad]; a hyperbola's.", "The velocity's angle above the local horizontal, relative to the axes as they turn [rad].", "An impulse's |delta v| [km/s], at an impulse arc's point; the objective's without a point: the sum over the impulses.", "The share of the Sun's disc the body leaves visible: 1 in full light, 0 in its umbra (spec 0037).", "The body's outer contact with the Sun's disc, c - ( a + b ) [rad]: positive in full light, 0 at the penumbra's edge (spec 0037).", "The body's inner contact with the Sun's disc, c - |b - a| [rad]: negative in its umbra or its annulus (spec 0037).", "The Sun's elevation above the orbit's plane about the body, asin( h . s ) [rad] (spec 0037).", "The point's right ascension about the body in the axes [rad], across the wrap (spec 0037).", "The point's declination about the body in the axes [rad] (spec 0037)." ],
-          "description": "The function (spec 0032 sections 7.4 and 9.2)."
+          "enumDescriptions": [ "The semi-major axis [km].", "The eccentricity.", "The periapsis radius, p / ( 1 + e ) [km], any eccentricity.", "The apogee's radius, a ( 1 + e ) [km].", "The inclination to the axes' equator [rad].", "The ascending node's right ascension on the axes' equator [rad], across the wrap.", "The argument of perigee from the node on the axes' equator [rad], across the wrap.", "The argument of latitude from the node on the axes' equator [rad], across the wrap.", "The true anomaly [rad], across the wrap.", "The distance from the body [km].", "The speed relative to the body [km/s].", "The position's x about the body in the axes [km].", "The position's y about the body in the axes [km].", "The position's z about the body in the axes [km].", "The velocity's x about the body, relative to the axes as they turn [km/s].", "The velocity's y about the body, relative to the axes as they turn [km/s].", "The velocity's z about the body, relative to the axes as they turn [km/s].", "The distance's rate, r . v / |r| [km/s]: zero at an apsis, rising through it at a periapsis.", "The spacecraft's mass [kg]; no body.", "The point's epoch, in TDB; no body.", "The longitude east in the body's body-fixed axes [rad], across the wrap.", "The geodetic latitude on the body's ellipsoid, in its body-fixed axes [rad].", "The geodetic height above the body's ellipsoid, in its body-fixed axes [km].", "The point's elevation above the station's horizontal plane [rad]; a station's.", "The point's azimuth from the station, from north towards east [rad], across the wrap; a station's.", "The distance from the station [km]; a station's.", "The range's rate, positive receding, relative to the turning body [km/s]; a station's.", "The elevation less the station's mask at the azimuth [rad], at least 0 where it sees the point; a station's.", "How far the line from the station to the point passes outside a body, named in parentheses [km]: negative where the body hides the point; a station's.", "The Jacobi constant in axes that turn with two bodies, of date: the state about their barycentre, nondimensional; no body.", "The orbit's energy, v^2 - 2 mu / r [km^2/s^2]: negative where bound.", "The speed at infinity, the root of C3 [km/s]; a hyperbola's.", "The incoming asymptote's B . R [km], R = S x T, T along S x z of the axes; a hyperbola's.", "The incoming asymptote's B . T [km], T along S x z of the axes; a hyperbola's.", "The incoming asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The incoming asymptote's declination in the axes [rad]; a hyperbola's.", "The outgoing asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The outgoing asymptote's declination in the axes [rad]; a hyperbola's.", "The velocity's angle above the local horizontal, relative to the axes as they turn [rad].", "An impulse's |delta v| [km/s], at an impulse arc's point; the objective's without a point: the sum over the impulses.", "The share of the Sun's disc the body leaves visible: 1 in full light, 0 in its umbra.", "The body's outer contact with the Sun's disc, c - ( a + b ) [rad]: positive in full light, 0 at the penumbra's edge.", "The body's inner contact with the Sun's disc, c - |b - a| [rad]: negative in its umbra or its annulus.", "The Sun's elevation above the orbit's plane about the body, asin( h . s ) [rad].", "The point's right ascension about the body in the axes [rad], across the wrap.", "The point's declination about the body in the axes [rad]." ],
+          "description": "The function."
         },
         "body": {
           "type": "string",
@@ -1967,7 +1967,7 @@
         "station": {
           "type": "string",
           "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
-          "description": "The station, one of the universe's; a station's look only (section 9.3)."
+          "description": "The station, one of the universe's; a station's look only."
         },
         "axes": {
           "type": "string",
@@ -2000,13 +2000,13 @@
     },
     "ConstraintForm": {
       "type": "object",
-      "description": "A constraint: a function at a point or over an arc within its relation (spec 0032 sections 1.3, 7.4).",
+      "description": "A constraint: a function at a point or over an arc within its relation.",
       "properties": {
         "function": {
           "type": "string",
           "enum": [ "semi_major_axis", "eccentricity", "perigee_radius", "apogee_radius", "inclination", "node", "argument_of_perigee", "argument_of_latitude", "true_anomaly", "radius", "speed", "x", "y", "z", "vx", "vy", "vz", "radial_velocity", "mass", "epoch", "longitude", "latitude", "height", "elevation", "azimuth", "range", "range_rate", "above_mask", "clearance", "jacobi", "c3", "v_infinity", "b_dot_r", "b_dot_t", "incoming_right_ascension", "incoming_declination", "outgoing_right_ascension", "outgoing_declination", "flight_path_angle", "delta_v", "light", "penumbra", "umbra", "beta", "right_ascension", "declination" ],
-          "enumDescriptions": [ "The semi-major axis [km].", "The eccentricity.", "The periapsis radius, p / ( 1 + e ) [km], any eccentricity.", "The apogee's radius, a ( 1 + e ) [km].", "The inclination to the axes' equator [rad].", "The ascending node's right ascension on the axes' equator [rad], across the wrap.", "The argument of perigee from the node on the axes' equator [rad], across the wrap.", "The argument of latitude from the node on the axes' equator [rad], across the wrap.", "The true anomaly [rad], across the wrap.", "The distance from the body [km].", "The speed relative to the body [km/s].", "The position's x about the body in the axes [km].", "The position's y about the body in the axes [km].", "The position's z about the body in the axes [km].", "The velocity's x about the body, relative to the axes as they turn [km/s].", "The velocity's y about the body, relative to the axes as they turn [km/s].", "The velocity's z about the body, relative to the axes as they turn [km/s].", "The distance's rate, r . v / |r| [km/s]: zero at an apsis, rising through it at a periapsis.", "The spacecraft's mass [kg]; no body.", "The point's epoch, in TDB; no body.", "The longitude east in the body's body-fixed axes [rad], across the wrap.", "The geodetic latitude on the body's ellipsoid, in its body-fixed axes [rad].", "The geodetic height above the body's ellipsoid, in its body-fixed axes [km].", "The point's elevation above the station's horizontal plane [rad]; a station's.", "The point's azimuth from the station, from north towards east [rad], across the wrap; a station's.", "The distance from the station [km]; a station's.", "The range's rate, positive receding, relative to the turning body [km/s]; a station's.", "The elevation less the station's mask at the azimuth [rad], at least 0 where it sees the point; a station's.", "How far the line from the station to the point passes outside a body, named in parentheses [km]: negative where the body hides the point; a station's (spec 0037).", "The Jacobi constant in axes that turn with two bodies, of date: the state about their barycentre, nondimensional (spec 0032 (5)); no body.", "The orbit's energy, v^2 - 2 mu / r [km^2/s^2]: negative where bound (spec 0036).", "The speed at infinity, the root of C3 [km/s]; a hyperbola's.", "The incoming asymptote's B . R [km], R = S x T, T along S x z of the axes; a hyperbola's.", "The incoming asymptote's B . T [km], T along S x z of the axes; a hyperbola's.", "The incoming asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The incoming asymptote's declination in the axes [rad]; a hyperbola's.", "The outgoing asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The outgoing asymptote's declination in the axes [rad]; a hyperbola's.", "The velocity's angle above the local horizontal, relative to the axes as they turn [rad].", "An impulse's |delta v| [km/s], at an impulse arc's point; the objective's without a point: the sum over the impulses.", "The share of the Sun's disc the body leaves visible: 1 in full light, 0 in its umbra (spec 0037).", "The body's outer contact with the Sun's disc, c - ( a + b ) [rad]: positive in full light, 0 at the penumbra's edge (spec 0037).", "The body's inner contact with the Sun's disc, c - |b - a| [rad]: negative in its umbra or its annulus (spec 0037).", "The Sun's elevation above the orbit's plane about the body, asin( h . s ) [rad] (spec 0037).", "The point's right ascension about the body in the axes [rad], across the wrap (spec 0037).", "The point's declination about the body in the axes [rad] (spec 0037)." ],
-          "description": "The function (spec 0032 sections 7.4 and 9.2)."
+          "enumDescriptions": [ "The semi-major axis [km].", "The eccentricity.", "The periapsis radius, p / ( 1 + e ) [km], any eccentricity.", "The apogee's radius, a ( 1 + e ) [km].", "The inclination to the axes' equator [rad].", "The ascending node's right ascension on the axes' equator [rad], across the wrap.", "The argument of perigee from the node on the axes' equator [rad], across the wrap.", "The argument of latitude from the node on the axes' equator [rad], across the wrap.", "The true anomaly [rad], across the wrap.", "The distance from the body [km].", "The speed relative to the body [km/s].", "The position's x about the body in the axes [km].", "The position's y about the body in the axes [km].", "The position's z about the body in the axes [km].", "The velocity's x about the body, relative to the axes as they turn [km/s].", "The velocity's y about the body, relative to the axes as they turn [km/s].", "The velocity's z about the body, relative to the axes as they turn [km/s].", "The distance's rate, r . v / |r| [km/s]: zero at an apsis, rising through it at a periapsis.", "The spacecraft's mass [kg]; no body.", "The point's epoch, in TDB; no body.", "The longitude east in the body's body-fixed axes [rad], across the wrap.", "The geodetic latitude on the body's ellipsoid, in its body-fixed axes [rad].", "The geodetic height above the body's ellipsoid, in its body-fixed axes [km].", "The point's elevation above the station's horizontal plane [rad]; a station's.", "The point's azimuth from the station, from north towards east [rad], across the wrap; a station's.", "The distance from the station [km]; a station's.", "The range's rate, positive receding, relative to the turning body [km/s]; a station's.", "The elevation less the station's mask at the azimuth [rad], at least 0 where it sees the point; a station's.", "How far the line from the station to the point passes outside a body, named in parentheses [km]: negative where the body hides the point; a station's.", "The Jacobi constant in axes that turn with two bodies, of date: the state about their barycentre, nondimensional; no body.", "The orbit's energy, v^2 - 2 mu / r [km^2/s^2]: negative where bound.", "The speed at infinity, the root of C3 [km/s]; a hyperbola's.", "The incoming asymptote's B . R [km], R = S x T, T along S x z of the axes; a hyperbola's.", "The incoming asymptote's B . T [km], T along S x z of the axes; a hyperbola's.", "The incoming asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The incoming asymptote's declination in the axes [rad]; a hyperbola's.", "The outgoing asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The outgoing asymptote's declination in the axes [rad]; a hyperbola's.", "The velocity's angle above the local horizontal, relative to the axes as they turn [rad].", "An impulse's |delta v| [km/s], at an impulse arc's point; the objective's without a point: the sum over the impulses.", "The share of the Sun's disc the body leaves visible: 1 in full light, 0 in its umbra.", "The body's outer contact with the Sun's disc, c - ( a + b ) [rad]: positive in full light, 0 at the penumbra's edge.", "The body's inner contact with the Sun's disc, c - |b - a| [rad]: negative in its umbra or its annulus.", "The Sun's elevation above the orbit's plane about the body, asin( h . s ) [rad].", "The point's right ascension about the body in the axes [rad], across the wrap.", "The point's declination about the body in the axes [rad]." ],
+          "description": "The function."
         },
         "body": {
           "type": "string",
@@ -2016,7 +2016,7 @@
         "station": {
           "type": "string",
           "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
-          "description": "The station, one of the universe's; a station's look only (section 9.3)."
+          "description": "The station, one of the universe's; a station's look only."
         },
         "axes": {
           "type": "string",
@@ -2061,7 +2061,7 @@
               "$ref": "#/$defs/ArcPoint"
             }
           ],
-          "description": "With 'at': the function's change from this point to that one is what the relation holds, an epoch's a duration (section 12.7)."
+          "description": "With 'at': the function's change from this point to that one is what the relation holds, an epoch's a duration."
         },
         "over": {
           "type": "string",
@@ -2075,7 +2075,7 @@
         "places": {
           "type": "number",
           "minimum": 1,
-          "description": "Over an arc: its places per revolution (section 7.6); none: 8. At least 1."
+          "description": "Over an arc: its places per revolution; none: 8. At least 1."
         }
       },
       "required": [ "function" ],
@@ -2083,12 +2083,12 @@
     },
     "Matching": {
       "type": "object",
-      "description": "The tolerances of the rows that hold a meeting's two sides together (spec 0032 section 7.2).",
+      "description": "The tolerances of the rows that hold a meeting's two sides together.",
       "properties": {
         "at": {
           "type": "string",
           "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
-          "description": "In 'matches' only: the meeting, its match or control point (spec 0032 section 12.2)."
+          "description": "In 'matches' only: the meeting, its match or control point."
         },
         "elements": {
           "type": "string",
@@ -2139,7 +2139,7 @@
     },
     "Solver": {
       "type": "object",
-      "description": "LUNOPT's settings (spec 0032 section 7.5).",
+      "description": "LUNOPT's settings.",
       "properties": {
         "max_iterations": {
           "type": "integer",
@@ -2190,7 +2190,7 @@
         "place_rounds": {
           "type": "integer",
           "minimum": 0,
-          "description": "The rounds of places added where a constraint over an arc leaves its range between them (spec 0032 section 7.6); none: 2. At least 0."
+          "description": "The rounds of places added where a constraint over an arc leaves its range between them; none: 2. At least 0."
         },
         "feasible_first": {
           "type": "boolean",

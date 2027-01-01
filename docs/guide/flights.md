@@ -18,7 +18,7 @@ They share one universe, [`examples/scenario/orbit/universe.yaml`](../../example
 Earth with its gravity field to degree and order 8 and an exponential atmosphere, the Moon and the Sun from DE440, a
 spacecraft with a chemical and a Hall thruster, the Earth's equator and its body-fixed axes (`itrf`), and two ground
 stations. Its one dynamics, `leo`, has the field, the two third bodies and the drag. How to write a universe is
-[the scenario documents' page](scenarios.md), section 1; the design of what follows is spec 0042, section 4.3.
+[the scenario documents' page](scenarios.md), section 1.
 
 Values are in the internal units throughout: km, km/s, kg, s and rad. A text with a unit is taken as a document's is
 (`semi_major_axis="7000 km"`).
@@ -417,8 +417,8 @@ universe by default: the times the spacecraft is above the station's mask with n
 began and ended it (the mask, a body, the flight's end) and the highest elevation. `events.intervals( records )` is
 their times as an interval set again, several stations' contacts joined.
 
-[The scenario documents' page](scenarios.md), section 11, has the same on a lunar orbit, with the Sun's geometry and
-a station on the Moon.
+[The page about the Moon](moon.md), section 3, has the same on a lunar orbit, with the Sun's geometry and a station on
+the Moon.
 
 ## 9. Partials
 

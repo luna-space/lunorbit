@@ -363,12 +363,11 @@ std::expected< CollocationSensitivity, Error > collocation_sensitivity(
     namespace impl = detail::collocation_impl;
     if ( s.transfer.start )
     {
-        return std::unexpected{ impl::error(
-            "the sensitivity of a start given by its elements: not yet (spec 0028 (56))" ) };
+        return std::unexpected{ impl::error( "the sensitivity of a start given by its elements: not yet" ) };
     }
     if ( !s.transfer.path.empty() )
     {
-        return std::unexpected{ impl::error( "the sensitivity with path constraints: not yet (spec 0028 (82))" ) };
+        return std::unexpected{ impl::error( "the sensitivity with path constraints: not yet" ) };
     }
 
     auto data = impl::start_data( s, transfer_guess( s.transfer ) );

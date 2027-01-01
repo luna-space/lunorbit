@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Problems: what a trajectory is to reach, its solve, and the tools on a solve (spec 0042 section 4.5).
+"""Problems: what a trajectory is to reach, its solve, and the tools on a solve.
 
 A problem is the third document, beside a universe and a trajectory: constraints at the trajectory's points, an
 objective, how the arcs meet where they are flown from both sides, the solver's settings. The solve finds the

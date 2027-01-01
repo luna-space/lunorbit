@@ -507,7 +507,7 @@ struct EopValues
     {
         return std::unexpected{ Error{ .component = "time_frames.earth_orientation",
                                        .message = std::format(
-                                           "{}: MJD {:.6f} (UTC) outside the EOP rows {} to {} with two rows of margin",
+                                           "{}: MJD {:.6f} (UTC) outside the EOP rows {} to {}, a day inside each end",
                                            describe( TimeError::OutsideEopTable ), x, first, rows.back().mjd ) } };
     }
     std::array< double, 4 > w{};

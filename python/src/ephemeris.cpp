@@ -40,10 +40,9 @@ using namespace nb::literals;
 
 void bind_ephemeris( nb::module_& m )
 {
-    m.def( "ephemeris_schema", &pr::ephemeris_schema, "The JSON Schema of ephemeris conversion files (spec 0025)." );
+    m.def( "ephemeris_schema", &pr::ephemeris_schema, "The JSON Schema of ephemeris conversion files." );
     m.def(
-        "ephemeris_result_schema", &pr::ephemeris_result_schema,
-        "The JSON Schema of ephemeris conversion documents (spec 0025)." );
+        "ephemeris_result_schema", &pr::ephemeris_result_schema, "The JSON Schema of ephemeris conversion documents." );
     m.def(
         "_run_ephemeris_reporting",
         []( const std::filesystem::path& path, const std::optional< std::filesystem::path >& directory ) -> nb::object
@@ -68,8 +67,8 @@ void bind_ephemeris( nb::module_& m )
             return d;
         },
         "path"_a, "directory"_a = nb::none(),
-        "run_ephemeris for the command line (spec 0025): {'document', 'directory'}, or for a failed run {'stage', "
-        "'text', 'error_document'} (the error document's path, None if it could not be written)." );
+        "run_ephemeris for the command line: {'document', 'directory'}, or for a failed run {'stage', 'text', "
+        "'error_document'} (the error document's path, None if it could not be written)." );
     m.def(
         "run_ephemeris",
         []( const std::filesystem::path& path, const std::optional< std::filesystem::path >& directory )
@@ -86,10 +85,10 @@ void bind_ephemeris( nb::module_& m )
             return to_python( cfg::write_document( result->document, pr::ephemeris_result_schema_version ) );
         },
         "path"_a, nb::kw_only(), "directory"_a = nb::none(),
-        "Runs an ephemeris conversion file (spec 0025): an OEM written again in GCRF or the Earth-fixed frame, at "
-        "another step, inside a window, with or without its covariances, and a state of it at an epoch as a CCSDS OPM "
-        "with its osculating Keplerian elements; the document as a dictionary. Products go to the file's products "
-        "directory or `directory`; a failure raises lunorbit.Error and leaves error.json there." );
+        "Runs an ephemeris conversion file: an OEM written again in GCRF or the Earth-fixed frame, at another step, "
+        "inside a window, with or without its covariances, and a state of it at an epoch as a CCSDS OPM with its "
+        "osculating Keplerian elements; the document as a dictionary. Products go to the file's products directory or "
+        "`directory`; a failure raises lunorbit.Error and leaves error.json there." );
     m.def(
         "read_ephemeris_result",
         []( const std::filesystem::path& path )

@@ -4,7 +4,9 @@
 """The type stubs (spec 0032 section 8.2, increment 5.2): the generated classes' constructors list their fields with
 their types, and the committed stubs (python/lunorbit/_lunorbit/) are the module's (tools/gen_stubs.sh)."""
 
+import ast
 import filecmp
+import inspect
 import os
 import pathlib
 import subprocess
@@ -34,7 +36,43 @@ class Signatures(unittest.TestCase):
             Thruster(nmae="hall")
 
 
+def native(thing, seen):
+    """The functions of a native module or class, its submodules' and classes' with them."""
+    for name in dir(thing):
+        value = inspect.getattr_static(thing, name)
+        if inspect.ismodule(value) or inspect.isclass(value):
+            if getattr(value, "__module__", None) == "builtins" or id(value) in seen:
+                continue
+            seen.add(id(value))
+            yield from native(value, seen)
+        elif callable(getattr(thing, name, None)) or isinstance(value, property):
+            yield f"{thing.__name__}.{name}", value
+
+
+class Converters(unittest.TestCase):
+    def test_signatures_are_python(self):
+        # A C++ type in a signature is one that nanobind does not convert: the call raises a TypeError.
+        checked = 0
+        for name, function in native(lunorbit._lunorbit, set()):
+            documented = [function, getattr(function, "fget", None), getattr(function, "fset", None)]
+            text = "\n".join(f.__doc__ or "" for f in documented if f is not None)
+            checked += 1
+            self.assertNotRegex(text, r"std::|Eigen::|lunorbit::", name)
+        self.assertGreater(checked, 500)
+
+
 class Stubs(unittest.TestCase):
+    def test_python(self):
+        # A checker or an editor reads them as Python: each parses, in the tree or in an installed wheel.
+        source = os.environ.get("LUNORBIT_SOURCE_DIR")
+        package = pathlib.Path(source, "python", "lunorbit") if source else pathlib.Path(lunorbit.__file__).parent
+        stubs = sorted((package / "_lunorbit").glob("*.pyi"))
+        if not stubs:
+            self.skipTest("a build's package without the source tree has no stubs")
+        for stub in stubs:
+            with self.subTest(stub=stub.name):
+                ast.parse(stub.read_text(), stub.name)
+
     @unittest.skipUnless(hasattr(lunorbit, "transfer"), "the stubs are the release build's, with the transfer design")
     def test_current(self):
         source = os.environ.get("LUNORBIT_SOURCE_DIR")

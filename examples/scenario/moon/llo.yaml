@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# The trajectory behind docs/guide/scenarios.md section 11: a polar orbit 100 km above the Moon on the day of the total
-# lunar eclipse of 2026-03-03, flown for a day in section 9's universe.
+# The trajectory behind docs/guide/moon.md section 3: a polar orbit 100 km above the Moon on the day of the total
+# lunar eclipse of 2026-03-03, flown for a day in section 1's universe.
 # [trajectory]
 schema_version: 2
 kind: trajectory

@@ -890,7 +890,7 @@ TEST_CASE( "Path constraints on a small raise (spec 0028 tests 65, 66, small)", 
         const auto r = pr::collocated_transfer( pr::CollocationSetup{ .transfer = refused, .intervals = 4 } );
         REQUIRE( !r );
         std::println( "65 small: refused: {}", r.error().message );
-        CHECK( r.error().message.find( "(82)" ) != std::string::npos );
+        CHECK( r.error().message.find( "path constraint" ) != std::string::npos );
     }
 }
 

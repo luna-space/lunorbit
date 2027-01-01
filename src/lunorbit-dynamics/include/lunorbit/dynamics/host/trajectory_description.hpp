@@ -745,8 +745,7 @@ inline void check_event_axes( const TimelineEntry& a, const UniverseDescription&
         }
         if ( until->function == PointFunction::DeltaV )
         {
-            out.push_back( error(
-                entry_path( a, "end" ), "delta_v is an impulse's (spec 0036 section 4), not of a flight's state" ) );
+            out.push_back( error( entry_path( a, "end" ), "delta_v is an impulse's, not of a flight's state" ) );
             return;
         }
         check_function(
@@ -992,7 +991,7 @@ inline void check_end( const TimelineEntry& a, std::vector< Error >& out )
     {
         out.push_back( error(
             entry_path( a, "end" ),
-            "a duration is 0 or more: the arc flies it ahead or back, its direction the timeline's (section 2.2)" ) );
+            "a duration is 0 or more: the arc flies it ahead or back, its direction the timeline's" ) );
     }
 }
 

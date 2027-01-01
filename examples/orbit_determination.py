@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/od.md (the interface's acceptance script A10, ADR-0036): an orbit determined from
-navigation fixes in a universe's dynamics. Fixes simulated in a truth universe; the fit with a drag coefficient and
-empirical accelerations, its residuals and covariance; the orbit against the truth; the prediction with a consider
-sigma and its OEM; the guide's run file. Run by ctest when the Python bindings are built:
+"""The program behind docs/guide/od.md: an orbit determined from navigation fixes in a universe's dynamics. Fixes
+simulated in a truth universe; the fit with a drag coefficient and empirical accelerations, its residuals and
+covariance; the orbit against the truth; the prediction with a consider sigma and its OEM; the guide's run file. Run
+by ctest when the Python bindings are built:
 
     PYTHONPATH=build/gate/python python examples/orbit_determination.py
 """
@@ -113,7 +113,7 @@ assert miss < 60.0 and sigma_formal < sigma < 300.0
 assert text.startswith("CCSDS_OEM_VERS") and len(segment.epochs) == 361 and len(segment.covariances) == 73
 
 # [run]
-# A determination from a run file (spec 0018), as the command line `lunorbit-od examples/leo_od.yaml` runs it: the
+# A determination from a run file, as the command line `lunorbit-od examples/leo_od.yaml` runs it: the
 # file names a model file and a fixes file; the products' directory is overridden here.
 run = od.run(examples / "leo_od.yaml", directory=tempfile.mkdtemp())
 document = run.document

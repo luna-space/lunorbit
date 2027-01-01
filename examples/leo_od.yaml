@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# The OD run of docs/guide/orbit-determination.md, section 9, as a run file (spec 0018): the drag model of the guide
+# The OD run of docs/guide/orbit-determination.md, section 9, as a run file: the drag model of the guide
 # fitted to leo_fixes.csv, the fixes the guide simulates (its truth: Cd 2.6 in a denser atmosphere; 12 hours every
 # 30 s, 2 m of noise per axis, 1 % of them 100 m off, seed 42), with the state, Cd and empirical accelerations per
 # 90 minutes estimated; then 6 hours of prediction with a consider sigma on Cd, and the products.

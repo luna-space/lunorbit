@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "lunorbit OD run",
   "type": "object",
-  "description": "An OD run (spec 0018): the model, the arc, the fixes, what is estimated, the products.",
+  "description": "An OD run: the model, the arc, the fixes, what is estimated, the products.",
   "properties": {
     "schema_version": {
       "const": 1,
@@ -18,7 +18,7 @@
     },
     "model": {
       "type": "string",
-      "description": "The model file (spec 0007); its relative paths resolve against its directory."
+      "description": "The model file; its relative paths resolve against its directory."
     },
     "arc": {
       "$ref": "#/$defs/Arc",
@@ -34,7 +34,7 @@
     },
     "x0": {
       "$ref": "#/$defs/State",
-      "description": "The initial state at t0; none: from the fixes (spec 0015, 'Initial state')."
+      "description": "The initial state at t0; none: from the fixes."
     },
     "x0_sigma": {
       "$ref": "#/$defs/State",
@@ -56,7 +56,7 @@
       "items": {
         "$ref": "#/$defs/Manoeuvre"
       },
-      "description": "Impulsive manoeuvres at epochs inside the arc (spec 0019)."
+      "description": "Impulsive manoeuvres at epochs inside the arc."
     },
     "previous": {
       "$ref": "#/$defs/Previous",
@@ -98,7 +98,7 @@
     },
     "Segments": {
       "type": "object",
-      "description": "The arc's segments (spec 0014): by a length from the start (a last segment shorter than half the length joins the one before it), or by boundaries.",
+      "description": "The arc's segments: by a length from the start (a last segment shorter than half the length joins the one before it), or by boundaries.",
       "properties": {
         "length": {
           "type": "string",
@@ -133,7 +133,7 @@
           "items": {
             "type": "string"
           },
-          "description": "SP3 files (with `satellite`) or fixes files (spec 0018), all of one kind, in time order; relative paths resolve against the directory of the run file."
+          "description": "SP3 files (with `satellite`) or fixes files, all of one kind, in time order; relative paths resolve against the directory of the run file."
         },
         "satellite": {
           "type": "string",
@@ -233,7 +233,7 @@
           "type": "string",
           "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
           "examples": [ "1 s" ],
-          "description": "With per_segment: one value per step of this length from the arc's start, for the segments whose middle the step holds (spec 0015 (4a)); none: one value per segment. Unit: s or another unit of time."
+          "description": "With per_segment: one value per step of this length from the arc's start, for the segments whose middle the step holds; none: one value per segment. Unit: s or another unit of time."
         }
       },
       "required": [ "name" ],
@@ -267,7 +267,7 @@
     },
     "Antenna": {
       "type": "object",
-      "description": "The fixes' offset from the centre of mass in the orbit's RTN axes (spec 0015 (2a)): known, or estimated from these values as the initial and a priori values.",
+      "description": "The fixes' offset from the centre of mass in the orbit's RTN axes: known, or estimated from these values as the initial and a priori values.",
       "properties": {
         "radial": {
           "type": "string",
@@ -301,7 +301,7 @@
     },
     "RtnVelocity": {
       "type": "object",
-      "description": "Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF (spec 0027), x, y and z instead.",
+      "description": "Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF, x, y and z instead.",
       "properties": {
         "radial": {
           "type": "string",
@@ -345,7 +345,7 @@
     },
     "ThrustVector": {
       "type": "object",
-      "description": "A finite burn's thrust (spec 0027) in the orbit's radial, along-track and cross-track axes, or in ICRF (x, y, z), by the manoeuvre's frame.",
+      "description": "A finite burn's thrust in the orbit's radial, along-track and cross-track axes, or in ICRF (x, y, z), by the manoeuvre's frame.",
       "properties": {
         "radial": {
           "type": "string",
@@ -389,7 +389,7 @@
     },
     "ProfileStep": {
       "type": "object",
-      "description": "One level of a finite burn's thrust profile (spec 0027).",
+      "description": "One level of a finite burn's thrust profile.",
       "properties": {
         "until": {
           "type": "string",
@@ -407,7 +407,7 @@
     },
     "DeltaVPrior": {
       "type": "object",
-      "description": "An a priori of the velocity change a finite burn executed (spec 0027): its thrust's magnitude by the rocket equation, the direction as given.",
+      "description": "An a priori of the velocity change a finite burn executed: its thrust's magnitude by the rocket equation, the direction as given.",
       "properties": {
         "value": {
           "type": "string",
@@ -427,7 +427,7 @@
     },
     "Manoeuvre": {
       "type": "object",
-      "description": "A manoeuvre (spec 0019) at an epoch inside the arc, estimated from these values as the initial and a priori values, or applied as given; after the arc's end, planned, applied in the prediction. Impulsive: the velocity change in the orbit's RTN axes, or in ICRF (x, y, z) with frame icrf; its mass change is delta_mass or comes from specific_impulse, with neither the mass stays. Finite, with a duration (spec 0027): the thrust of the spacecraft's thruster in the frame over the duration, with an optional profile of levels and an a priori of the velocity change executed; the propellant from the thruster's specific impulse.",
+      "description": "A manoeuvre at an epoch inside the arc, estimated from these values as the initial and a priori values, or applied as given; after the arc's end, planned, applied in the prediction. Impulsive: the velocity change in the orbit's RTN axes, or in ICRF (x, y, z) with frame icrf; its mass change is delta_mass or comes from specific_impulse, with neither the mass stays. Finite, with a duration: the thrust of the spacecraft's thruster in the frame over the duration, with an optional profile of levels and an a priori of the velocity change executed; the propellant from the thruster's specific impulse.",
       "properties": {
         "epoch": {
           "type": "string",
@@ -486,19 +486,19 @@
           "type": "string",
           "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
           "examples": [ "1 kg" ],
-          "description": "The mass change of the burn, negative: the propellant spent as reported (spec 0019 (3)). Unit: kg or another unit of mass."
+          "description": "The mass change of the burn, negative: the propellant spent as reported. Unit: kg or another unit of mass."
         },
         "specific_impulse": {
           "type": "string",
           "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
           "examples": [ "1 s" ],
-          "description": "The thruster's specific impulse: the mass change by the rocket equation from the burn's own velocity change, the estimated one where it is estimated (spec 0019 (4)). Unit: s or another unit of time."
+          "description": "The thruster's specific impulse: the mass change by the rocket equation from the burn's own velocity change, the estimated one where it is estimated. Unit: s or another unit of time."
         },
         "duration": {
           "type": "string",
           "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
           "examples": [ "1 s" ],
-          "description": "A finite burn's duration (spec 0027); absent: an impulse. Unit: s or another unit of time."
+          "description": "A finite burn's duration; absent: an impulse. Unit: s or another unit of time."
         },
         "thruster": {
           "type": "string",
@@ -529,7 +529,7 @@
     },
     "Previous": {
       "type": "object",
-      "description": "The previous run's products as this run's start and a priori (spec 0018): its result document, whose OEM (GCRF, with a covariance) must cover this run's t0.",
+      "description": "The previous run's products as this run's start and a priori: its result document, whose OEM (GCRF, with a covariance) must cover this run's t0.",
       "properties": {
         "result": {
           "type": "string",
@@ -560,7 +560,7 @@
     },
     "Dop853": {
       "type": "object",
-      "description": "DOP853 (spec 0003) with relative and absolute tolerances.",
+      "description": "DOP853 with relative and absolute tolerances.",
       "properties": {
         "type": {
           "const": "dop853"
@@ -579,7 +579,7 @@
     },
     "StormerCowell": {
       "type": "object",
-      "description": "Stormer-Cowell at a fixed step (spec 0013).",
+      "description": "Stormer-Cowell at a fixed step.",
       "properties": {
         "type": {
           "const": "stormer_cowell"
@@ -602,7 +602,7 @@
     },
     "Settings": {
       "type": "object",
-      "description": "The estimator's settings (spec 0015).",
+      "description": "The estimator's settings.",
       "properties": {
         "integrator": {
           "oneOf": [
@@ -627,7 +627,7 @@
           "type": "integer",
           "minimum": -2147483648,
           "maximum": 2147483647,
-          "description": "Gauss-Newton iterations; beyond them the last is the result, not converged (spec 0015 revision 8)."
+          "description": "Gauss-Newton iterations; beyond them the last is the result, not converged."
         },
         "epsilon": {
           "type": "number",
@@ -635,17 +635,17 @@
         },
         "edit": {
           "type": "number",
-          "description": "Editing threshold k (spec 0015 (8)); 0: no editing."
+          "description": "Editing threshold k; 0: no editing."
         },
         "edit_iterations": {
           "type": "integer",
           "minimum": -2147483648,
           "maximum": 2147483647,
-          "description": "Linearisations after the first that decide the edits; then they are frozen (spec 0015 revision 8)."
+          "description": "Linearisations after the first that decide the edits; then they are frozen."
         },
         "edit_cap": {
           "type": "number",
-          "description": "The largest share of the fixes edited, those with the largest residuals; 0: no cap (spec 0015 revision 8)."
+          "description": "The largest share of the fixes edited, those with the largest residuals; 0: no cap."
         }
       },
       "required": [],
@@ -669,7 +669,7 @@
     },
     "Consider": {
       "type": "object",
-      "description": "A consider parameter of the prediction (spec 0017 (4)): its standard deviation in its own unit, or a share of its value in the prediction (revision 2).",
+      "description": "A consider parameter of the prediction: its standard deviation in its own unit, or a share of its value in the prediction.",
       "properties": {
         "name": {
           "type": "string",
@@ -689,7 +689,7 @@
     },
     "Prediction": {
       "type": "object",
-      "description": "The prediction past the arc and its covariance (spec 0017).",
+      "description": "The prediction past the arc and its covariance.",
       "properties": {
         "duration": {
           "type": "string",
@@ -707,14 +707,14 @@
           "items": {
             "$ref": "#/$defs/NamedValue"
           },
-          "description": "Parameters given for the prediction (spec 0017 (3))."
+          "description": "Parameters given for the prediction."
         },
         "consider": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Consider"
           },
-          "description": "Consider parameters: standard deviations, not estimated (spec 0017 (4))."
+          "description": "Consider parameters: standard deviations, not estimated."
         },
         "mean_over": {
           "type": "string",
@@ -732,7 +732,7 @@
     },
     "OemProduct": {
       "type": "object",
-      "description": "The ephemeris as a CCSDS OEM (spec 0017, 'The product').",
+      "description": "The ephemeris as a CCSDS OEM.",
       "properties": {
         "file": {
           "type": "string",

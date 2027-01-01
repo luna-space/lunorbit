@@ -373,7 +373,7 @@ template< class F >
     }
     return Error{ .component = "dynamics.arcs",
                   .message = "a segment with eclipses needs a model with the body's shadow (a radiation pressure term "
-                             "with occulters) and a light's threshold within ( 0, 1 ) (spec 0041 (2))" };
+                             "with occulters) and a light's threshold within ( 0, 1 )" };
 }
 
 // Spec 0041 (2): whether the base's light at ( t, x ) is the threshold's or more.

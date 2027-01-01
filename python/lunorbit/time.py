@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Time: epochs, their scales, grids (spec 0042 section 4.1).
+"""Time: epochs, their scales, grids.
 
 `Epoch` is an instant held exactly in the scale it was written in (UTC, TAI, TT, TDB, GPS); seconds are floats.
 `grid` gives the epochs of a span as an `Epochs`: a start and each epoch's seconds after it, a sequence of `Epoch`

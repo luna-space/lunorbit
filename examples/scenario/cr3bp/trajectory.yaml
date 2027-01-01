@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# The trajectory behind docs/guide/scenarios.md section 8: half a revolution of JPL's L1 Lyapunov orbit at a Jacobi
+# The trajectory behind docs/guide/three-body.md section 2: half a revolution of JPL's L1 Lyapunov orbit at a Jacobi
 # constant of 3.15001683280912, from the x axis of the turning axes until it crosses it again.
 schema_version: 2
 kind: trajectory

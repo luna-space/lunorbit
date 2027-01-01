@@ -168,7 +168,7 @@ struct lunorbit::config::Describe< lunorbit::products::StationDescription >
 {
     using T = lunorbit::products::StationDescription;
     static constexpr std::string_view name = "Station";
-    static constexpr std::string_view doc = "A ground station (spec 0022 (1), (6)): geodetic on WGS84, fixed in ITRF.";
+    static constexpr std::string_view doc = "A ground station: geodetic on WGS84, fixed in ITRF.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "Its name, unique in the description." ),
         field( "latitude", &T::latitude, "Geodetic latitude.", units::angle ),
@@ -251,7 +251,7 @@ struct lunorbit::config::Describe< lunorbit::products::PassesDescription >
     static constexpr std::string_view name = "Passes";
     static constexpr std::string_view kind = "passes";
     static constexpr std::string_view doc =
-        "Ground station passes (spec 0022): the orbit, the light time, the stations, the sampling, the products.";
+        "Ground station passes: the orbit, the light time, the stations, the sampling, the products.";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "A name, in the passes document." ).optional(),
         field( "orbit", &T::orbit, "The orbit." ),
@@ -259,10 +259,9 @@ struct lunorbit::config::Describe< lunorbit::products::PassesDescription >
             .optional(),
         field(
             "earth_orientation", &T::earth_orientation,
-            "ITRF to ICRF (spec 0011); none: the model's (with `previous`). Needed for an orbit in GCRF and for light "
-            "time." ),
+            "ITRF to ICRF; none: the model's (with `previous`). Needed for an orbit in GCRF and for light time." ),
         field( "stations", &T::stations, "The stations." ),
-        field( "step", &T::step, "The sampling step of the search (spec 0022, 'The method').", units::time ).optional(),
+        field( "step", &T::step, "The sampling step of the search.", units::time ).optional(),
         field( "window", &T::window, "A window narrower than the orbit." ),
         field( "pointing", &T::pointing, "The pointing table; none: none." ),
         field( "products", &T::products, "The products." ).optional(),
@@ -340,7 +339,7 @@ struct lunorbit::config::Describe< lunorbit::products::PassesDocument >
     using T = lunorbit::products::PassesDocument;
     static constexpr std::string_view name = "PassesDocument";
     static constexpr std::string_view kind = "passes_result";
-    static constexpr std::string_view doc = "What `lunorbit-passes` found (spec 0022, 'The file contract').";
+    static constexpr std::string_view doc = "What `lunorbit-passes` found.";
     static constexpr auto fields = std::tuple{
         field( "engine_version", &T::engine_version, "The lunorbit that made it." ),
         field( "name", &T::name, "The description's name." ).optional(),

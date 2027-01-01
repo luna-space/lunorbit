@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The field tables as data (spec 0032 section 8): what every document kind's fields are, their types, units,
-defaults and limits, for the type stubs, the reference pages and forms made from them; and tables declared in Python
-for kinds that are not lunorbit's, read by the same rules (section 8.4).
+"""The field tables as data: what every document kind's fields are, their types, units, defaults and limits, for the
+type stubs, the reference pages and forms made from them; and tables declared in Python for kinds that are not
+lunorbit's, read by the same rules.
 
-`tables(kind)` gives a document kind's table document (section 8.1): `root`, the name of its root type, and
-`types`, each type the root reaches once by its name, with its `doc` and its `fields` in the file's order. Every
-class with a field table gives its own by `Cls.table()`.
+`tables(kind)` gives a document kind's table document: `root`, the name of its root type, and `types`, each type the
+root reaches once by its name, with its `doc` and its `fields` in the file's order. Every class with a field table
+gives its own by `Cls.table()`.
 
-A table declared in Python::
+A table declared in Python:
 
     orbit = Table("Orbit", "An orbit.", [
         quantity("altitude", "km", "Its altitude: a circle.", above=0),
@@ -22,7 +22,7 @@ A table declared in Python::
 `read` parses the text with lunorbit's parser (block style only), reads every field, collects every error located as
 lunorbit's are ("case.yaml:4:13: config: start.altitude: unit 'kg' is a mass, expected a length (km)") and raises
 `ReadError` with them all; else it gives `Values`, a mapping by key (a quantity a float in the field's own unit).
-`tables(table)` gives 8.1's document of a Python table, `schema(table)` its JSON Schema.
+`tables(table)` gives the same document of a Python table, `schema(table)` its JSON Schema.
 """
 
 from __future__ import annotations
@@ -841,8 +841,7 @@ def _kind_table(reader: _Reader, tree: tuple, table: Table | Mapping[str, Table]
 
 
 def tables(kind: str | Table) -> dict[str, Any]:
-    """A document kind's table document (spec 0032 section 8.1), or a Python table's: its root type and every type
-    it reaches."""
+    """A document kind's table document, or a Python table's: its root type and every type it reaches."""
     if not isinstance(kind, Table):
         return _tables(kind)
     types: dict[str, Any] = {}

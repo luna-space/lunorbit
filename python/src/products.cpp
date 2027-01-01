@@ -271,7 +271,7 @@ void bind_segment( nb::module_& m )
                 }
                 return unwrap( tf::oem_epoch( s.states[i].epoch, s.metadata.time_system ) );
             },
-            "i"_a, "The time tag of state i as an Epoch (TDB; spec 0017 (1))." )
+            "i"_a, "The time tag of state i as an Epoch (TDB)." )
         .def(
             "interpolate",
             []( const tf::OemSegment& s, std::string_view t ) { return unwrap( tf::interpolate( s, tag( t ) ) ); },
@@ -296,8 +296,7 @@ void bind_prediction( nb::module_& od )
 {
     nb::class_< PyPrediction >(
         od, "Prediction",
-        "The predicted orbit and its covariance (spec 0017 (2) to (4)): what OdResult.predict gives. It holds the "
-        "result it continues." )
+        "The predicted orbit and its covariance: what OdResult.predict gives. It holds the result it continues." )
         .def_prop_ro(
             "arc_start", []( const PyPrediction& p ) { return p.p().t0; }, "The OD arc's start." )
         .def_prop_ro(
@@ -309,7 +308,7 @@ void bind_prediction( nb::module_& od )
             "The OD's columns of q, then 'consider:<name>' per consider parameter." )
         .def_prop_ro(
             "parameters", []( const PyPrediction& p ) { return p.p().parameters; },
-            "The prediction's parameter values by name (eq. (3))." )
+            "The prediction's parameter values by name." )
         .def(
             "state", []( const PyPrediction& p, const Tdb& epoch ) { return unwrap( p.p().state( epoch ) ); },
             "epoch"_a,
@@ -330,8 +329,7 @@ void bind_prediction( nb::module_& od )
         .def(
             "covariance", []( const PyPrediction& p, const Tdb& epoch )
             { return Eigen::Matrix< double, 6, 6, Eigen::RowMajor >{ unwrap( p.p().state_covariance( epoch ) ) }; },
-            "epoch"_a,
-            "The state's 6 x 6 covariance at an epoch (ICRF), eq. (4); a list or a grid of epochs gives n x 6 x 6." )
+            "epoch"_a, "The state's 6 x 6 covariance at an epoch (ICRF); a list or a grid of epochs gives n x 6 x 6." )
         .def(
             "covariance",
             []( const PyPrediction& p, const TdbEpochs& epochs )
@@ -398,10 +396,10 @@ void bind_prediction( nb::module_& od )
             "covariance_frame"_a = "RTN", "object_id"_a = "UNKNOWN", "creation_date"_a = nb::none(),
             "version"_a = "3.0", "interpolation_degree"_a = 8, "comments"_a = std::vector< std::string >{},
             nb::call_guard< nb::gil_scoped_release >(),
-            "The prediction over [start, stop] as an OEM of one segment (spec 0017, 'The product'): time tags every "
-            "`step` seconds (a whole number) of `time_system` (UTC, TAI, TT, GPS or TDB), states in GCRF or ITRF "
-            "(REF_FRAME `itrf_name`), a covariance at every `covariance_every`-th tag in RTN or REF_FRAME, LAGRANGE "
-            "interpolation of the degree (0: none); creation_date (UTC, text) defaults to now." );
+            "The prediction over [start, stop] as an OEM of one segment: time tags every `step` seconds (a whole "
+            "number) of `time_system` (UTC, TAI, TT, GPS or TDB), states in GCRF or ITRF (REF_FRAME `itrf_name`), a "
+            "covariance at every `covariance_every`-th tag in RTN or REF_FRAME, LAGRANGE interpolation of the degree "
+            "(0: none); creation_date (UTC, text) defaults to now." );
 }
 
 } // namespace
@@ -468,9 +466,8 @@ void bind_products( nb::module_& m )
     bind_segment( m );
     nb::class_< tf::Oem >(
         m, "Oem",
-        "A CCSDS Orbit Ephemeris Message (spec 0017): its header and its segments. `load` and `read` give one from a "
-        "KVN file or its text, `write` and `save` the text; lunorbit.products.oem makes a flight's, a prediction's "
-        "`oem` its own." )
+        "A CCSDS Orbit Ephemeris Message: its header and its segments. `load` and `read` give one from a KVN file or "
+        "its text, `write` and `save` the text; lunorbit.products.oem makes a flight's, a prediction's `oem` its own." )
         .def( nb::init<>() )
         .def_rw( "header", &tf::Oem::header )
         .def_rw( "segments", &tf::Oem::segments )
@@ -563,8 +560,8 @@ void bind_products( nb::module_& m )
             return out;
         },
         "start"_a, "stop"_a, nb::kw_only(), "step"_a, "time_system"_a,
-        "The epochs of an OEM's time tags (spec 0017, 'The product'): whole multiples of `step` seconds of "
-        "`time_system` from the first at or after `start` to the last at or before `stop`." );
+        "The epochs of an OEM's time tags: whole multiples of `step` seconds of `time_system` from the first at or "
+        "after `start` to the last at or before `stop`." );
     m.def(
         "_states_oem",
         []( const Rows6& states, const Tdb& start, const Tdb& stop, double step, const std::string& time_system,

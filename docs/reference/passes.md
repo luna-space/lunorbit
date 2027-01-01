@@ -1,12 +1,12 @@
 # The ground station passes: `kind: passes`
 
-<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->
+<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->
 
-A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]` (spec 0032 section 1.2). Limits are in the internal unit. The document's root type comes first.
+A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]`, explained in the guide's [scenario page](../guide/scenarios.md). Limits are in the internal unit. The document's root type comes first.
 
 ## Passes
 
-Ground station passes (spec 0022): the orbit, the light time, the stations, the sampling, the products.
+Ground station passes: the orbit, the light time, the stations, the sampling, the products.
 
 A document: `kind: passes`.
 
@@ -15,9 +15,9 @@ A document: `kind: passes`.
 | `name` | text |  |  |  | A name, in the passes document. |
 | `orbit` | [PassesOrbit](#passesorbit) |  | required |  | The orbit. |
 | `light_time` | text |  | `none` |  | none (geometric), receive (a downlink) or transmit (an uplink). |
-| `earth_orientation` | [EarthOrientation](#earthorientation) |  |  |  | ITRF to ICRF (spec 0011); none: the model's (with `previous`). Needed for an orbit in GCRF and for light time. |
+| `earth_orientation` | [EarthOrientation](#earthorientation) |  |  |  | ITRF to ICRF; none: the model's (with `previous`). Needed for an orbit in GCRF and for light time. |
 | `stations` | list of [Station](#station) |  | required |  | The stations. |
-| `step` | quantity | s, min, h, d | `10 s` |  | The sampling step of the search (spec 0022, 'The method'). |
+| `step` | quantity | s, min, h, d | `10 s` |  | The sampling step of the search. |
 | `window` | [PassesWindow](#passeswindow) |  |  |  | A window narrower than the orbit. |
 | `pointing` | [Pointing](#pointing) |  |  |  | The pointing table; none: none. |
 | `products` | [PassesProducts](#passesproducts) |  |  |  | The products. |
@@ -35,7 +35,7 @@ The orbit: an ephemeris (a CCSDS OEM), or a prediction from a run's result docum
 
 ## EarthOrientation
 
-The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).
+The Earth's orientation, ITRF to ICRF (IERS Conventions 2010).
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -44,7 +44,7 @@ The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).
 
 ## Station
 
-A ground station (spec 0022 (1), (6)): geodetic on WGS84, fixed in ITRF.
+A ground station: geodetic on WGS84, fixed in ITRF.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -95,7 +95,7 @@ The products and where they go.
 
 ## OemProduct
 
-The ephemeris as a CCSDS OEM (spec 0017, 'The product').
+The ephemeris as a CCSDS OEM.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|

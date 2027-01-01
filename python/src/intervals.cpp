@@ -102,11 +102,10 @@ void bind_intervals( nb::module_& m )
 {
     nb::class_< PyIntervals >(
         m, "Intervals",
-        "A set of epochs as intervals in time order, none touching another, each longer than nothing (spec 0042 "
-        "section 4.3): when a flight is in sunlight, in a station's view, within a range. An interval is a (start, "
-        "end) pair of Epochs, both in the set; `a | b`, `a & b` and `a - b` are the epochs in either, in both, and in "
-        "`a` and not in `b` (a single epoch left over is no interval). The ends are the epochs given, compared as "
-        "Epochs are." )
+        "A set of epochs as intervals in time order, none touching another, each longer than nothing: when a flight "
+        "is in sunlight, in a station's view, within a range. An interval is a (start, end) pair of Epochs, both in "
+        "the set; `a | b`, `a & b` and `a - b` are the epochs in either, in both, and in `a` and not in `b` (a single "
+        "epoch left over is no interval). The ends are the epochs given, compared as Epochs are." )
         .def(
             "__init__", []( PyIntervals* self, nb::handle pairs ) { new ( self ) PyIntervals{ from_pairs( pairs ) }; },
             "pairs"_a = nb::tuple(),

@@ -93,8 +93,8 @@ void bind_pass_classes( nb::module_& m )
 {
     nb::class_< pr::PassPoint >(
         m, "PassPoint",
-        "What a station sees of the spacecraft at an instant (spec 0022 (4)): the direction in its horizon system, "
-        "the range and its rate, the light time of the sight asked for." )
+        "What a station sees of the spacecraft at an instant: the direction in its horizon system, the range and its "
+        "rate, the light time of the sight asked for." )
         .def_ro( "epoch", &pr::PassPoint::epoch, "The station's epoch." )
         .def_ro( "azimuth", &pr::PassPoint::azimuth, "From north towards east, in [0, 2 pi) [rad]." )
         .def_ro( "elevation", &pr::PassPoint::elevation, "Above the horizontal plane [rad]." )
@@ -111,8 +111,8 @@ void bind_pass_classes( nb::module_& m )
             } );
     nb::class_< pr::Pass >(
         m, "Pass",
-        "A pass of the spacecraft over a station (spec 0022): from where it rises above the station's mask (`aos`) to "
-        "where it sets below it (`los`), with the highest elevation and the least range between them." )
+        "A pass of the spacecraft over a station: from where it rises above the station's mask (`aos`) to where it "
+        "sets below it (`los`), with the highest elevation and the least range between them." )
         .def_ro( "aos", &pr::Pass::aos, "The rise above the mask; None where the orbit starts inside the pass." )
         .def_ro( "los", &pr::Pass::los, "The set below the mask; None where the orbit ends inside the pass." )
         .def_ro( "start", &pr::Pass::start, "The first instant in view: the AOS, or the orbit's start." )
@@ -197,8 +197,7 @@ void bind_pass_functions( nb::module_& m )
         },
         "oem"_a, "universe"_a, "station"_a, nb::kw_only(), "start"_a = nb::none(), "end"_a = nb::none(),
         "step"_a = 10.0, "light_time"_a = "none",
-        "A station's passes over an orbit ephemeris message's orbit (spec 0022, 'The method'), in time order: see "
-        "lunorbit.products.passes." );
+        "A station's passes over an orbit ephemeris message's orbit, in time order: see lunorbit.products.passes." );
     m.def(
         "_pointing",
         []( const lunorbit::time_frames::Oem& oem, const UniverseArg& universe, std::string_view station,
@@ -229,9 +228,8 @@ void bind_pass_functions( nb::module_& m )
             return out;
         },
         "oem"_a, "universe"_a, "station"_a, "epochs"_a, nb::kw_only(), "light_time"_a = "none",
-        "What a station sees of an orbit ephemeris message's orbit at epochs (spec 0022 (4)): a row an epoch of "
-        "azimuth, elevation [rad], range [km], range rate [km/s] and light time [s]; see "
-        "lunorbit.products.pointing." );
+        "What a station sees of an orbit ephemeris message's orbit at epochs: a row an epoch of azimuth, elevation "
+        "[rad], range [km], range rate [km/s] and light time [s]; see lunorbit.products.pointing." );
     m.def(
         "_itrf_states",
         []( const lunorbit::time_frames::Oem& oem, const UniverseArg& universe,
@@ -254,8 +252,8 @@ void bind_passes( nb::module_& m )
 {
     bind_pass_classes( m );
     bind_pass_functions( m );
-    m.def( "passes_schema", &pr::passes_schema, "The JSON Schema of passes files (spec 0022)." );
-    m.def( "passes_result_schema", &pr::passes_result_schema, "The JSON Schema of passes documents (spec 0022)." );
+    m.def( "passes_schema", &pr::passes_schema, "The JSON Schema of passes files." );
+    m.def( "passes_result_schema", &pr::passes_result_schema, "The JSON Schema of passes documents." );
     m.def(
         "_run_passes_reporting",
         []( const std::filesystem::path& path, const std::optional< std::filesystem::path >& directory ) -> nb::object
@@ -279,8 +277,8 @@ void bind_passes( nb::module_& m )
             return d;
         },
         "path"_a, "directory"_a = nb::none(),
-        "run_passes for the command line (spec 0022): {'document', 'directory'}, or for a failed run {'stage', "
-        "'text', 'error_document'} (the error document's path, None if it could not be written)." );
+        "run_passes for the command line: {'document', 'directory'}, or for a failed run {'stage', 'text', "
+        "'error_document'} (the error document's path, None if it could not be written)." );
     m.def(
         "run_passes",
         []( const std::filesystem::path& path, const std::optional< std::filesystem::path >& directory )
@@ -297,10 +295,10 @@ void bind_passes( nb::module_& m )
             return to_python( cfg::write_document( result->document, pr::passes_result_schema_version ) );
         },
         "path"_a, nb::kw_only(), "directory"_a = nb::none(),
-        "Runs a passes file (spec 0022): each station's passes over the orbit (an ephemeris, or a run's prediction "
-        "continued for up to seven days and written as an OEM), with light time if asked, and the pointing table; the "
-        "passes document as a dictionary. Products go to the file's products directory or `directory`; a failure "
-        "raises lunorbit.Error and leaves error.json there." );
+        "Runs a passes file: each station's passes over the orbit (an ephemeris, or a run's prediction continued for "
+        "up to seven days and written as an OEM), with light time if asked, and the pointing table; the passes "
+        "document as a dictionary. Products go to the file's products directory or `directory`; a failure raises "
+        "lunorbit.Error and leaves error.json there." );
     m.def(
         "read_passes_result",
         []( const std::filesystem::path& path )

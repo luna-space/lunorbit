@@ -54,13 +54,12 @@ std::expected< ShootingStart, Error > shooting_start( const ShootingSetup& s )
     if ( s.transfer.start || has_ranges( s.transfer.target ) || !s.transfer.path.empty() )
     {
         return std::unexpected{ detail::shooting_impl::error(
-            "a start given by its elements, a range at the target or path constraints: the collocation's (spec 0028 "
-            "(56), (58), (82))" ) };
+            "a start given by its elements, a range at the target or path constraints: the collocation's" ) };
     }
     if ( dynamics::detail::averaged_impl::timed( s.transfer.model ) )
     {
         return std::unexpected{ detail::shooting_impl::error(
-            "a model with the Sun, the Moon or eclipses: the collocation's for now (spec 0028 revisions 23, 24)" ) };
+            "a model with the Sun, the Moon or eclipses: the collocation's for now" ) };
     }
     auto data = detail::shooting_impl::data_of( s );
     if ( !data )

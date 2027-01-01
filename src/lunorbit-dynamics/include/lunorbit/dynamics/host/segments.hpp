@@ -324,8 +324,7 @@ template< class F >
     {
         return std::unexpected{ error(
             std::format(
-                "dynamics.forces[{}] is a thrust term: a mass change takes the mass parameter (spec 0026) or the mass "
-                "in the state (spec 0027)",
+                "dynamics.forces[{}] is a thrust term: a mass change takes the mass parameter or the mass in the state",
                 i ) ) };
     }
     else if constexpr ( std::same_as< F, Drag > || std::same_as< F, SolarRadiationPressure > )
@@ -487,7 +486,7 @@ template< math::DerivativePolicy G >
     if ( ( *changing )->parameter < 0 )
     {
         return std::unexpected{ error(
-            "a thrust term needs the model's mass parameter (spec 0027 (3)): the spacecraft's mass_parameter" ) };
+            "a thrust term needs the model's mass parameter: the spacecraft's mass_parameter" ) };
     }
     return changing;
 }

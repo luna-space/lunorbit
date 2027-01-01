@@ -291,8 +291,7 @@ void bind_time( nb::module_& m )
             "to", []( const PyEpoch& e, std::string_view scale )
             { return valid( checked( in_scale( e, scale_arg( scale ) ) ) ); }, "scale"_a,
             "The same instant in another scale: exact between UTC, TAI, TT and GPS; to TDB by the series the engine "
-            "uses (about 10 microseconds, spec 0011 (2)) and from TDB by its inverse, so there and back is the same "
-            "epoch." )
+            "uses (about 10 microseconds) and from TDB by its inverse, so there and back is the same epoch." )
         .def(
             "utc", []( const PyEpoch& e ) { return valid( checked( in_scale( e, Scale::UTC ) ) ); },
             "The instant in UTC." )

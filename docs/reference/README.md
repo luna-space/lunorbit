@@ -1,6 +1,6 @@
 # Reference: the documents' fields
 
-<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->
+<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->
 
 Each page lists a document kind's types and their fields, as the reader takes them. The same tables give the JSON Schemas in `schema/` and Python's `lunorbit.config.tables( kind )`.
 

@@ -434,7 +434,7 @@ TEST_CASE(
         CHECK( ( *same )[k] == lunorbit::Mat6d::Identity() );
     }
     CHECK( worst <= 1.0 );
-    CHECK( turn < 1e-18 ); // a fixed turn: [ 67.573, 78.580, 0.285 ] arc seconds in DE440's frame kernel
+    CHECK( turn < 1e-18 ); // a fixed turn: [ 67.8526, 78.6944, 0.2785 ] arc seconds in DE440's frame kernel
     std::println(
         "  pa to me against SPICE's sxform ({} epochs): {:.2f} of the bound, the fixed turn's rate {:.1e} 1/s",
         epochs.size(), worst, turn );

@@ -1,27 +1,27 @@
 # The orbit determination run: `kind: run`
 
-<!-- Made by tools/gen_reference.py from lunorbit's field tables (spec 0032 section 8.3); do not edit. -->
+<!-- Made by tools/gen_reference.py from lunorbit's field tables; do not edit. -->
 
-A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]` (spec 0032 section 1.2). Limits are in the internal unit. The document's root type comes first.
+A quantity is written with its unit (`500 km`, `15 mN`), in any unit of its dimension; the units column lists the usual ones. An adjustable value is `[~|=] VALUE [in (MIN, MAX)] [| SCALE]`, explained in the guide's [scenario page](../guide/scenarios.md). Limits are in the internal unit. The document's root type comes first.
 
 ## Run
 
-An OD run (spec 0018): the model, the arc, the fixes, what is estimated, the products.
+An OD run: the model, the arc, the fixes, what is estimated, the products.
 
 A document: `kind: run`.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
 | `name` | text |  |  |  | A name, in the result. |
-| `model` | path |  | required |  | The model file (spec 0007); its relative paths resolve against its directory. |
+| `model` | path |  | required |  | The model file; its relative paths resolve against its directory. |
 | `arc` | [Arc](#arc) |  | required |  | The arc. |
 | `segments` | [Segments](#segments) |  |  |  | Segments; none: one. |
 | `fixes` | [Fixes](#fixes) |  | required |  | The fixes. |
-| `x0` | [State](#state) |  |  |  | The initial state at t0; none: from the fixes (spec 0015, 'Initial state'). |
+| `x0` | [State](#state) |  |  |  | The initial state at t0; none: from the fixes. |
 | `x0_sigma` | [State](#state) |  |  |  | A priori standard deviations of x0; none: no a priori. |
 | `estimated` | list of [Estimated](#estimated) |  |  |  | The model parameters to estimate; the others stay nominal. |
 | `antenna` | [Antenna](#antenna) |  |  |  | The fixes' offset from the centre of mass. |
-| `manoeuvres` | list of [Manoeuvre](#manoeuvre) |  |  |  | Impulsive manoeuvres at epochs inside the arc (spec 0019). |
+| `manoeuvres` | list of [Manoeuvre](#manoeuvre) |  |  |  | Impulsive manoeuvres at epochs inside the arc. |
 | `previous` | [Previous](#previous) |  |  |  | The previous run's products as the start and a priori. |
 | `settings` | [Settings](#settings) |  |  |  | The estimator's settings. |
 | `prediction` | [Prediction](#prediction) |  |  |  | The prediction past the arc. |
@@ -38,7 +38,7 @@ The arc, in GPS time.
 
 ## Segments
 
-The arc's segments (spec 0014): by a length from the start (a last segment shorter than half the length joins the one before it), or by boundaries.
+The arc's segments: by a length from the start (a last segment shorter than half the length joins the one before it), or by boundaries.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -52,7 +52,7 @@ The navigation fixes: files, sampling and weighting.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
-| `files` | list of path |  | required |  | SP3 files (with `satellite`) or fixes files (spec 0018), all of one kind, in time order; relative paths resolve against the directory of the run file. |
+| `files` | list of path |  | required |  | SP3 files (with `satellite`) or fixes files, all of one kind, in time order; relative paths resolve against the directory of the run file. |
 | `satellite` | text |  |  |  | The satellite's ID in the SP3 files, such as L47. |
 | `step` | quantity | s, min, h, d | `0 s` |  | Sampling: a fix is kept when its GPS seconds from 2000-01-01T00:00:00 GPS are a whole multiple of the step, to a millisecond; 0: every fix. |
 | `sigma_r` | quantity | km, m | required |  | Standard deviation of the positions, per axis. |
@@ -82,11 +82,11 @@ A model parameter to estimate: one value for the arc, or one per segment; its in
 | `per_segment` | true or false |  | `false` |  | One value per segment. |
 | `value` | number |  |  |  | Initial and a priori value; none: the model's nominal value. |
 | `sigma` | number |  | `0` |  | A priori standard deviation, in the parameter's unit; 0: none. |
-| `step` | quantity | s, min, h, d | `0 s` |  | With per_segment: one value per step of this length from the arc's start, for the segments whose middle the step holds (spec 0015 (4a)); none: one value per segment. |
+| `step` | quantity | s, min, h, d | `0 s` |  | With per_segment: one value per step of this length from the arc's start, for the segments whose middle the step holds; none: one value per segment. |
 
 ## Antenna
 
-The fixes' offset from the centre of mass in the orbit's RTN axes (spec 0015 (2a)): known, or estimated from these values as the initial and a priori values.
+The fixes' offset from the centre of mass in the orbit's RTN axes: known, or estimated from these values as the initial and a priori values.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -108,7 +108,7 @@ Three lengths in the orbit's radial, along-track and cross-track axes.
 
 ## Manoeuvre
 
-A manoeuvre (spec 0019) at an epoch inside the arc, estimated from these values as the initial and a priori values, or applied as given; after the arc's end, planned, applied in the prediction. Impulsive: the velocity change in the orbit's RTN axes, or in ICRF (x, y, z) with frame icrf; its mass change is delta_mass or comes from specific_impulse, with neither the mass stays. Finite, with a duration (spec 0027): the thrust of the spacecraft's thruster in the frame over the duration, with an optional profile of levels and an a priori of the velocity change executed; the propellant from the thruster's specific impulse.
+A manoeuvre at an epoch inside the arc, estimated from these values as the initial and a priori values, or applied as given; after the arc's end, planned, applied in the prediction. Impulsive: the velocity change in the orbit's RTN axes, or in ICRF (x, y, z) with frame icrf; its mass change is delta_mass or comes from specific_impulse, with neither the mass stays. Finite, with a duration: the thrust of the spacecraft's thruster in the frame over the duration, with an optional profile of levels and an a priori of the velocity change executed; the propellant from the thruster's specific impulse.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -122,9 +122,9 @@ A manoeuvre (spec 0019) at an epoch inside the arc, estimated from these values 
 | `z` | quantity | km/s, m/s | `0 km/s` |  | ICRF z component. |
 | `sigma` | [RtnVelocity](#rtnvelocity) |  |  |  | A priori standard deviations of the components; none: none. |
 | `estimated` | true or false |  | `true` |  | Estimated (true) or applied as given. |
-| `delta_mass` | quantity | kg, g | `0 kg` |  | The mass change of the burn, negative: the propellant spent as reported (spec 0019 (3)). |
-| `specific_impulse` | quantity | s, min, h, d | `0 s` |  | The thruster's specific impulse: the mass change by the rocket equation from the burn's own velocity change, the estimated one where it is estimated (spec 0019 (4)). |
-| `duration` | quantity | s, min, h, d | `0 s` |  | A finite burn's duration (spec 0027); absent: an impulse. |
+| `delta_mass` | quantity | kg, g | `0 kg` |  | The mass change of the burn, negative: the propellant spent as reported. |
+| `specific_impulse` | quantity | s, min, h, d | `0 s` |  | The thruster's specific impulse: the mass change by the rocket equation from the burn's own velocity change, the estimated one where it is estimated. |
+| `duration` | quantity | s, min, h, d | `0 s` |  | A finite burn's duration; absent: an impulse. |
 | `thruster` | text |  |  |  | A finite burn's thruster, one of the model's spacecraft's. |
 | `thrust` | [ThrustVector](#thrustvector) |  |  |  | A finite burn's thrust in the frame, at level 1. |
 | `thrust_sigma` | [ThrustVector](#thrustvector) |  |  |  | A priori standard deviations of the thrust's components; none: from delta_v, or none. |
@@ -133,7 +133,7 @@ A manoeuvre (spec 0019) at an epoch inside the arc, estimated from these values 
 
 ## RtnVelocity
 
-Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF (spec 0027), x, y and z instead.
+Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF, x, y and z instead.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -146,7 +146,7 @@ Three velocities in the orbit's radial, along-track and cross-track axes; for a 
 
 ## ThrustVector
 
-A finite burn's thrust (spec 0027) in the orbit's radial, along-track and cross-track axes, or in ICRF (x, y, z), by the manoeuvre's frame.
+A finite burn's thrust in the orbit's radial, along-track and cross-track axes, or in ICRF (x, y, z), by the manoeuvre's frame.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -159,7 +159,7 @@ A finite burn's thrust (spec 0027) in the orbit's radial, along-track and cross-
 
 ## ProfileStep
 
-One level of a finite burn's thrust profile (spec 0027).
+One level of a finite burn's thrust profile.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -168,7 +168,7 @@ One level of a finite burn's thrust profile (spec 0027).
 
 ## DeltaVPrior
 
-An a priori of the velocity change a finite burn executed (spec 0027): its thrust's magnitude by the rocket equation, the direction as given.
+An a priori of the velocity change a finite burn executed: its thrust's magnitude by the rocket equation, the direction as given.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -177,7 +177,7 @@ An a priori of the velocity change a finite burn executed (spec 0027): its thrus
 
 ## Previous
 
-The previous run's products as this run's start and a priori (spec 0018): its result document, whose OEM (GCRF, with a covariance) must cover this run's t0.
+The previous run's products as this run's start and a priori: its result document, whose OEM (GCRF, with a covariance) must cover this run's t0.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -189,20 +189,20 @@ The previous run's products as this run's start and a priori (spec 0018): its re
 
 ## Settings
 
-The estimator's settings (spec 0015).
+The estimator's settings.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
 | `integrator` | one of `dop853` ([Dop853](#dop853), or the type alone), `stormer_cowell` ([StormerCowell](#stormercowell), or the type alone) |  | `dop853` |  | The integrator. |
-| `max_iterations` | integer |  | `10` |  | Gauss-Newton iterations; beyond them the last is the result, not converged (spec 0015 revision 8). |
+| `max_iterations` | integer |  | `10` |  | Gauss-Newton iterations; beyond them the last is the result, not converged. |
 | `epsilon` | number |  | `0.01` |  | Convergence: the largest step in formal standard deviations. |
-| `edit` | number |  | `4` |  | Editing threshold k (spec 0015 (8)); 0: no editing. |
-| `edit_iterations` | integer |  | `3` |  | Linearisations after the first that decide the edits; then they are frozen (spec 0015 revision 8). |
-| `edit_cap` | number |  | `0.1` |  | The largest share of the fixes edited, those with the largest residuals; 0: no cap (spec 0015 revision 8). |
+| `edit` | number |  | `4` |  | Editing threshold k; 0: no editing. |
+| `edit_iterations` | integer |  | `3` |  | Linearisations after the first that decide the edits; then they are frozen. |
+| `edit_cap` | number |  | `0.1` |  | The largest share of the fixes edited, those with the largest residuals; 0: no cap. |
 
 ## Dop853
 
-DOP853 (spec 0003) with relative and absolute tolerances.
+DOP853 with relative and absolute tolerances.
 
 An alternative: `type: dop853`.
 
@@ -213,7 +213,7 @@ An alternative: `type: dop853`.
 
 ## StormerCowell
 
-Stormer-Cowell at a fixed step (spec 0013).
+Stormer-Cowell at a fixed step.
 
 An alternative: `type: stormer_cowell`.
 
@@ -224,14 +224,14 @@ An alternative: `type: stormer_cowell`.
 
 ## Prediction
 
-The prediction past the arc and its covariance (spec 0017).
+The prediction past the arc and its covariance.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
 | `duration` | quantity | s, min, h, d | required |  | How far past `from` the prediction runs. |
 | `from` | epoch (GPS) |  |  |  | Where it starts, inside the arc (GPS); none: the arc's end. |
-| `values` | list of [NamedValue](#namedvalue) |  |  |  | Parameters given for the prediction (spec 0017 (3)). |
-| `consider` | list of [Consider](#consider) |  |  |  | Consider parameters: standard deviations, not estimated (spec 0017 (4)). |
+| `values` | list of [NamedValue](#namedvalue) |  |  |  | Parameters given for the prediction. |
+| `consider` | list of [Consider](#consider) |  |  |  | Consider parameters: standard deviations, not estimated. |
 | `mean_over` | quantity | s, min, h, d | `21600 s` |  | A parameter estimated per segment: the mean over the segments of this time before `from`. |
 | `covariance_scale` | number |  | `1` |  | k: the formal covariance times k squared. |
 
@@ -246,7 +246,7 @@ A model parameter's value, by name, in the parameter's own unit.
 
 ## Consider
 
-A consider parameter of the prediction (spec 0017 (4)): its standard deviation in its own unit, or a share of its value in the prediction (revision 2).
+A consider parameter of the prediction: its standard deviation in its own unit, or a share of its value in the prediction.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
@@ -267,7 +267,7 @@ The products and where they go.
 
 ## OemProduct
 
-The ephemeris as a CCSDS OEM (spec 0017, 'The product').
+The ephemeris as a CCSDS OEM.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|

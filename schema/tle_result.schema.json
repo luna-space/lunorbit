@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "lunorbit TLE and OMM fit result",
   "type": "object",
-  "description": "What `lunorbit-tle` fitted (spec 0023, 'The file contract').",
+  "description": "What `lunorbit-tle` fitted.",
   "properties": {
     "schema_version": {
       "const": 1,

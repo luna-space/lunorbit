@@ -81,7 +81,7 @@ int run( const char* kernel_path, const char* model_path, const char* drag_path,
     const Tdb t0 = tf::parse_epoch< tf::TimeScale::TDB >( "2026-01-01T00:00:00 TDB" ).value();
     const Tdb t1 = t0 + 1_day;
 
-    // Earth point mass and J2 (spec 0001).
+    // Earth point mass and J2.
     const dyn::EarthField earth{ .mu = 398600.4415, .radius = 6378.1363, .j2 = 1.0826359e-3 };
     const dyn::SliceDynamics two_body_j2{ .earth = earth };
 
@@ -214,7 +214,7 @@ int run( const char* kernel_path, const char* model_path, const char* drag_path,
     // [find-events]
 
     // [drag]
-    // Drag: the model file adds an atmosphere to the Earth (spec 0014); c_D is the parameter Cd. One day from the
+    // Drag: the model file adds an atmosphere to the Earth; c_D is the parameter Cd. One day from the
     // same 400 km orbit, with the derivatives with respect to x0 and Cd by the two-pass method.
     const auto drag_model = dyn::load_model( drag_path ).value();
     const auto with_drag = dyn::propagate( drag_model.dynamics(), {}, t0, x0, t1 ).value();
@@ -228,7 +228,7 @@ int run( const char* kernel_path, const char* model_path, const char* drag_path,
     // [drag]
 
     // [srp]
-    // Solar radiation pressure with the Earth's and the Moon's shadows (spec 0014); c_R is the parameter Cr. The same
+    // Solar radiation pressure with the Earth's and the Moon's shadows; c_R is the parameter Cr. The same
     // model without occulters shows the shadow's effect.
     auto srp_description = dyn::read_model( lunorbit::config::read_file( srp_path ).value(), srp_path ).value();
     srp_description.ephemerides = { kernel_path };
@@ -249,7 +249,7 @@ int run( const char* kernel_path, const char* model_path, const char* drag_path,
     // [srp]
 
     // [empirical]
-    // Empirical accelerations (spec 0014): constant radial, along-track and cross-track components, each a parameter
+    // Empirical accelerations: constant radial, along-track and cross-track components, each a parameter
     // in km/s^2. The drag model with an along-track component that takes a value in each of 16 segments of 90 minutes;
     // the derivatives with respect to x0, Cd and the component of every segment.
     auto empirical = dyn::read_model( lunorbit::config::read_file( drag_path ).value(), drag_path ).value();

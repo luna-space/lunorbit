@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The program behind docs/guide/transfers.md (the interface's acceptance script A12, ADR-0036): a low-thrust
-transfer designed and its law flown. A low orbit raised and its plane turned by an 80 mN thruster: the fastest
-transfer of the averaged dynamics, the design read, then its law on an arc flown in the universe's dynamics and the
-flight's end against the target. Run by ctest in the builds with the transfer design:
+"""The program behind docs/guide/transfers.md: a low-thrust transfer designed and its law flown. A low orbit raised
+and its plane turned by an 80 mN thruster: the fastest transfer of the averaged dynamics, the design read, then its
+law on an arc flown in the universe's dynamics and the flight's end against the target. Run by ctest in the builds
+with the transfer design:
 
     PYTHONPATH=build/release/python python examples/transfer.py
 """

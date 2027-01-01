@@ -236,11 +236,10 @@ inline void check_function(
     if ( entry != t.timeline.end() )
     {
         out.push_back( error(
-            path,
-            std::format(
-                "{} is a {}, not an arc: {} (section 12.2)", arc.name, entry->control() ? "control point" : "match",
-                entry->control() ? "its state is the point '" + arc.name + "'"
-                                 : "a point is an arc's start or end" ) ) );
+            path, std::format(
+                      "{} is a {}, not an arc: {}", arc.name, entry->control() ? "control point" : "match",
+                      entry->control() ? "its state is the point '" + arc.name + "'"
+                                       : "a point is an arc's start or end" ) ) );
         return k;
     }
     std::vector< dynamics::TimelineEntry > arcs;
@@ -303,15 +302,12 @@ struct ControlPlace
     }
     if ( arc_index( t, name ) )
     {
-        out.push_back(
-            error( path, std::format( "{0} is an arc: its points are {0}.start and {0}.end (section 12.2)", name ) ) );
+        out.push_back( error( path, std::format( "{0} is an arc: its points are {0}.start and {0}.end", name ) ) );
     }
     else if ( boundary_index( t, name ) )
     {
         out.push_back( error(
-            path,
-            std::format(
-                "{} is a match, where two arcs meet: name one's point, ARC.start or ARC.end (section 12.2)", name ) ) );
+            path, std::format( "{} is a match, where two arcs meet: name one's point, ARC.start or ARC.end", name ) ) );
     }
     else
     {
@@ -526,8 +522,7 @@ inline void check_meetings(
         {
             out.push_back( error(
                 path + ".at",
-                std::format(
-                    "no match or control point named '{}': a meeting is at one (section 12.2)", m.at->name ) ) );
+                std::format( "no match or control point named '{}': a meeting is at one", m.at->name ) ) );
             continue;
         }
         if ( std::ranges::find( plan->meetings, *b, &dynamics::Meeting::boundary ) == plan->meetings.end() )
