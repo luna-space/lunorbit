@@ -100,7 +100,9 @@ lunorbit-data list                # the catalogue: every file, its set, what it 
 ```
 
 A file that is there with its checksum is not fetched again; the Earth orientation parameters, which the IERS
-updates daily, are fetched again when they are older than a week. Nothing is read from the environment: a universe
+updates daily, are fetched again when they are older than a week. Where a publisher does not answer, a second address
+of the same file is tried where there is one, the other files are fetched, and the error names what is missing: the
+same command later fetches that alone. Nothing is read from the environment: a universe
 names its files relative to itself. Save this beside the `data` directory as `earth.yaml`:
 
 <!-- example: examples/scenario/first/earth.yaml#universe -->

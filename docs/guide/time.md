@@ -24,8 +24,11 @@ days = lo.Epoch("9556.5 TDB")                   # days from 2000-01-01T00:00:00 
 print(launch, "|", same, "|", days)
 ```
 
+ISO 8601's other spellings are read too: `2026-03-01T12:00:00Z` (or `+00:00`) is UTC's, and a space may stand in the
+`T`'s place.
+
 `str( t )` gives the text back exactly, with as many decimals as it needs; `t.text( digits )` rounds it for
-reading. A text that is not an epoch is a `ValueError` that says why.
+reading. A text that is not an epoch is a `ValueError` that says why, here and wherever an epoch is taken.
 
 ## 2. The scales
 
@@ -79,8 +82,8 @@ print(moment, lo.Epoch.from_datetime(moment + datetime.timedelta(hours=1)))
 
 The fields and the day numbers are in the epoch's own scale: convert first for another (`t.tt().jd`). A Julian date
 as a float resolves about 40 microseconds, a modified one about a microsecond; the text is exact. `datetime()` gives
-Python's `datetime` in UTC with its time zone, to the microsecond; `Epoch.from_datetime` takes one with a time zone
-as the instant it is, and reads one without in the scale you name (UTC by default).
+Python's `datetime` in UTC with its time zone, to the microsecond; `Epoch( moment )` takes one with a time zone as the
+instant it is, and `Epoch.from_datetime` also one without, its fields read in the scale you name (UTC by default).
 
 ## 5. Grids
 

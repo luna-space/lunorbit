@@ -282,8 +282,9 @@ Sun and its plane, through two positions nearly along one line, tips out of the 
 
 - The gm goes with the numbers: `orbits.elements` and `orbits.state` know no universe. A document's orbit takes its
   centre's gm from the universe it is given.
-- `mean_elements( model, ... )` at the package's top level averages a model's flight numerically; it and the
-  coasting mean (`coasting_mean`, `coasting_state`) stay there for now, and move with the next increment.
+- `lunorbit.model.mean_elements` averages a model's flight numerically, in any dynamics.
+- Two orbits are compared along one's radial, transverse and normal axes by `orbits.rtn( states, reference )`;
+  `orbits.rtn_axes( states )` are those axes.
 - `patched_conic`, `PatchedConic` and `sphere_of_influence` (the textbook's direct transfer between two bodies on
   circles, [the scenario documents' page](scenarios.md), section 10) are `lunorbit.orbits`' too.
 - The partials of the conversions are not in Python yet; a flight's partials against its start are

@@ -10,9 +10,10 @@
 # A runner has four cores and 16 GB: tools/mem_launcher.py keeps the compiles within LUNORBIT_BUILD_MEMORY_GB by each
 # one's last measured peak. The peaks, the compiler's cache and the downloaded data files are kept between runs;
 # without them (the first run, or a cache that has expired) a compile whose peak is unknown is taken to need
-# LUNORBIT_BUILD_MEMORY_DEFAULT_GB, so they go one at a time and the build takes about two hours. The compiler's
-# cache and the peaks are saved when the gate fails too: a run that compiled for two hours and failed a test leaves
-# its compiles to the next one.
+# LUNORBIT_BUILD_MEMORY_DEFAULT_GB, so they go one at a time and the build takes about two hours. All of it is saved
+# when the gate fails too: a run that compiled for two hours and failed a test leaves its compiles to the next one,
+# and one that a publisher's server did not answer leaves the files the others gave (the configuration checks each
+# by its hash and fetches what is missing).
 #
 # The job runs in a container, where the checkout is at another path than on the runner and belongs to another
 # user: the paths below are relative to it or taken from GITHUB_WORKSPACE inside the container (the expression
@@ -66,11 +67,13 @@ jobs:
           uv pip install --python .venv-python/bin/python nanobind==3.1.0 numpy
           uv venv --python 3.12 .venv-oracle
           uv pip install --python .venv-oracle/bin/python jsonschema ruamel.yaml
-      - name: The data files the tests read (oracle/cache, downloaded at the first configure)
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      - name: The data files the tests read (oracle/cache), from the last run that saved them
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: oracle/cache
-          key: data-${{ hashFiles('cmake/LunorbitDependencies.cmake') }}
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            data-
       - name: The compiler's cache and the compiles' measured peaks, from the last run that saved them
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
@@ -83,6 +86,12 @@ jobs:
             build-
       - name: The gate
         run: bash tools/check.sh ci
+      - name: The data files, saved whether the gate passed or not
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: oracle/cache
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
       - name: The compiler's cache and the peaks, saved whether the gate passed or not
         if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0

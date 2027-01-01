@@ -23,6 +23,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <tuple>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -39,6 +40,7 @@
 #include <nanobind/stl/shared_ptr.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/string_view.h>
+#include <nanobind/stl/tuple.h>
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 
@@ -227,15 +229,37 @@ template< class V, class F >
     return out + ")";
 }
 
+// An adjustable value copied and pickled by its five members (described.hpp's bind_copies, without a table).
+template< class T >
+void bind_adjustable_copies( nb::class_< cfg::Adjustable< T > >& c )
+{
+    using A = cfg::Adjustable< T >;
+    // Its value, whether it is free, min, max, its scale.
+    using State = std::tuple< T, bool, std::optional< T >, std::optional< T >, std::optional< double > >;
+    c.def( "copy", []( const A& a ) { return A{ a }; } )
+        .def( "__copy__", []( const A& a ) { return A{ a }; } )
+        .def(
+            "__deepcopy__", []( const A& a, const nb::handle& /*memo*/ ) { return A{ a }; }, "memo"_a )
+        .def( "__getstate__", []( const A& a ) { return State{ a.value, a.free, a.min, a.max, a.scale }; } )
+        .def(
+            "__setstate__",
+            []( A& self, const State& state )
+            {
+                const auto& [value, free, min, max, scale] = state;
+                new ( &self ) A{ .value = value, .free = free, .min = min, .max = max, .scale = scale };
+            } );
+}
+
 void bind_adjustable( nb::module_& m )
 {
     using A = cfg::Adjustable<>;
-    nb::class_< A >(
+    nb::class_< A > adjustable(
         m, "Adjustable",
         "A value an optimisation may change (spec 0032 section 1.2), in the field's internal unit (km, s, kg, rad, "
         "kN): "
         "its value, whether it is free, its bounds (None: unbounded) and its scale (None: the field's). A number "
-        "where an Adjustable is expected is a fixed value." )
+        "where an Adjustable is expected is a fixed value." );
+    adjustable
         .def(
             "__init__",
             []( A* self, double value, bool free, std::optional< double > min, std::optional< double > max,
@@ -253,12 +277,14 @@ void bind_adjustable( nb::module_& m )
         .def(
             "__repr__", []( const A& a )
             { return adjustable_repr( a, "Adjustable", []( double v ) { return std::format( "{}", v ); } ); } );
+    bind_adjustable_copies( adjustable );
 
     using E = cfg::Adjustable< Tdb >;
-    nb::class_< E >(
+    nb::class_< E > adjustable_epoch(
         m, "AdjustableEpoch",
         "An epoch an optimisation may change: its value, whether it is free, its bounds (epochs; None: unbounded) and "
-        "its scale [s]. An Epoch where an AdjustableEpoch is expected is a fixed one." )
+        "its scale [s]. An Epoch where an AdjustableEpoch is expected is a fixed one." );
+    adjustable_epoch
         .def(
             "__init__",
             []( E* self, const Tdb& value, bool free, std::optional< Tdb > min, std::optional< Tdb > max,
@@ -280,6 +306,7 @@ void bind_adjustable( nb::module_& m )
                     a, "AdjustableEpoch",
                     []( const Tdb& t ) { return nb::cast< std::string >( nb::repr( nb::cast( t ) ) ); } );
             } );
+    bind_adjustable_copies( adjustable_epoch );
 
     m.def( "fixed", []( double v ) { return cfg::fixed( v ); }, "value"_a, "A fixed value." );
     m.def(
@@ -399,6 +426,31 @@ void bind_names( nb::class_< std::vector< T > >& list, const char* what )
             "The entries' names, in their order." );
 }
 
+// What a universe prints as (spec 0042 section 4.9 (8)): its name and the names of what it holds; its whole document is
+// write()'s.
+[[nodiscard]] std::string universe_repr( const dyn::UniverseDescription& u )
+{
+    std::string held;
+    const auto names = [&held]( std::string_view what, const auto& entries )
+    {
+        std::string list;
+        for ( const auto& e : entries )
+        {
+            list += ( list.empty() ? "" : ", " ) + e.name;
+        }
+        if ( !list.empty() )
+        {
+            held += std::format( "{}{} {}", held.empty() ? "" : "; ", what, list );
+        }
+    };
+    names( "bodies", u.bodies );
+    names( "axes", u.axes );
+    names( "stations", u.stations );
+    names( "spacecraft", u.spacecraft );
+    names( "dynamics", u.dynamics );
+    return std::format( "Universe('{}'{}{})", u.name, held.empty() ? "" : ": ", held );
+}
+
 // The universe's classes and the stations' functions' neighbours in lunorbit.universe.
 void bind_universe( nb::module_& m )
 {
@@ -439,10 +491,19 @@ void bind_universe( nb::module_& m )
     // attribute is taken, so that a field's name misspelt is refused as on every described class.
     auto universe = bind_described< dyn::UniverseDescription >( m, "Universe", nb::dynamic_attr() );
     // Its copy shares what it keeps (the described classes' own copy would not).
+    nb::delattr( universe, "__repr__" );
+    universe.def( "__repr__", &universe_repr );
+    const auto shared_copy = []( const UniverseArg& u ) { return UniverseOut{ .description = *u, .kept = u.kept }; };
     nb::delattr( universe, "copy" );
+    nb::delattr( universe, "__copy__" );
+    nb::delattr( universe, "__deepcopy__" );
     universe.def(
-        "copy", []( const UniverseArg& u ) { return UniverseOut{ .description = *u, .kept = u.kept }; },
+        "copy", shared_copy,
         "A copy, which shares what this one keeps of its files and models (told apart by what they are built from)." );
+    universe.def( "__copy__", shared_copy );
+    universe.def(
+        "__deepcopy__", []( const UniverseArg& u, const nb::handle& /*memo*/ )
+        { return UniverseOut{ .description = *u, .kept = u.kept }; }, "memo"_a );
     universe.def(
         "__setattr__",
         []( nb::handle self, nb::handle name, nb::handle value )
@@ -799,12 +860,31 @@ void bind_orbit_state( nb::class_< Orbit >& orbit )
             "dynamics"_a = nb::none() );
 }
 
-// Six numbers of a sequence or an array; a ValueError that says what they are where they are not six.
+// The orbit of a state about `center` along the axes `frame`, every value fixed.
+[[nodiscard]] dyn::CartesianOrbit cartesian_orbit( const lunorbit::Vec6d& x, std::string center, std::string frame )
+{
+    using lunorbit::config::fixed;
+    return dyn::CartesianOrbit{ .center = { std::move( center ) },
+                                .frame = { std::move( frame ) },
+                                .x = fixed( x[0] ),
+                                .y = fixed( x[1] ),
+                                .z = fixed( x[2] ),
+                                .vx = fixed( x[3] ),
+                                .vy = fixed( x[4] ),
+                                .vz = fixed( x[5] ) };
+}
+
+// Six finite numbers of a sequence or an array; a ValueError that says what they are where they are not.
 [[nodiscard]] lunorbit::Vec6d six_numbers( const std::vector< double >& values, std::string_view what )
 {
     if ( values.size() != 6 )
     {
         throw nb::value_error( std::format( "{} is 6 numbers: got {}", what, values.size() ).c_str() );
+    }
+    if ( const auto bad = std::ranges::find_if( values, []( double v ) { return !std::isfinite( v ); } );
+         bad != values.end() )
+    {
+        throw nb::value_error( std::format( "{} is 6 finite numbers: got {}", what, *bad ).c_str() );
     }
     return lunorbit::Vec6d{ values[0], values[1], values[2], values[3], values[4], values[5] };
 }
@@ -838,19 +918,8 @@ void bind_orbits( nb::module_& orbits )
         "The orbit of a row of lunorbit.orbits' `keplerian` form (a [km], e, i, raan, aop, ta [rad]) about the body "
         "`center` in the axes `frame` (icrf or one of the universe's), every value fixed." );
     cartesian.def_static(
-        "of",
-        []( const std::vector< double >& row, std::string center, std::string frame )
-        {
-            const lunorbit::Vec6d state = six_numbers( row, "a state" );
-            return dyn::CartesianOrbit{ .center = { std::move( center ) },
-                                        .frame = { std::move( frame ) },
-                                        .x = fixed( state[0] ),
-                                        .y = fixed( state[1] ),
-                                        .z = fixed( state[2] ),
-                                        .vx = fixed( state[3] ),
-                                        .vy = fixed( state[4] ),
-                                        .vz = fixed( state[5] ) };
-        },
+        "of", []( const std::vector< double >& row, std::string center, std::string frame )
+        { return cartesian_orbit( six_numbers( row, "a state" ), std::move( center ), std::move( frame ) ); },
         "state"_a, nb::kw_only(), "center"_a, "frame"_a = "icrf",
         "The orbit of a state [x, y, z, vx, vy, vz] in km and km/s about the body `center` along the axes `frame` "
         "(icrf by default; in axes that turn, the velocity relative to them), every value fixed." );
@@ -1422,10 +1491,37 @@ T unwrap_once( std::expected< T, std::vector< lunorbit::Error > > r )
     return unwrap_lines( pr::function_values( *f.universe, *f.trajectory, flown, described, epochs, f.models ), heads );
 }
 
+// The centre a flight's states are about where none is asked for (spec 0042 section 4.9 (5)): its dynamics', where its
+// arcs have one in common.
+[[nodiscard]] std::string center_of( const PyFlight& f )
+{
+    std::vector< std::string > centers;
+    for ( const dyn::TimelineEntry& e : f.trajectory->timeline )
+    {
+        const auto d = std::ranges::find( f.universe->dynamics, e.dynamics.name, &dyn::UniverseDynamics::name );
+        if ( d != f.universe->dynamics.end() && std::ranges::find( centers, d->center.name ) == centers.end() )
+        {
+            centers.push_back( d->center.name );
+        }
+    }
+    if ( centers.size() != 1 )
+    {
+        std::string names;
+        for ( const std::string& name : centers )
+        {
+            names += ( names.empty() ? "" : ", " ) + name;
+        }
+        throw nb::type_error(
+            std::format( "state: the flight's arcs are about several centres ({}): give center=", names ).c_str() );
+    }
+    return centers.front();
+}
+
 // The state's components about a centre along axes at the epochs, spec 0042 (4): a row a component.
 [[nodiscard]] std::vector< std::vector< double > > state_at(
-    const PyFlight& f, std::string_view center, std::string_view axes, std::span< const Tdb > epochs )
+    const PyFlight& f, const std::optional< std::string >& about, std::string_view axes, std::span< const Tdb > epochs )
 {
+    const std::string center = about ? *about : center_of( f );
     const dyn::TrajectoryFlight& flown = steps_of( f );
     std::vector< std::string > heads;
     for ( const std::string_view component : { "x", "y", "z", "vx", "vy", "vz" } )
@@ -1650,12 +1746,42 @@ struct Named
     return out;
 }
 
+// A crossing's line, and the way it is crossed where the line names one (spec 0042 section 4.9 (8)): ' rising' or
+// ' falling' after its value, as an arc's end has it.
+struct CrossingLine
+{
+    std::string line;
+    std::optional< bool > rising;
+};
+
+[[nodiscard]] CrossingLine crossing_line( std::string_view given )
+{
+    for ( const auto& [word, rising] :
+          { std::pair{ std::string_view{ " rising" }, true }, std::pair{ std::string_view{ " falling" }, false } } )
+    {
+        if ( given.ends_with( word ) )
+        {
+            given.remove_suffix( word.size() );
+            return { .line = std::string{ given }, .rising = rising };
+        }
+    }
+    return { .line = std::string{ given }, .rising = std::nullopt };
+}
+
 // Each line's crossings along the flight, in time order, each named as given.
 [[nodiscard]] std::vector< pr::Crossing > crossings_of(
-    const PyFlight& f, const std::vector< std::string >& names, const std::vector< std::string >& lines, double step,
+    const PyFlight& f, const std::vector< std::string >& names, const std::vector< std::string >& given, double step,
     double tolerance )
 {
     const dyn::TrajectoryFlight& flown = steps_of( f );
+    std::vector< std::string > lines;
+    std::vector< std::optional< bool > > ways;
+    for ( const std::string& line : given )
+    {
+        CrossingLine one = crossing_line( line );
+        lines.push_back( std::move( one.line ) );
+        ways.push_back( one.rising );
+    }
     std::vector< pr::Crossing > found;
     {
         const nb::gil_scoped_release release;
@@ -1666,6 +1792,13 @@ struct Named
                 *f.universe, *f.trajectory, flown, described, { .step = step, .tolerance = tolerance }, f.models ),
             lines );
     }
+    std::erase_if(
+        found,
+        [&]( const pr::Crossing& c )
+        {
+            const std::size_t k = number_after( c.function, "f" );
+            return k >= 1 && k <= ways.size() && ways[k - 1] && c.rising != *ways[k - 1];
+        } );
     for ( pr::Crossing& c : found )
     {
         if ( const std::size_t k = number_after( c.function, "f" ); k >= 1 && k <= names.size() )
@@ -1679,8 +1812,68 @@ struct Named
 // ---- propagate (spec 0042 section 4.3)
 // -------------------------------------------------------------------------------
 
-// Where a propagated orbit ends: a number of seconds, an epoch, or an arc's end (its line too).
+// Where a propagated orbit ends: a number of seconds, an epoch, or an arc's end; and as it is given, a text too.
 using Until = std::variant< double, Tdb, dyn::EndCondition >;
+using GivenUntil = std::variant< double, std::string, Tdb, dyn::EndCondition >;
+
+// A text is an epoch of any scale or an arc's end by its line; one that is neither is a ValueError that says why, as
+// an epoch where it begins as a date does and as a line elsewhere (spec 0042 section 4.9 (9)).
+[[nodiscard]] Until until_of( GivenUntil given )
+{
+    const auto* text = std::get_if< std::string >( &given );
+    if ( text == nullptr )
+    {
+        return std::visit(
+            []< class T >( T&& v ) -> Until
+            {
+                if constexpr ( std::same_as< std::remove_cvref_t< T >, std::string > )
+                {
+                    std::unreachable();
+                }
+                else
+                {
+                    return std::forward< T >( v );
+                }
+            },
+            std::move( given ) );
+    }
+    const auto epoch = parse_epoch_text( *text );
+    if ( epoch )
+    {
+        return engine_epoch< lunorbit::time_frames::TimeScale::TDB >( *epoch );
+    }
+    auto end = cfg::Line< dyn::EndCondition >::read( *text, cfg::units::time );
+    if ( end )
+    {
+        return std::move( *end );
+    }
+    const bool date = text->size() > 4 && ( *text )[4] == '-' &&
+                      std::ranges::all_of( text->substr( 0, 4 ), []( char c ) { return c >= '0' && c <= '9'; } );
+    throw nb::value_error( ( date ? "propagate: until: " + epoch.error()
+                                  : std::format(
+                                        "propagate: until: '{}' is no arc's end: at {}: {}; or an epoch, or a number "
+                                        "of seconds",
+                                        *text, end.error().offset + 1, end.error().message ) )
+                               .c_str() );
+}
+
+// What a propagated orbit starts from: an orbit with its centre and axes, or a state's six numbers.
+using Start = std::variant< dyn::OrbitDescription, std::vector< double > >;
+
+// The start as an orbit (spec 0042 section 4.9 (4)): six numbers are about the dynamics' centre along ICRF's axes.
+[[nodiscard]] dyn::OrbitDescription start_orbit(
+    const dyn::UniverseDescription& universe, const Start& start, const std::optional< std::string >& dynamics )
+{
+    if ( const auto* orbit = std::get_if< dyn::OrbitDescription >( &start ) )
+    {
+        return *orbit;
+    }
+    const lunorbit::Vec6d x = six_numbers( std::get< std::vector< double > >( start ), "propagate: a state" );
+    const auto d = dynamics ? std::ranges::find( universe.dynamics, *dynamics, &dyn::UniverseDynamics::name )
+                            : universe.dynamics.begin();
+    // A dynamics the universe has not is refused where the trajectory is made, with the names.
+    return cartesian_orbit( x, d == universe.dynamics.end() ? std::string{} : d->center.name, "icrf" );
+}
 
 // The one-arc trajectory of a state: the control point `start` and the arc `name` after it, or the arc and the control
 // point `end` after it where it is flown backward (asked for, or the end an epoch before the start's or a negative
@@ -1782,13 +1975,15 @@ void bind_propagate( nb::module_& m )
 {
     m.def(
         "propagate",
-        []( const UniverseArg& universe, const dyn::OrbitDescription& orbit, const GivenEpoch& from, Until until,
+        []( const UniverseArg& universe, const Start& start, const GivenEpoch& from, GivenUntil given,
             std::optional< double > mass, const std::optional< std::string >& dynamics,
             const std::optional< std::string >& spacecraft, const std::optional< dyn::ArcThrust >& thrust,
             bool backward, const std::string& name, double rtol, double atol, double event_tolerance,
             double event_search, std::size_t threads, bool partials, std::size_t nodes, const std::string& device,
             bool dense )
         {
+            const dyn::OrbitDescription orbit = start_orbit( *universe, start, dynamics );
+            Until until = until_of( std::move( given ) );
             const Tdb epoch = engine_epoch< lunorbit::time_frames::TimeScale::TDB >( from.epoch );
             // A number of seconds is counted in the epoch's own scale, as Python's `epoch + seconds` is: from an
             // epoch of another scale than the dynamics' the flight ends at that epoch (TDB's seconds are not UTC's:
@@ -1822,7 +2017,8 @@ void bind_propagate( nb::module_& m )
         "rtol"_a = 1e-12, "atol"_a = 1e-12, "event_tolerance"_a = 1e-9, "event_search"_a = 100.0 * 86'400.0,
         "threads"_a = 1, "partials"_a = false, "nodes"_a = 6, "device"_a = "cpu", "dense"_a = true,
         "An orbit flown from a state (spec 0042 section 4.3): `orbit` (a Keplerian, Cartesian or asymptote orbit with "
-        "its centre and axes) at `epoch`, until an epoch, for a number of seconds (to `epoch + seconds`, counted in "
+        "its centre and axes, or six numbers, the position [km] and the velocity [km/s] about the dynamics' centre "
+        "along ICRF's axes) at `epoch`, until an epoch, for a number of seconds (to `epoch + seconds`, counted in "
         "the epoch's own scale), or to an arc's end by its line ('3 d', 'apogee', 'Moon.radial_velocity = 0 km/s "
         "rising': a time in a line is the dynamics', TDB) or as an EndCondition. `mass` [kg] is needed "
         "where it acts (a thrust, a dynamics with drag or radiation pressure); left out elsewhere, 1 kg is flown. "
@@ -2014,7 +2210,9 @@ void bind_flight_class( nb::module_& m )
         "Where a function crosses a value along the flight, in time order (spec 0037 section 3): a line, "
         "'Moon.penumbra "
         "= 0 rad', a list of lines, or a dictionary of names to lines (each Crossing's `function` the name, else the "
-        "line). The function is sampled at the stored steps and at most `step` [s] apart, each sign change refined "
+        "line). A line that ends with 'rising' or 'falling' ('Earth.radial_velocity = 0 km/s rising', the perigees) "
+        "has the crossings that way alone. The function is sampled at the stored steps and at most `step` [s] apart, "
+        "each sign change refined "
         "by Brent's method to `tolerance` [s]; a crossing and its way back within one sample's interval are not "
         "seen.";
     const char* const partials_doc =
@@ -2062,17 +2260,29 @@ void bind_flight_class( nb::module_& m )
         .def_prop_ro( "end", last_of, "The latest of its arcs' ends." )
         .def_ro( "dense", &PyFlight::dense, "Whether it holds its steps: its answers at epochs and its crossings." )
         .def(
-            "state", []( const PyFlight& f, const Tdb& epoch, std::string_view center, std::string_view axes )
+            "__getstate__",
+            []( const PyFlight& /*f*/ ) -> nb::object
+            {
+                throw nb::type_error(
+                    "a flight is not pickled: pickle its trajectory and its universe, and fly them again "
+                    "(flight.trajectory.fly( flight.universe ), the same bits)" );
+            } )
+        .def(
+            "state",
+            []( const PyFlight& f, const Tdb& epoch, const std::optional< std::string >& center, std::string_view axes )
             { return lunorbit::Vec6d{ firsts( state_at( f, center, axes, { &epoch, 1 } ) ) }; }, "epoch"_a,
-            nb::kw_only(), "center"_a, "axes"_a = "icrf",
-            "The spacecraft's state about the body `center` at an epoch, [x, y, z, vx, vy, vz] in km and km/s along "
+            nb::kw_only(), "center"_a = nb::none(), "axes"_a = "icrf",
+            "The spacecraft's state at an epoch, [x, y, z, vx, vy, vz] in km and km/s, about the body `center` (the "
+            "centre of the flight's dynamics where it is left out; needed where its arcs are about several) along "
             "`axes` (icrf, the default, or one of the universe's): the stored steps' state, about another centre "
             "through the universe's ephemerides; in axes that turn, the velocity relative to them (spec 0042 (4)). "
             "A list or a grid of epochs gives a row an epoch." )
         .def(
-            "state", []( const PyFlight& f, const TdbEpochs& epochs, std::string_view center, std::string_view axes )
-            { return by_epoch( state_at( f, center, axes, epochs.epochs ), epochs.epochs.size() ); }, "epoch"_a,
-            nb::kw_only(), "center"_a, "axes"_a = "icrf" )
+            "state",
+            []( const PyFlight& f, const TdbEpochs& epochs, const std::optional< std::string >& center,
+                std::string_view axes )
+            { return by_epoch( state_at( f, center, axes, epochs.epochs ), epochs.epochs.size() ); },
+            "epoch"_a, nb::kw_only(), "center"_a = nb::none(), "axes"_a = "icrf" )
         .def(
             "mass", []( const PyFlight& f, const Tdb& epoch )
             { return values_at( f, { "mass" }, { &epoch, 1 } ).front().front(); }, "epoch"_a,
@@ -2321,17 +2531,26 @@ void bind_points( nb::module_& m )
             []( pr::ArcPoint& p, cfg::Ref< dyn::TimelineEntry > arc ) { p.arc = std::move( arc ); } )
         .def_rw( "end", &pr::ArcPoint::end )
         .def( "__eq__", []( const pr::ArcPoint& a, const pr::ArcPoint& b ) { return cfg::same( a, b ); } )
+        .def( "__copy__", []( const pr::ArcPoint& p ) { return p; } )
+        .def(
+            "__deepcopy__", []( const pr::ArcPoint& p, const nb::handle& /*memo*/ ) { return p; }, "memo"_a )
+        .def( "__getstate__", []( const pr::ArcPoint& p ) { return line_of( p ).value_or( "" ); } )
+        .def(
+            "__setstate__", []( pr::ArcPoint& self, const std::string& line )
+            { new ( &self ) pr::ArcPoint{ from_line< pr::ArcPoint >( "ArcPoint", line ) }; } )
         .def(
             "__repr__",
             []( const pr::ArcPoint& p ) { return std::format( "ArcPoint('{}')", line_of( p ).value_or( "" ) ); } );
     nb::implicitly_convertible< std::string, pr::ArcPoint >();
 
     using O = pr::ObjectiveDescription;
-    nb::class_< O >(
+    nb::class_< O > objective(
         m, "Objective",
         "The objective: a function at a point, minimised or maximised (spec 0032 section 7.5), or delta_v without a "
         "point, the sum over the impulses (spec 0036 section 4); its scale in the function's internal unit (None: the "
-        "solver's objective_scale)." )
+        "solver's objective_scale)." );
+    bind_copies( objective );
+    objective
         .def(
             "__init__",
             []( O* self, pr::Goal goal, pr::PointFunction function, std::optional< pr::ArcPoint > at,
@@ -2656,6 +2875,34 @@ void bind_scenario_document( nb::module_& m )
                              "keeps the texts this one was read from. " } +
                 solve_doc ) )
         .def( "copy", []( const PyScenario& s ) { return PyScenario{ s }; } )
+        .def( "__copy__", []( const PyScenario& s ) { return PyScenario{ s }; } )
+        .def(
+            "__deepcopy__", []( const PyScenario& s, const nb::handle& /*memo*/ ) { return PyScenario{ s }; },
+            "memo"_a )
+        .def(
+            "__getstate__",
+            []( const PyScenario& s )
+            {
+                const pr::Scenario& d = s.scenario;
+                return nb::make_tuple(
+                    to_python( cfg::write( d.universe ) ), to_python( cfg::write( d.trajectory ) ),
+                    d.problem ? nb::object( to_python( cfg::write( *d.problem ) ) ) : nb::none() );
+            } )
+        .def(
+            "__setstate__",
+            []( PyScenario& self, const nb::tuple& state )
+            {
+                // The texts it was read from are not carried: its values are written in the internal units.
+                pr::Scenario s{ .universe = from_document< dyn::UniverseDescription >( state[0] ),
+                                .trajectory = from_document< dyn::TrajectoryDescription >( state[1] ),
+                                .problem = {},
+                                .texts = {} };
+                if ( !state[2].is_none() )
+                {
+                    s.problem = from_document< pr::ProblemDescription >( state[2] );
+                }
+                new ( &self ) PyScenario{ .scenario = std::move( s ) };
+            } )
         .def(
             "__repr__",
             []( const PyScenario& s )

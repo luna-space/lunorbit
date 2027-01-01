@@ -265,6 +265,8 @@ NB_MODULE( _lunorbit, m )
     m.doc() = "lunorbit: flight dynamics. The universe, the trajectory and its flight, problems, orbit determination, "
               "products: each in its module (spec 0042).";
     m.attr( "__version__" ) = LUNORBIT_VERSION; // the CMake project's version (python/CMakeLists.txt)
+    // A text that is no line of the type it is given for is an exception where it is taken, not a print on stderr too.
+    nb::set_implicit_cast_warnings( false );
     // Registers the Python exception type lunorbit.Error for ErrorException.
     const nb::exception< ErrorException > error_type( m, "Error", PyExc_RuntimeError );
 

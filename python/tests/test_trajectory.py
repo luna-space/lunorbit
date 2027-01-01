@@ -161,10 +161,15 @@ class Flights(unittest.TestCase):
             self.flight.state(START - 60.0, center="Earth")
         with self.assertRaisesRegex(ValueError, "dense=True"):
             self.t.fly(self.u, dense=False).state(START, center="Earth")
-        with self.assertRaises(TypeError):
+        with self.assertRaisesRegex(ValueError, "'noon' is not an epoch"):
             self.flight.state("noon", center="Earth")
-        with self.assertRaises(TypeError):
-            self.flight.state(START)  # the centre is asked for
+
+    def test_state_about_the_flight_s_own_centre(self):
+        """Spec 0042 section 4.9 (5)."""
+        grid = lo.time.grid(START, START + lo.HOUR, count=3)
+        np.testing.assert_array_equal(self.flight.state(START), self.flight.state(START, center="Earth"))
+        np.testing.assert_array_equal(self.flight.state(grid, axes="date"),
+                                      self.flight.state(grid, center="Earth", axes="date"))
 
     def test_values(self):
         t = START + 600.0

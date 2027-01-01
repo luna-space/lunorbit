@@ -10,6 +10,7 @@
 #include <array>
 #include <cmath>
 #include <compare>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -292,11 +293,38 @@ template< tf::TimeScale S >
 
 } // namespace epoch_impl
 
+// ISO 8601's and RFC 3339's other spellings as the one form the readers take (spec 0042 section 4.9 (3)): a UTC date
+// that ends in Z or +00:00 ('2026-03-01T12:00:00Z'), and a space between the date and the time in the T's place.
+[[nodiscard]] inline std::string one_form( std::string_view text )
+{
+    std::string out{ text };
+    const std::size_t colon = out.find( ':' );
+    for ( const std::string_view utc : { std::string_view{ "Z" }, std::string_view{ "+00:00" } } )
+    {
+        if ( out.ends_with( utc ) && colon < out.size() - utc.size() )
+        {
+            out.resize( out.size() - utc.size() );
+            out.resize( out.find_last_not_of( ' ' ) + 1 );
+            out += " UTC";
+            break;
+        }
+    }
+    // The date's digits and hyphens, one space, and the time's two digits and a colon.
+    if ( const std::size_t space = out.find_first_not_of( "0123456789-" );
+         space != std::string::npos && space >= 8 && out[space] == ' ' && colon == space + 3 )
+    {
+        out[space] = 'T';
+    }
+    return out;
+}
+
 // Spec 0042's text: a calendar date or a day count, then the scale.
-[[nodiscard]] inline std::expected< PyEpoch, std::string > parse_epoch_text( std::string_view text )
+[[nodiscard]] inline std::expected< PyEpoch, std::string > parse_epoch_text( std::string_view given )
 {
     namespace tf = lunorbit::time_frames;
     namespace cfg = lunorbit::config;
+    const std::string held = one_form( given );
+    const std::string_view text = held;
     const std::size_t space = text.rfind( ' ' );
     const auto scale =
         space == std::string_view::npos ? std::optional< Scale >{} : scale_named( text.substr( space + 1 ) );
@@ -389,20 +417,73 @@ struct GivenEpoch
 namespace nanobind::detail
 {
 
-// The engine's epoch of scale S as an argument and a result (spec 0042 section 4.1, convention 2): an Epoch of any
-// scale, or, where conversions are allowed (never in an overload's first pass), its text.
-template< lunorbit::time_frames::TimeScale S >
-struct EngineEpochCaster // NOLINT(misc-use-internal-linkage): the base of type_caster specialisations
+// An argument whose text may not read (spec 0042 section 4.9 (9)): such a text is taken with what is wrong with it, and
+// the call refuses it with that, a ValueError, where nanobind would only say that no overload takes the arguments. A
+// caster's operators may throw; its from_python may not. Inside a container (can_cast) the text is not taken.
+template< class V >
+struct RefusingCaster // NOLINT(misc-use-internal-linkage): the base of type_caster specialisations
 {
-    using Engine = lunorbit::time_frames::Epoch< S >;
+    using Value = V;
+    template< class T >
+    using Cast = movable_cast_t< T >;
+
+    template< class T >
+    [[nodiscard]] bool can_cast() const noexcept
+    {
+        return !refused;
+    }
+
+    explicit operator Value*() { return &checked(); }
+    explicit operator Value&() { return checked(); }
+    explicit operator Value&&() { return std::move( checked() ); }
+
+    Value value{};
+    std::optional< std::string > refused{}; // NOLINT(readability-redundant-member-init)
+
+private:
+    [[nodiscard]] Value& checked()
+    {
+        if ( refused )
+        {
+            throw value_error( refused->c_str() );
+        }
+        return value;
+    }
+};
+
+// The epoch a Python string says, or what is wrong with it; none where the object is no string (or none in UTF-8).
+[[nodiscard]] inline std::optional< std::expected< lunorbit_python::PyEpoch, std::string > > epoch_of_text(
+    handle src ) noexcept
+{
+    if ( !PyUnicode_Check( src.ptr() ) )
+    {
+        return std::nullopt;
+    }
+    Py_ssize_t size = 0;
+    const char* text = PyUnicode_AsUTF8AndSize( src.ptr(), &size );
+    if ( text == nullptr )
+    {
+        PyErr_Clear();
+        return std::nullopt;
+    }
+    return lunorbit_python::parse_epoch_text( std::string_view{ text, static_cast< std::size_t >( size ) } );
+}
+
+// An epoch as an argument and a result (spec 0042 section 4.1, convention 2), the engine's in its scale or one kept as
+// given (GivenEpoch): an Epoch of any scale, or, where conversions are allowed (never in an overload's first pass), its
+// text.
+template< class V >
+struct EpochCaster : RefusingCaster< V > // NOLINT(misc-use-internal-linkage): the base of type_caster specialisations
+{
     using Python = make_caster< lunorbit_python::PyEpoch >;
 
     // The names as text: nanobind copies what stands between an input's and an output's markers as it is, a type's
     // placeholder too, so the class is named as nanobind itself would name it.
-    NB_TYPE_CASTER( Engine, io_name( "lunorbit._lunorbit.Epoch | str", "lunorbit._lunorbit.Epoch" ) )
+    static constexpr auto Name = io_name( "lunorbit._lunorbit.Epoch | str", "lunorbit._lunorbit.Epoch" );
 
     bool from_python( handle src, uint32_t flags, cleanup_list* cleanup ) noexcept
     {
+        this->refused.reset();
         if ( src.is_none() )
         {
             return false;
@@ -410,109 +491,91 @@ struct EngineEpochCaster // NOLINT(misc-use-internal-linkage): the base of type_
         Python epoch;
         if ( epoch.from_python( src, flags & ~static_cast< uint32_t >( cast_flags::convert ), cleanup ) )
         {
-            value = lunorbit_python::engine_epoch< S >( epoch.operator lunorbit_python::PyEpoch&() );
+            this->value = taken( epoch.operator lunorbit_python::PyEpoch&() );
             return true;
         }
-        if ( ( flags & static_cast< uint32_t >( cast_flags::convert ) ) == 0 || !PyUnicode_Check( src.ptr() ) )
+        if ( ( flags & static_cast< uint32_t >( cast_flags::convert ) ) == 0 )
         {
             return false;
         }
-        Py_ssize_t size = 0;
-        const char* text = PyUnicode_AsUTF8AndSize( src.ptr(), &size );
-        if ( text == nullptr )
-        {
-            PyErr_Clear();
-            return false;
-        }
-        const auto e =
-            lunorbit_python::parse_epoch_text( std::string_view{ text, static_cast< std::size_t >( size ) } );
-        if ( !e )
+        const auto read = epoch_of_text( src );
+        if ( !read )
         {
             return false;
         }
-        value = lunorbit_python::engine_epoch< S >( *e );
+        if ( *read )
+        {
+            this->value = taken( **read );
+        }
+        else
+        {
+            this->refused = read->error();
+        }
         return true;
     }
 
-    static handle from_cpp( const Engine& e, rv_policy /*policy*/, cleanup_list* cleanup ) noexcept
+    static handle from_cpp( const V& v, rv_policy /*policy*/, cleanup_list* cleanup ) noexcept
     {
-        return Python::from_cpp( lunorbit_python::python_epoch( e ), rv_policy::move, cleanup );
+        if constexpr ( std::same_as< V, lunorbit_python::GivenEpoch > )
+        {
+            return Python::from_cpp( v.epoch, rv_policy::move, cleanup );
+        }
+        else
+        {
+            return Python::from_cpp( lunorbit_python::python_epoch( v ), rv_policy::move, cleanup );
+        }
+    }
+
+    static handle from_cpp( const V* v, rv_policy policy, cleanup_list* cleanup ) noexcept
+    {
+        return v == nullptr ? none().release() : from_cpp( *v, policy, cleanup );
+    }
+
+private:
+    [[nodiscard]] static V taken( const lunorbit_python::PyEpoch& e )
+    {
+        if constexpr ( std::same_as< V, lunorbit_python::GivenEpoch > )
+        {
+            return V{ .epoch = e };
+        }
+        else
+        {
+            return lunorbit_python::engine_epoch< V::scale >( e );
+        }
     }
 };
 
-// An epoch kept as given (GivenEpoch): what the engine's epochs take, without the conversion.
 template<>
-struct type_caster< lunorbit_python::GivenEpoch >
+struct type_caster< lunorbit_python::GivenEpoch > : EpochCaster< lunorbit_python::GivenEpoch >
 {
-    using Given = lunorbit_python::GivenEpoch;
-    using Python = make_caster< lunorbit_python::PyEpoch >;
-
-    NB_TYPE_CASTER( Given, io_name( "lunorbit._lunorbit.Epoch | str", "lunorbit._lunorbit.Epoch" ) )
-
-    bool from_python( handle src, uint32_t flags, cleanup_list* cleanup ) noexcept
-    {
-        if ( src.is_none() )
-        {
-            return false;
-        }
-        Python epoch;
-        if ( epoch.from_python( src, flags & ~static_cast< uint32_t >( cast_flags::convert ), cleanup ) )
-        {
-            value.epoch = epoch.operator lunorbit_python::PyEpoch&();
-            return true;
-        }
-        if ( ( flags & static_cast< uint32_t >( cast_flags::convert ) ) == 0 || !PyUnicode_Check( src.ptr() ) )
-        {
-            return false;
-        }
-        Py_ssize_t size = 0;
-        const char* text = PyUnicode_AsUTF8AndSize( src.ptr(), &size );
-        if ( text == nullptr )
-        {
-            PyErr_Clear();
-            return false;
-        }
-        const auto e =
-            lunorbit_python::parse_epoch_text( std::string_view{ text, static_cast< std::size_t >( size ) } );
-        if ( !e )
-        {
-            return false;
-        }
-        value.epoch = *e;
-        return true;
-    }
-
-    static handle from_cpp( const Given& g, rv_policy /*policy*/, cleanup_list* cleanup ) noexcept
-    {
-        return Python::from_cpp( g.epoch, rv_policy::move, cleanup );
-    }
 };
 
 template<>
 struct type_caster< lunorbit::time_frames::Epoch< lunorbit::time_frames::TimeScale::TDB > >
-    : EngineEpochCaster< lunorbit::time_frames::TimeScale::TDB >
+    : EpochCaster< lunorbit::time_frames::Epoch< lunorbit::time_frames::TimeScale::TDB > >
 {
 };
 
 template<>
 struct type_caster< lunorbit::time_frames::Epoch< lunorbit::time_frames::TimeScale::GPS > >
-    : EngineEpochCaster< lunorbit::time_frames::TimeScale::GPS >
+    : EpochCaster< lunorbit::time_frames::Epoch< lunorbit::time_frames::TimeScale::GPS > >
 {
 };
 
 // Many epochs (EpochList): a grid by its start and its seconds, point k the epoch `start + seconds[k]` as the grid's
 // own entry k is; any other sequence entry by entry. A text is one epoch, never a sequence of them.
 template< lunorbit::time_frames::TimeScale S >
-struct type_caster< lunorbit_python::EpochList< S > >
+struct type_caster< lunorbit_python::EpochList< S > > : RefusingCaster< lunorbit_python::EpochList< S > >
 {
     using List = lunorbit_python::EpochList< S >;
     using Engine = lunorbit::time_frames::Epoch< S >;
     using Entries = make_caster< std::vector< Engine > >;
 
-    NB_TYPE_CASTER( List, const_name( "collections.abc.Sequence[lunorbit._lunorbit.Epoch | str]" ) )
+    static constexpr auto Name = const_name( "collections.abc.Sequence[lunorbit._lunorbit.Epoch | str]" );
 
-    bool from_python( handle src, uint8_t flags, cleanup_list* cleanup ) noexcept
+    bool from_python( handle src, uint32_t flags, cleanup_list* cleanup ) noexcept
     {
+        this->refused.reset();
         if ( src.is_none() || PyUnicode_Check( src.ptr() ) )
         {
             return false;
@@ -530,12 +593,16 @@ struct type_caster< lunorbit_python::EpochList< S > >
             }
         }
         Entries entries;
-        if ( !entries.from_python( src, flags, cleanup ) )
+        if ( entries.from_python( src, flags, cleanup ) )
         {
-            return false;
+            this->value.epochs = std::move( entries.value );
+            return true;
         }
-        value.epochs = std::move( entries.value );
-        return true;
+        if ( ( flags & static_cast< uint32_t >( cast_flags::convert ) ) != 0 )
+        {
+            this->refused = wrong_entry( src );
+        }
+        return this->refused.has_value();
     }
 
     static handle from_cpp( const List& l, rv_policy policy, cleanup_list* cleanup ) noexcept
@@ -544,6 +611,26 @@ struct type_caster< lunorbit_python::EpochList< S > >
     }
 
 private:
+    // The first text of a list or a tuple that is no epoch, and why; none where there is none.
+    [[nodiscard]] static std::optional< std::string > wrong_entry( handle src ) noexcept
+    {
+        const bool list = PyList_Check( src.ptr() );
+        if ( !list && !PyTuple_Check( src.ptr() ) )
+        {
+            return std::nullopt;
+        }
+        const Py_ssize_t n = list ? PyList_Size( src.ptr() ) : PyTuple_Size( src.ptr() );
+        for ( Py_ssize_t k = 0; k < n; ++k )
+        {
+            const auto read = epoch_of_text( list ? PyList_GetItem( src.ptr(), k ) : PyTuple_GetItem( src.ptr(), k ) );
+            if ( read && !*read )
+            {
+                return std::format( "epoch {} of {}: {}", k, n, read->error() );
+            }
+        }
+        return std::nullopt;
+    }
+
     bool from_grid( handle src )
     {
         namespace nb = nanobind;
@@ -551,8 +638,8 @@ private:
         const auto seconds = nb::cast< nb::ndarray< const double, nb::ndim< 1 >, nb::c_contig, nb::device::cpu > >(
             src.attr( "seconds" ) );
         const std::size_t n = seconds.shape( 0 );
-        value.epochs.clear();
-        value.epochs.reserve( n );
+        this->value.epochs.clear();
+        this->value.epochs.reserve( n );
         for ( std::size_t k = 0; k < n; ++k )
         {
             const auto e = lunorbit_python::shifted( start, seconds( k ) );
@@ -560,7 +647,7 @@ private:
             {
                 return false;
             }
-            value.epochs.push_back( lunorbit_python::engine_epoch< S >( *e ) );
+            this->value.epochs.push_back( lunorbit_python::engine_epoch< S >( *e ) );
         }
         return true;
     }

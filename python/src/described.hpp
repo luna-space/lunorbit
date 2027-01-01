@@ -32,6 +32,7 @@
 #include "lunorbit/time_frames/host/config.hpp"
 
 #include "common.hpp"
+#include "epoch.hpp"
 
 namespace lunorbit_python
 {
@@ -184,6 +185,48 @@ std::string repr( const T& v, std::string_view name )
     return out + ")";
 }
 
+// A value set to a field of type M: as it is given, for field_value to take or to say why not; its type is M's in the
+// signature and the stubs.
+template< class M >
+struct FieldArg
+{
+    nb::handle given{};
+};
+
+// Why a text is no value of a field of type M, in the words of what reads that type from text (an epoch, a type with a
+// line); none where nothing does, or where the text would read.
+template< class M >
+[[nodiscard]] std::optional< std::string > text_refusal( nb::handle value )
+{
+    namespace tf = lunorbit::time_frames;
+    if constexpr ( cfg::is_optional_v< M > )
+    {
+        return text_refusal< typename M::value_type >( value );
+    }
+    else if constexpr (
+        std::same_as< M, tf::Epoch< tf::TimeScale::TDB > > ||
+        std::same_as< M, cfg::Adjustable< tf::Epoch< tf::TimeScale::TDB > > > )
+    {
+        const auto read = parse_epoch_text( nb::cast< std::string >( value ) );
+        return read ? std::nullopt : std::optional{ read.error() };
+    }
+    else if constexpr ( requires( std::string_view s ) { cfg::Line< M >::read( s, cfg::Unit{} ); } )
+    {
+        try
+        {
+            nb::type< M >()( value ); // the class reads its line, and says what is wrong with it
+        }
+        catch ( const nb::python_error& e )
+        {
+            if ( !e.matches( PyExc_TypeError ) ) // a class whose constructor takes no line (a number's) says nothing
+            {
+                return nb::cast< std::string >( nb::str( e.value() ) );
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 // A keyword argument's value as the field's type: a choice by its name (an unknown name is a TypeError with the
 // choices and the nearest), anything else by its caster (a TypeError naming the field where it does not convert).
 template< class M >
@@ -231,10 +274,41 @@ M field_value( std::string_view type, std::string_view key, nb::handle value )
     M out{};
     if ( !nb::try_cast< M >( value, out ) )
     {
+        if ( nb::isinstance< nb::str >( value ) )
+        {
+            if ( const auto why = text_refusal< M >( value ) )
+            {
+                throw nb::value_error( std::format( "{}: {}: {}", type, key, *why ).c_str() );
+            }
+        }
         throw nb::type_error(
             std::format( "{}: {}: cannot take {}", type, key, nb::cast< std::string >( nb::repr( value ) ) ).c_str() );
     }
     return out;
+}
+
+// A described value from what to_python made of it: a file's mapping, or the line of a type that has one.
+template< class T >
+T from_document( nb::handle d )
+{
+    T out{};
+    cfg::ReadContext context{};
+    if ( auto r = cfg::read( from_python( d ), "", out, context ); !r )
+    {
+        raise( r.error() );
+    }
+    return out;
+}
+
+// Copied and pickled as Python's own objects are (spec 0042 section 4.9 (2)): copy.copy and copy.deepcopy give what
+// copy() gives, and a pickle holds the fields as a file's (to_dict).
+template< class T >
+void bind_copies( nb::class_< T >& c )
+{
+    c.def( "__copy__", []( const T& v ) { return T{ v }; } );
+    c.def( "__deepcopy__", []( const T& v, const nb::handle& /*memo*/ ) { return T{ v }; }, "memo"_a );
+    c.def( "__getstate__", []( const T& v ) { return to_python( cfg::write( v ) ); } );
+    c.def( "__setstate__", []( T& self, nb::handle state ) { new ( &self ) T{ from_document< T >( state ) }; } );
 }
 
 // What every class with a field table has: == (bitwise), copy, to_dict and from_dict (the file's mapping). The
@@ -244,22 +318,12 @@ nb::class_< T >& bind_table_methods( nb::class_< T >& c )
 {
     c.def( "__eq__", []( const T& a, const T& b ) { return cfg::same( a, b ); } );
     c.def( "copy", []( const T& v ) { return T{ v }; } );
+    bind_copies( c );
     c.def(
         "to_dict", []( const T& v ) { return to_python( cfg::write( v ) ); },
         "The fields as a dictionary, as in a file (values with units as text; defaults left out)." );
     c.def_static(
-        "from_dict",
-        []( nb::handle d )
-        {
-            T out{};
-            cfg::ReadContext context{};
-            if ( auto r = cfg::read( from_python( d ), "", out, context ); !r )
-            {
-                raise( r.error() );
-            }
-            return out;
-        },
-        "d"_a, "From a dictionary with the fields of a file (values with units as text)." );
+        "from_dict", []( nb::handle d ) { return from_document< T >( d ); }, "d"_a, "From a dictionary with the fields of a file (values with units as text)." );
     c.def_static(
         "table", []() { return to_python( cfg::tables< T >() ); },
         "The field table as data (spec 0032 section 8.1): this type's and every type it reaches." );
@@ -455,7 +519,11 @@ nb::class_< T > bind_described( nb::module_& m, const char* name, const Options&
         {
             const std::string doc =
                 f.unit.none() ? std::string{ f.doc } : std::format( "{} [{}]", f.doc, f.unit.symbol );
-            c.def_rw( keep( python_name( f.key ) ), f.member, keep( doc ) );
+            using M = std::remove_cvref_t< decltype( std::declval< T& >().*f.member ) >;
+            c.def_prop_rw(
+                keep( python_name( f.key ) ), [p = f.member]( const T& v ) -> const M& { return v.*p; },
+                [p = f.member, name, key = f.key]( T& v, FieldArg< M > value )
+                { v.*p = field_value< M >( name, key, value.given ); }, keep( doc ) );
         } );
     c.def( "__repr__", [name]( const T& v ) { return repr( v, name ); } );
     bind_table_methods( c );
@@ -463,3 +531,27 @@ nb::class_< T > bind_described( nb::module_& m, const char* name, const Options&
 }
 
 } // namespace lunorbit_python
+
+namespace nanobind::detail
+{
+
+// None is a value where it is one of the field's.
+template< class M >
+struct has_arg_defaults< lunorbit_python::FieldArg< M > > : has_arg_defaults< M >
+{
+};
+
+template< class M >
+struct type_caster< lunorbit_python::FieldArg< M > >
+{
+    // An optional field's own type: nanobind writes the `| None` of an argument that takes None.
+    NB_TYPE_CASTER( lunorbit_python::FieldArg< M >, make_caster< remove_opt_mono_t< M > >::Name )
+
+    bool from_python( handle src, uint32_t /*flags*/, cleanup_list* /*cleanup*/ ) noexcept
+    {
+        value.given = src;
+        return true;
+    }
+};
+
+} // namespace nanobind::detail

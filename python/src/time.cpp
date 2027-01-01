@@ -231,7 +231,8 @@ void bind_time( nb::module_& m )
         m, "Epoch",
         "An instant, held exactly (attoseconds) in the time scale it was written in: UTC, TAI, TT, TDB or GPS.\n\n"
         "From text, a calendar date or days from 2000-01-01T00:00:00 of the scale, then the scale:\n"
-        "'2026-03-01T12:00:00 UTC', '2026-060T12:00:00 TT', '9556.5 TDB'. Seconds are added and subtracted "
+        "'2026-03-01T12:00:00 UTC', '2026-060T12:00:00 TT', '9556.5 TDB'; '2026-03-01T12:00:00Z' is UTC's too, and "
+        "a space may stand in the T's place. Seconds are added and subtracted "
         "(floats), two epochs subtracted (seconds) and compared; to() gives the instant in another scale. "
         "Where a function takes an epoch it takes one of any scale, or its text." );
     c.def(
@@ -240,6 +241,25 @@ void bind_time( nb::module_& m )
         .def(
             "__init__", []( PyEpoch* self, const PyEpoch& epoch ) { new ( self ) PyEpoch{ epoch }; }, "epoch"_a,
             "The same epoch (so that Epoch( x ) takes an epoch or its text)." )
+        .def(
+            "__init__",
+            []( PyEpoch* self, nb::handle value )
+            {
+                const nb::module_ datetime = nb::module_::import_( "datetime" );
+                if ( !nb::isinstance( value, datetime.attr( "datetime" ) ) )
+                {
+                    throw nb::next_overload();
+                }
+                if ( value.attr( "utcoffset" )().is_none() )
+                {
+                    throw nb::value_error(
+                        "a datetime without a time zone names no instant: give it one (datetime.timezone.utc), or "
+                        "say what scale its fields are in, Epoch.from_datetime( value, scale )" );
+                }
+                new ( self ) PyEpoch{ from_datetime( value, Scale::UTC ) };
+            },
+            "value"_a, nb::sig( "def __init__(self, value: datetime.datetime) -> None" ),
+            "The instant of a datetime.datetime with a time zone, in UTC." )
         .def_static(
             "from_seconds",
             []( double seconds, std::string_view scale ) { return from_seconds( seconds, scale_arg( scale ) ); },

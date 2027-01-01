@@ -72,11 +72,11 @@ print(fixed.shape, f"{np.linalg.norm(moon[:, :3], axis=1).min():.0f} km from the
 (8641, 6) 372671 km from the Moon at the nearest
 ```
 
-`flight.state( epoch, center=..., axes="icrf" )` is the spacecraft's state as the universe gives a body's
-([the universe's page](universe.md), section 2): the centre is always written and may be any of the universe's
-bodies, the axes are `icrf` or the universe's own. In axes that turn, the velocity is the one relative to them, so
-the rows along `itrf` are what a ground track or a Doppler calculation wants. One epoch gives six numbers; a list of
-epochs or a grid gives a row for each, in one call.
+`flight.state( epoch, center=..., axes="icrf" )` is the spacecraft's state as the universe gives a body's ([the
+universe's page](universe.md), section 2): the centre may be any of the universe's bodies, and is the one of the
+flight's dynamics where it is left out; the axes are `icrf` or the universe's own. In axes that turn, the velocity is
+the one relative to them, so the rows along `itrf` are what a ground track or a Doppler calculation wants. One epoch
+gives six numbers; a list of epochs or a grid gives a row for each, in one call.
 
 The flight holds the integrator's steps and interpolates between them, to the integrator's accuracy. An epoch outside
 the flight is an error, not an extrapolation.
@@ -120,13 +120,18 @@ lunorbit.Error: 'Earth.height': the function depends on the axes: name them, as 
 vacuum = uni.copy()
 vacuum.dynamics["leo"].parameters[0].value = 0.0
 without = lo.propagate(vacuum, orbit, t0, 3 * lo.DAY, mass=150.0)
-apart = flight.state(grid, center="Earth")[:, :3] - without.state(grid, center="Earth")[:, :3]
-print(f"{np.linalg.norm(apart[-1]):.1f} km ahead after three days, the orbit lower for the drag")
+apart = orbits.rtn(flight.state(grid), without.state(grid))  # along the radius, the track and the orbit's normal
+print(f"after three days {apart[-1, 1]:.1f} km along the track, {apart[-1, 0]:.2f} km along the radius")
 ```
 
 ```
-26.9 km ahead after three days, the orbit lower for the drag
+after three days 26.9 km along the track, -0.19 km along the radius
 ```
+
+The drag lowers the orbit, and the lower orbit runs ahead. `orbits.rtn( states, reference )` gives the differences
+along the reference's radial, transverse and normal axes: the positions' in the first three columns, the velocities'
+in the last. They are the components of the straight line between the two, so that a spacecraft the distance s ahead
+on the same circle is s^2 / 2r inwards as well: 0.05 km of the 0.19 here.
 
 A universe is a value: `copy()` gives another, changed without touching the first, and a flight keeps the universe
 it was flown in (`flight.universe`). Here the drag's coefficient, the dynamics' parameter `Cd`, is set to zero in the
@@ -190,6 +195,15 @@ timeline:
 `propagate` writes the one-arc trajectory a script would otherwise write and flies it; `flight.trajectory` is that
 trajectory. A document's epochs are in TDB, exact to the attosecond, so the file flies to the same bits. Values set
 from Python are written in the internal units; a file keeps the units it was read with.
+
+The start may also be six numbers alone, the position and the velocity about the dynamics' centre along ICRF's axes: a
+flight's own state, a message's or an estimate's is flown on as it is,
+`lo.propagate( uni, flight.state( t ), t, lo.DAY, mass=150.0 )`.
+
+Universes, trajectories, orbits and every other object a document describes are copied by Python's `copy.copy` and
+`copy.deepcopy` and go through `pickle`, so a study of many flights runs in `multiprocessing`'s processes: each gets
+the universe and its orbit, and gives back what it wants of the flight (a flight itself is not pickled: its
+trajectory and its universe are). The files are read and the models built once in each process.
 
 The last region of the program plots the ground track from section 3's longitudes and latitudes, where matplotlib is
 installed.
@@ -340,7 +354,8 @@ and iteration give the intervals, `durations()` their lengths in seconds and `to
 The function is sampled at the integrator's steps and at most `step` apart (300 s by default), and each change is
 refined to `tolerance` (a millisecond): a condition that holds for less than the step can be missed, so look for
 short ones with a smaller step. `flight.crossings( "Earth.penumbra = 0 rad" )` gives the instants themselves, each
-with its direction.
+with its direction; a line that ends with `rising` or `falling` has those alone
+(`"Earth.radial_velocity = 0 km/s rising"`: the perigees).
 
 <!-- example: examples/contacts.py#algebra -->
 ```python
@@ -394,11 +409,12 @@ True
 ```
 
 `lunorbit.events` has the two analyses that say more than when. `events.eclipses( flight, occulters )` gives each
-body's eclipses: the penumbra's contacts (`entry`, `exit`), the umbra's, the `depth` (1 where total) and whether the
-flight starts or ends inside one. `events.contacts( flight, stations )` gives each station's contacts, every station
-of the universe by default: the times the spacecraft is above the station's mask with no body in the way, each with
-what began and ended it (the mask, a body, the flight's end) and the highest elevation. `events.intervals( records )`
-is their times as an interval set again, several stations' contacts joined.
+body's eclipses (one by its name, or several; the Earth's and the Moon's by default): the penumbra's contacts
+(`entry`, `exit`), the umbra's, the `depth` (1 where total) and whether the flight starts or ends inside one.
+`events.contacts( flight, stations )` gives the contacts of a station by its name, of several, or of every one of the
+universe by default: the times the spacecraft is above the station's mask with no body in the way, each with what
+began and ended it (the mask, a body, the flight's end) and the highest elevation. `events.intervals( records )` is
+their times as an interval set again, several stations' contacts joined.
 
 [The scenario documents' page](scenarios.md), section 11, has the same on a lunar orbit, with the Sun's geometry and
 a station on the Moon.

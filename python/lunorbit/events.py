@@ -148,18 +148,26 @@ def _windows(crossings: Sequence, inside: bool, start: Epoch, end: Epoch) -> lis
     return out
 
 
-def eclipses(flight: Flight, occulters: Iterable[str] = ("Earth", "Moon"), *, step: float = 300.0) -> list[Eclipse]:
+def _names(given: str | Iterable[str]) -> list[str]:
+    """Names as a list: one alone is that one, not its letters."""
+    return [given] if isinstance(given, str) else list(given)
+
+
+def eclipses(flight: Flight, occulters: str | Iterable[str] | None = None, *, step: float = 300.0) -> list[Eclipse]:
     """Each body's eclipses along a flight, in the order of their entries.
 
-    `occulters`: the bodies whose shadows are looked for. `step` [s]: the contacts' samples at most this far apart
-    (spec 0037 (5)); a graze shorter than it can be missed.
+    `occulters`: the body whose shadow is looked for, or several (left out: the Earth and the Moon, where the universe
+    has them). `step` [s]: the contacts' samples at most this far apart (spec 0037 (5)); a graze shorter than it can
+    be missed.
     """
     runs = list(flight.span)
     if not runs:
         return []
     origin = runs[0][0]
     found = []
-    for body in occulters:
+    if occulters is None:
+        occulters = [b for b in ("Earth", "Moon") if b in flight.universe.bodies]
+    for body in _names(occulters):
         lines = {"penumbra": f"{body}.penumbra = 0 rad", "umbra": f"{body}.umbra = 0 rad"}
         crossings = flight.crossings(lines, step=step)
         heads = {"penumbra": f"{body}.penumbra", "umbra": f"{body}.umbra"}
@@ -210,22 +218,23 @@ def _bodies(universe, station, hidden_by: Iterable[str]) -> list[str]:
     return [b for b in hidden_by if b in names and b != station.body]
 
 
-def contacts(flight: Flight, stations: Iterable[str] | None = None, hidden_by: Iterable[str] = ("Earth", "Moon"), *,
+def contacts(flight: Flight, stations: str | Iterable[str] | None = None,
+             hidden_by: str | Iterable[str] = ("Earth", "Moon"), *,
              elevation: float | None = None, step: float = 300.0) -> list[Contact]:
     """Each station's contacts along a flight, in the order of their starts.
 
-    `stations`: the stations' names, every one of the universe's by default. `hidden_by`: the bodies that can stand in
-    the way, of those the universe has (a station's own body is its horizon, the mask's). `elevation` [rad]: the lowest
-    for every station in place of their masks. `step` [s]: the crossings' samples at most this far apart (spec 0037
-    (5)); a contact or a gap shorter than it can be missed.
+    `stations`: a station's name or several, every one of the universe's by default. `hidden_by`: the body, or the
+    bodies, that can stand in the way, of those the universe has (a station's own body is its horizon, the mask's).
+    `elevation` [rad]: the lowest for every station in place of their masks. `step` [s]: the crossings' samples at
+    most this far apart (spec 0037 (5)); a contact or a gap shorter than it can be missed.
     """
     universe = flight.universe
     known = {s.name: s for s in universe.stations}
-    chosen = list(known) if stations is None else list(stations)
+    chosen = list(known) if stations is None else _names(stations)
     unknown = [name for name in chosen if name not in known]
     if unknown:
         raise ValueError(f"no station {', '.join(unknown)} in the universe: it has {', '.join(known) or 'none'}")
-    hidden_by = tuple(hidden_by)
+    hidden_by = _names(hidden_by)
     runs = list(flight.span)
     if not runs:
         return []

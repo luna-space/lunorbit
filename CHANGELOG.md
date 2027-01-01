@@ -4,6 +4,29 @@ Versions follow the tags `vX.Y.Z`. Until 1.0.0 a release may change a public nam
 names of `python/public_api.yaml`), and its section here says so; from 1.0.0 on a name leaves only through a release
 that warns first. The C++ headers may change between releases.
 
+## 0.88.0 (2027-01-01)
+
+What an ordinary day's scripts asked for, and did not get:
+
+- **One name where names are taken** is that one, not its letters: `events.contacts( flight, "kiruna" )`, `hidden_by`,
+  `events.eclipses`' occulters (which left out are the Earth and the Moon where the universe has them).
+- **Copies and pickles**: `copy.copy`, `copy.deepcopy` and `pickle` on universes, trajectories, problems, scenarios,
+  orbits and every other object a document describes, so that a study runs in `multiprocessing`'s processes.
+- **Epochs as ISO 8601 writes them**: `2026-03-01T12:00:00Z`, and a space in the `T`'s place; `Epoch( moment )` of a
+  `datetime` with a time zone.
+- **A state is flown as it is**: `propagate` takes six numbers about the dynamics' centre along ICRF's axes, and
+  `flight.state( epoch )` without `center` is about that centre.
+- **`orbits.rtn` and `orbits.rtn_axes`**: two orbits compared along the radius, the track and the normal.
+- **A crossing one way**: a line that ends with `rising` or `falling`, as an arc's end has it.
+- **A text that does not read says why** where it is given: an epoch without its scale (`'2026-03-01T12:00:00' is not an
+  epoch: ...`), an end of a flight, a field of a document's object. It is a `ValueError`; until now it was the
+  `TypeError` of arguments that fit no overload, with their types.
+- **The data's publishers may be away**: `lunorbit-data fetch` (and `lunorbit.data.fetch`) tries a file's other
+  addresses (the IERS's tables and the Earth orientation parameters have one) and fetches the other files where one is
+  not to be had; the error at the end names what is missing, and the next call fetches that alone.
+- An arc that leaves its dynamics' span says which dynamics, its span and where the arc starts, and an integration that
+  fails says in which arc. A universe prints as its name and the names of what it holds.
+
 ## 0.87.0 (2027-01-01)
 
 - **A trajectory needs a spacecraft only where one acts**: `spacecraft` may be left out of a trajectory, and

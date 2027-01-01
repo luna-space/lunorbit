@@ -5,6 +5,7 @@
 and the command. No test downloads."""
 
 import contextlib
+import dataclasses
 import hashlib
 import io
 import os
@@ -127,7 +128,7 @@ class Fetch(Doubled):
         self.content["https://example.invalid/a.bin"] = b"something else"
         with self.assertRaisesRegex(lo.Error, "a.bin: .*does not have the catalogue's checksum"):
             data.fetch(self.directory, ("one",))
-        self.assertEqual(self.left(), ["a.bin"])  # no part file, and b.txt never reached
+        self.assertEqual(self.left(), ["a.bin", "b.txt"])  # no part file, and the other file fetched
         self.assertEqual((self.directory / "a.bin").read_bytes(), b"cut sh")
         self.content["https://example.invalid/a.bin"] = b"alpha"
         data.fetch(self.directory, ("one",))
@@ -142,6 +143,34 @@ class Fetch(Doubled):
             with self.assertRaisesRegex(lo.Error, "a.bin: not fetched from https://example.invalid/a.bin: .*reset"):
                 data.fetch(self.directory, ("one",))
         self.assertEqual(self.left(), [])
+
+    def test_another_address(self):
+        """Where the first address fails, gives nothing or another file, the next is tried; all failing, all are said."""
+        mirror = "https://example.org/a.bin"
+        first = dataclasses.replace(data.FILES[0], also=(mirror,))
+        real = data._download
+
+        def download(url, target, first_bytes):
+            if url.startswith("https://example.invalid/a.bin") and self.down:
+                raise OSError("no address")
+            real(url, target, first_bytes)
+
+        with mock.patch.object(data, "FILES", (first, *data.FILES[1:])), mock.patch.object(data, "_download", download):
+            for self.down, given in ((True, b"alpha"), (False, b""), (False, b"another")):
+                self.calls.clear()
+                self.content.update({"https://example.invalid/a.bin": given, mirror: b"alpha"})
+                (path,) = data.fetch(self.directory, (), names="a.bin")  # one name alone is that one
+                self.assertEqual((path.read_bytes(), self.calls[-1]), (b"alpha", mirror))
+                path.unlink()
+            heard = []
+            self.content[mirror] = b"a page that says sorry"
+            with self.assertRaises(lo.Error) as raised:
+                data.fetch(self.directory, "one", progress=lambda f, state: heard.append((f.name, state)))
+        self.assertRegex(str(raised.exception), "^a.bin: what https://example.invalid/a.bin gave does not have .*; "
+                                                "what https://example.org/a.bin gave does not have [^\n]*$")
+        self.assertEqual(heard[1::2], [("a.bin", "not fetched"), ("b.txt", "fetched")])
+        self.assertEqual(self.left(), ["b.txt"])
+        self.assertEqual(data.missing(self.directory, "one"), ["a.bin"])
 
     def test_nothing_given_is_refused(self):
         self.content["https://example.invalid/b.txt"] = b""
@@ -167,8 +196,6 @@ class Fetch(Doubled):
             data.fetch(self.directory, ("one", "three"))
         with self.assertRaisesRegex(ValueError, "no file d.dat in the catalogue: it has a.bin, b.txt, c.tab"):
             data.missing(self.directory, names=("d.dat",), sets=())
-        with self.assertRaisesRegex(TypeError, "sequences of names"):
-            data.fetch(self.directory, "one")
         self.assertFalse(self.directory.exists())
 
     def test_https_alone(self):

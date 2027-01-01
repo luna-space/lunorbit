@@ -4,6 +4,50 @@
 # Third-party dependencies, pinned by version and hash (ADR-0020, ADR-0025).
 include(FetchContent)
 
+# lunorbit_fetch(<name> <sha256> [OPTIONAL] SIZE <text> [RANGE_END <n>] URLS <url>...): the file oracle/cache/<name>
+# (git-ignored, shared by all presets), downloaded once and checked by its hash: a new build directory does not wait on
+# its publisher's server. It comes from the first of its addresses that gives it; where none does, the configuration
+# fails and says what each gave (OPTIONAL: says it alone). RANGE_END: the address's first bytes alone, to that one.
+function(lunorbit_fetch name sha256)
+    cmake_parse_arguments(PARSE_ARGV 2 _f "OPTIONAL" "SIZE;RANGE_END" "URLS")
+    set(_path "${PROJECT_SOURCE_DIR}/oracle/cache/${name}")
+    if(EXISTS "${_path}")
+        file(SHA256 "${_path}" _have)
+        if(_have STREQUAL sha256)
+            return()
+        endif()
+    endif()
+    set(_range "")
+    if(DEFINED _f_RANGE_END)
+        set(_range RANGE_END ${_f_RANGE_END})
+    endif()
+    string(RANDOM LENGTH 8 _mark) # presets configured side by side do not write one another's part
+    set(_part "${_path}.${_mark}.part")
+    set(_wrong "")
+    foreach(_url IN LISTS _f_URLS)
+        message(STATUS "Downloading ${name} (${_f_SIZE}) into oracle/cache from ${_url}")
+        file(DOWNLOAD "${_url}" "${_part}" STATUS _status ${_range} TLS_VERIFY ON INACTIVITY_TIMEOUT 60)
+        list(GET _status 0 _code)
+        if(_code EQUAL 0)
+            file(SHA256 "${_part}" _have)
+            if(_have STREQUAL sha256)
+                file(RENAME "${_part}" "${_path}")
+                return()
+            endif()
+            string(APPEND _wrong "\n  ${_url}: another file (SHA256 ${_have})")
+        else()
+            list(GET _status 1 _text)
+            string(APPEND _wrong "\n  ${_url}: ${_text}")
+        endif()
+        file(REMOVE "${_part}")
+    endforeach()
+    if(_f_OPTIONAL)
+        message(STATUS "${name}: not fetched${_wrong}")
+    else()
+        message(SEND_ERROR "${name}: not fetched${_wrong}")
+    endif()
+endfunction()
+
 # Eigen 5.0.1 (MPL-2.0; ADR-0015). Header-only: Eigen's own CMake project is not configured
 # (SOURCE_SUBDIR points to a directory that does not exist); lunorbit::eigen exposes the headers as a
 # system include so that lunorbit's warning flags do not apply to them.
@@ -83,18 +127,21 @@ if(LUNORBIT_WITH_CALCEPH)
     include(ExternalProject)
     set(_calceph_prefix "${CMAKE_BINARY_DIR}/_deps/calceph")
     set(_calceph_lib "${_calceph_prefix}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}calceph${CMAKE_STATIC_LIBRARY_SUFFIX}")
-    # The archive is downloaded once into oracle/cache, as the test data below is (shared by all presets,
-    # git-ignored, verified by hash): a new build directory does not wait on the publisher's server.
-    set(_calceph_archive "${PROJECT_SOURCE_DIR}/oracle/cache/calceph-5.0.1.tar.gz")
-    set(_calceph_sha256 923d5db2fca10636b64e5529552edf1de8bd3da1da3cc7ac963ae6c3895a31ae)
-    set(_calceph_have "")
-    if(EXISTS "${_calceph_archive}")
-        file(SHA256 "${_calceph_archive}" _calceph_have)
-    endif()
-    if(NOT _calceph_have STREQUAL _calceph_sha256)
-        message(STATUS "Downloading calceph-5.0.1.tar.gz (8.7 MB) into oracle/cache")
-        file(DOWNLOAD https://www.imcce.fr/content/medias/recherche/equipes/asd/calceph/calceph-5.0.1.tar.gz
-            "${_calceph_archive}" EXPECTED_HASH SHA256=${_calceph_sha256} TLS_VERIFY ON)
+    # IMCCE's archive, or, where its server does not answer, IMCCE's package on PyPI: the same C sources and build.
+    set(_calceph_archive "${PROJECT_SOURCE_DIR}/oracle/cache/calcephpy-5.0.1.tar.gz")
+    set(_calceph_sha256 30e880c2559c4e555dec42a707555c613e5dab455c339041960785529cdb1448)
+    if(NOT EXISTS "${_calceph_archive}")
+        set(_calceph_first "${PROJECT_SOURCE_DIR}/oracle/cache/calceph-5.0.1.tar.gz")
+        set(_calceph_first_sha256 923d5db2fca10636b64e5529552edf1de8bd3da1da3cc7ac963ae6c3895a31ae)
+        lunorbit_fetch(calceph-5.0.1.tar.gz ${_calceph_first_sha256} OPTIONAL SIZE "8.7 MB" URLS
+            https://www.imcce.fr/content/medias/recherche/equipes/asd/calceph/calceph-5.0.1.tar.gz)
+        if(EXISTS "${_calceph_first}")
+            set(_calceph_archive "${_calceph_first}")
+            set(_calceph_sha256 ${_calceph_first_sha256})
+        else()
+            lunorbit_fetch(calcephpy-5.0.1.tar.gz ${_calceph_sha256} SIZE "8.7 MB" URLS
+                https://files.pythonhosted.org/packages/ae/20/3b7866a13265630e8881485f03d145716def63a47b7305e4c322dad11126/calcephpy-5.0.1.tar.gz)
+        endif()
     endif()
     ExternalProject_Add(calceph_external
         URL      "${_calceph_archive}"
@@ -126,122 +173,57 @@ if(LUNORBIT_WITH_CALCEPH)
     add_dependencies(lunorbit_calceph calceph_external)
 endif()
 
-# Test data: de432s.bsp (spec 0002), pck00011.tpc (spec 0008), gm_de440.tpc (spec 0032) and the Moon's frames (spec
-# 0034) from NAIF, downloaded once into oracle/cache (shared by all presets, git-ignored) and verified by hash.
+# The tests' data, each file by lunorbit_fetch. What a user's universe names is in lunorbit.data's catalogue too, by the
+# same hashes and addresses (python/tests/test_data.py).
 if(LUNORBIT_BUILD_TESTS)
-    set(LUNORBIT_DE432S "${PROJECT_SOURCE_DIR}/oracle/cache/de432s.bsp")
-    set(_de432s_sha256 363f32e14f5255359ac32c4d38080cf28ab55564a5e16696a75f63394b666e9b)
-    if(EXISTS "${LUNORBIT_DE432S}")
-        file(SHA256 "${LUNORBIT_DE432S}" _de432s_have)
-    endif()
-    if(NOT _de432s_have STREQUAL _de432s_sha256)
-        message(STATUS "Downloading de432s.bsp (10.9 MB) into oracle/cache")
-        file(DOWNLOAD https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de432s.bsp "${LUNORBIT_DE432S}"
-            EXPECTED_HASH SHA256=${_de432s_sha256} TLS_VERIFY ON)
-    endif()
-    # pck00011.tpc, NAIF's generic text PCK: the IAU orientation models (spec 0008).
-    set(LUNORBIT_PCK00011 "${PROJECT_SOURCE_DIR}/oracle/cache/pck00011.tpc")
-    set(_pck_sha256 3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1)
-    if(EXISTS "${LUNORBIT_PCK00011}")
-        file(SHA256 "${LUNORBIT_PCK00011}" _pck_have)
-    endif()
-    if(NOT _pck_have STREQUAL _pck_sha256)
-        message(STATUS "Downloading pck00011.tpc (131 kB) into oracle/cache")
-        file(DOWNLOAD https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc "${LUNORBIT_PCK00011}"
-            EXPECTED_HASH SHA256=${_pck_sha256} TLS_VERIFY ON)
-    endif()
-    # de440s.bsp, DE440 from 1849 to 2150 (32.7 MB): the lunar work's ephemerides (spec 0034 34.6). The Earth's
-    # tests keep DE432s, which their references were made with.
-    set(LUNORBIT_DE440S "${PROJECT_SOURCE_DIR}/oracle/cache/de440s.bsp")
-    set(_de440s_sha256 c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2)
-    unset(_have)
-    if(EXISTS "${LUNORBIT_DE440S}")
-        file(SHA256 "${LUNORBIT_DE440S}" _have)
-    endif()
-    if(NOT _have STREQUAL _de440s_sha256)
-        message(STATUS "Downloading de440s.bsp (32.7 MB) into oracle/cache")
-        file(DOWNLOAD https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp "${LUNORBIT_DE440S}"
-            EXPECTED_HASH SHA256=${_de440s_sha256} TLS_VERIFY ON)
-    endif()
-    # gm_de440.tpc, NAIF's GM values of DE440 (spec 0032 section 10.4: a barycentre's, BODY3_GM).
-    set(LUNORBIT_GM_DE440 "${PROJECT_SOURCE_DIR}/oracle/cache/gm_de440.tpc")
-    set(_gm_sha256 924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140)
-    unset(_have)
-    if(EXISTS "${LUNORBIT_GM_DE440}")
-        file(SHA256 "${LUNORBIT_GM_DE440}" _have)
-    endif()
-    if(NOT _have STREQUAL _gm_sha256)
-        message(STATUS "Downloading gm_de440.tpc (12 kB) into oracle/cache")
-        file(DOWNLOAD https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/gm_de440.tpc "${LUNORBIT_GM_DE440}"
-            EXPECTED_HASH SHA256=${_gm_sha256} TLS_VERIFY ON)
-    endif()
-    # The Moon's frames (spec 0034): DE440's principal axes as a binary PCK (12.9 MB) and NAIF's frame kernel of the
-    # Moon's frames (19 kB).
-    set(LUNORBIT_MOON_PA_BPC "${PROJECT_SOURCE_DIR}/oracle/cache/moon_pa_de440_200625.bpc")
-    set(LUNORBIT_MOON_FK "${PROJECT_SOURCE_DIR}/oracle/cache/moon_de440_250416.tf")
+    set(_cache "${PROJECT_SOURCE_DIR}/oracle/cache")
+    set(_naif https://naif.jpl.nasa.gov/pub/naif/generic_kernels)
+    # DE432s (spec 0002), which the Earth's tests' references were made with; DE440 from 1849 to 2150, the lunar
+    # work's ephemerides (spec 0034 34.6).
+    set(LUNORBIT_DE432S "${_cache}/de432s.bsp")
+    lunorbit_fetch(de432s.bsp 363f32e14f5255359ac32c4d38080cf28ab55564a5e16696a75f63394b666e9b
+        SIZE "10.9 MB" URLS ${_naif}/spk/planets/de432s.bsp)
+    set(LUNORBIT_DE440S "${_cache}/de440s.bsp")
+    lunorbit_fetch(de440s.bsp c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2
+        SIZE "32.7 MB" URLS ${_naif}/spk/planets/de440s.bsp)
+    # NAIF's generic text PCK, the IAU orientation models (spec 0008), and its GM values of DE440 (spec 0032 section
+    # 10.4: a barycentre's, BODY3_GM).
+    set(LUNORBIT_PCK00011 "${_cache}/pck00011.tpc")
+    lunorbit_fetch(pck00011.tpc 3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1
+        SIZE "131 kB" URLS ${_naif}/pck/pck00011.tpc)
+    set(LUNORBIT_GM_DE440 "${_cache}/gm_de440.tpc")
+    lunorbit_fetch(gm_de440.tpc 924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140
+        SIZE "12 kB" URLS ${_naif}/pck/gm_de440.tpc)
+    # The Moon's frames (spec 0034): DE440's principal axes as a binary PCK and NAIF's frame kernel of them.
+    set(LUNORBIT_MOON_PA_BPC "${_cache}/moon_pa_de440_200625.bpc")
+    lunorbit_fetch(moon_pa_de440_200625.bpc 60cd55aa401ea2ea97360636f567554bfe4e37bb829f901b4460a455dfaf783f
+        SIZE "12.9 MB" URLS ${_naif}/pck/moon_pa_de440_200625.bpc)
+    set(LUNORBIT_MOON_FK "${_cache}/moon_de440_250416.tf")
+    lunorbit_fetch(moon_de440_250416.tf a47c71e9c9f33796bdafb2c9d69a7ee447b6016ecad80f71cd6f3e479f9cf768
+        SIZE "19 kB" URLS ${_naif}/fk/satellites/moon_de440_250416.tf)
+    # IERS Conventions 2010, chapter 5: the IAU 2006/2000A series of the CIP X, Y and s + XY/2 (spec 0011), from the
+    # IERS or, byte for byte the same, from a tagged release of Orekit's source.
+    set(LUNORBIT_IERS_TABLES_DIR "${_cache}")
     foreach(_entry
-            "pck;moon_pa_de440_200625.bpc;60cd55aa401ea2ea97360636f567554bfe4e37bb829f901b4460a455dfaf783f"
-            "fk/satellites;moon_de440_250416.tf;a47c71e9c9f33796bdafb2c9d69a7ee447b6016ecad80f71cd6f3e479f9cf768")
-        list(GET _entry 0 _directory)
-        list(GET _entry 1 _name)
-        list(GET _entry 2 _sha256)
-        set(_file "${PROJECT_SOURCE_DIR}/oracle/cache/${_name}")
-        set(_url "${_directory}/${_name}")
-        unset(_have)
-        if(EXISTS "${_file}")
-            file(SHA256 "${_file}" _have)
-        endif()
-        if(NOT _have STREQUAL _sha256)
-            message(STATUS "Downloading ${_url} into oracle/cache")
-            file(DOWNLOAD "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/${_url}" "${_file}"
-                EXPECTED_HASH SHA256=${_sha256} TLS_VERIFY ON)
-        endif()
-    endforeach()
-    # IERS Conventions 2010, chapter 5: the IAU 2006/2000A series of the CIP X, Y and s + XY/2 (spec 0011).
-    set(LUNORBIT_IERS_TABLES_DIR "${PROJECT_SOURCE_DIR}/oracle/cache")
-    foreach(_entry
-            "tab5.2a.txt;19549252df9eb77c8237dbf5b749de82b7fd7713a8b60b35371538cd36b6aa1d"
-            "tab5.2b.txt;1f17a3a6ad0b468705b3323bfe72d0320ce996798ec7cba0cdde4405d88f14d9"
-            "tab5.2d.txt;fe94c83e1ef6f92b15b3f007779ae70c0984c06ee45d5511b4c821ee9a0ecded")
+            "tab5.2a.txt;19549252df9eb77c8237dbf5b749de82b7fd7713a8b60b35371538cd36b6aa1d;150 kB"
+            "tab5.2b.txt;1f17a3a6ad0b468705b3323bfe72d0320ce996798ec7cba0cdde4405d88f14d9;100 kB"
+            "tab5.2d.txt;fe94c83e1ef6f92b15b3f007779ae70c0984c06ee45d5511b4c821ee9a0ecded;10 kB")
         list(GET _entry 0 _name)
         list(GET _entry 1 _sha256)
-        set(_file "${LUNORBIT_IERS_TABLES_DIR}/${_name}")
-        unset(_have)
-        if(EXISTS "${_file}")
-            file(SHA256 "${_file}" _have)
-        endif()
-        if(NOT _have STREQUAL _sha256)
-            message(STATUS "Downloading IERS ${_name} into oracle/cache")
-            file(DOWNLOAD "https://iers-conventions.obspm.fr/content/chapter5/additional_info/${_name}" "${_file}"
-                EXPECTED_HASH SHA256=${_sha256} TLS_VERIFY ON)
-        endif()
+        list(GET _entry 2 _size)
+        lunorbit_fetch(${_name} ${_sha256} SIZE ${_size} URLS
+            https://iers-conventions.obspm.fr/content/chapter5/additional_info/${_name}
+            https://raw.githubusercontent.com/CS-SI/Orekit/13.1/src/main/resources/assets/org/orekit/IERS-conventions/2010/${_name})
     endforeach()
     # EIGEN-5C (GFZ/GRGS, degree 360, ICGEM format): the gravity field of the tests (spec 0012).
-    set(LUNORBIT_EIGEN5C "${PROJECT_SOURCE_DIR}/oracle/cache/EIGEN-5C.gfc")
-    set(_eigen5c_sha256 a32fb2d9a87500543f67b7965218e6e834f21b7e12c26875f57d909fa3861659)
-    unset(_have)
-    if(EXISTS "${LUNORBIT_EIGEN5C}")
-        file(SHA256 "${LUNORBIT_EIGEN5C}" _have)
-    endif()
-    if(NOT _have STREQUAL _eigen5c_sha256)
-        message(STATUS "Downloading EIGEN-5C.gfc (4.8 MB) from ICGEM into oracle/cache")
-        file(DOWNLOAD
-            "https://icgem.gfz.de/getmodel/gfc/fc51e0803271a9355bd55be4eea2790049c50a2e0a96a2077503da1df7db3bd0/EIGEN-5C.gfc"
-            "${LUNORBIT_EIGEN5C}" EXPECTED_HASH SHA256=${_eigen5c_sha256} TLS_VERIFY ON)
-    endif()
+    set(LUNORBIT_EIGEN5C "${_cache}/EIGEN-5C.gfc")
+    lunorbit_fetch(EIGEN-5C.gfc a32fb2d9a87500543f67b7965218e6e834f21b7e12c26875f57d909fa3861659 SIZE "4.8 MB" URLS
+        https://icgem.gfz.de/getmodel/gfc/fc51e0803271a9355bd55be4eea2790049c50a2e0a96a2077503da1df7db3bd0/EIGEN-5C.gfc)
     # GL1800F (JPL's GRAIL field, degree 1800, in DE440's lunar principal axes; a PDS SHADR table of 198 MB) to degree
     # 200, beside EIGEN-5C (spec 0035 35.5): the table's first 2 476 844 bytes, its header (244 bytes) and the
     # records of degrees 1 to 200 (122 bytes each), by a range request.
-    set(LUNORBIT_GL1800F "${PROJECT_SOURCE_DIR}/oracle/cache/gl1800f_200_sha.tab")
-    set(_gl1800f_sha256 ff8fc2dd17ed2863862dda21b17542b399e8bb1af7ae0abaccfbb7ed45edefdb)
-    unset(_have)
-    if(EXISTS "${LUNORBIT_GL1800F}")
-        file(SHA256 "${LUNORBIT_GL1800F}" _have)
-    endif()
-    if(NOT _have STREQUAL _gl1800f_sha256)
-        message(STATUS "Downloading GL1800F to degree 200 (2.5 MB of the PDS table) into oracle/cache")
-        file(DOWNLOAD
-            "https://pds-geosciences.wustl.edu/grail/grail-l-lgrs-5-rdr-v1/grail_1001/shadr/jggrx_1800f_sha.tab"
-            "${LUNORBIT_GL1800F}" RANGE_END 2476843 EXPECTED_HASH SHA256=${_gl1800f_sha256} TLS_VERIFY ON)
-    endif()
+    set(LUNORBIT_GL1800F "${_cache}/gl1800f_200_sha.tab")
+    lunorbit_fetch(gl1800f_200_sha.tab ff8fc2dd17ed2863862dda21b17542b399e8bb1af7ae0abaccfbb7ed45edefdb
+        SIZE "2.5 MB of the PDS table" RANGE_END 2476843 URLS
+        https://pds-geosciences.wustl.edu/grail/grail-l-lgrs-5-rdr-v1/grail_1001/shadr/jggrx_1800f_sha.tab)
 endif()

@@ -18,8 +18,10 @@ is a default: a universe names its files relative to itself, and this module onl
 
 A file with a checksum is fetched once and checked: a download that differs is refused and nothing is replaced. A
 file its publisher updates (the Earth orientation parameters, the space weather) has none, and is fetched again when
-it is older than `max_age`. The files stay their publishers': the wheel carries none of them. (The package's own
-folder holds one file that is the wheel's, the seed of JPL's periodic orbits that `lunorbit.three_body` reads.)
+it is older than `max_age`. Where a publisher does not answer, the file's other addresses are tried (the IERS's tables
+have two, the Earth orientation parameters too), and the other files are fetched all the same: the error at the end
+names what is missing. The files stay their publishers': the wheel carries none of them. (The package's own folder
+holds one file that is the wheel's, the seed of JPL's periodic orbits that `lunorbit.three_body` reads.)
 """
 
 from __future__ import annotations
@@ -41,8 +43,9 @@ __all__ = ["FILES", "SETS", "DataFile", "fetch", "missing"]
 @dataclasses.dataclass(frozen=True)
 class DataFile:
     """A file of the catalogue: its `name` in the directory, the `url` it is published at, its `sha256` (None for a
-    file its publisher updates), the `sets` it belongs to, `about` (what it is and whose), and `first_bytes` (None, or
-    how many of the URL's first bytes are the file)."""
+    file its publisher updates), the `sets` it belongs to, `about` (what it is and whose), `first_bytes` (None, or how
+    many of the URL's first bytes are the file), and `also`, the other addresses the same file is published at, tried
+    in turn where the first does not give it."""
 
     name: str
     url: str
@@ -50,10 +53,15 @@ class DataFile:
     sets: tuple[str, ...]
     about: str
     first_bytes: int | None = None
+    also: tuple[str, ...] = ()
 
 
 _NAIF = "https://naif.jpl.nasa.gov/pub/naif/generic_kernels"
 _IERS = "https://iers-conventions.obspm.fr/content/chapter5/additional_info"
+# The same tables, byte for byte, in Orekit's source (a tagged release's, which does not change).
+_OREKIT = (
+    "https://raw.githubusercontent.com/CS-SI/Orekit/13.1/src/main/resources/assets/org/orekit/IERS-conventions/2010"
+)
 
 #: The sets' names: what the Earth's universes of the guide name, what the Moon's add, the space weather of the
 #: NRLMSISE-00 atmosphere, and DE432s.
@@ -88,6 +96,7 @@ FILES = (
         "19549252df9eb77c8237dbf5b749de82b7fd7713a8b60b35371538cd36b6aa1d",
         ("earth",),
         "IERS Conventions 2010, the celestial pole's X by the IAU 2006/2000A series (IERS; 150 kB)",
+        also=(f"{_OREKIT}/tab5.2a.txt",),
     ),
     DataFile(
         "tab5.2b.txt",
@@ -95,6 +104,7 @@ FILES = (
         "1f17a3a6ad0b468705b3323bfe72d0320ce996798ec7cba0cdde4405d88f14d9",
         ("earth",),
         "IERS Conventions 2010, the celestial pole's Y (IERS; 100 kB)",
+        also=(f"{_OREKIT}/tab5.2b.txt",),
     ),
     DataFile(
         "tab5.2d.txt",
@@ -102,6 +112,7 @@ FILES = (
         "fe94c83e1ef6f92b15b3f007779ae70c0984c06ee45d5511b4c821ee9a0ecded",
         ("earth",),
         "IERS Conventions 2010, the locator s + XY/2 (IERS; 10 kB)",
+        also=(f"{_OREKIT}/tab5.2d.txt",),
     ),
     DataFile(
         "finals2000A.all",
@@ -109,6 +120,7 @@ FILES = (
         None,
         ("earth",),
         "The Earth orientation parameters since 1973 with a year's predictions, updated daily (IERS; 3.4 MB)",
+        also=("https://maia.usno.navy.mil/ser7/finals2000A.all",),  # the US Naval Observatory, which computes them
     ),
     DataFile(
         "EIGEN-5C.gfc",
@@ -158,11 +170,10 @@ FILES = (
 )
 
 
-def _chosen(sets: Iterable[str], names: Iterable[str]) -> list[DataFile]:
-    """The catalogue's files of the sets and the named ones, in the catalogue's order."""
-    if isinstance(sets, str) or isinstance(names, str):
-        raise TypeError("sets and names are sequences of names: ( 'earth', ), not 'earth'")
-    sets, names = tuple(sets), tuple(names)
+def _chosen(sets: str | Iterable[str], names: str | Iterable[str]) -> list[DataFile]:
+    """The catalogue's files of the sets and the named ones, in the catalogue's order; one name alone is that one."""
+    sets = (sets,) if isinstance(sets, str) else tuple(sets)
+    names = (names,) if isinstance(names, str) else tuple(names)
     unknown = [s for s in sets if s not in SETS]
     if unknown:
         raise ValueError(f"no set {', '.join(unknown)}: the sets are {', '.join(SETS)}")
@@ -208,11 +219,37 @@ def _download(url: str, target: pathlib.Path, first_bytes: int | None) -> None:
             out.write(response.read(first_bytes))  # a server may ignore the range and send the whole
 
 
+def _fetch_one(file: DataFile, path: pathlib.Path) -> None:
+    """The file put at the path from the first of its addresses that gives it; an Error that says what each gave."""
+    part = path.with_name(path.name + ".part")
+    wrong = []
+    try:
+        for url in (file.url, *file.also):
+            try:
+                _download(url, part, file.first_bytes)
+            except OSError as e:
+                wrong.append(f"not fetched from {url}: {e}")
+                continue
+            if part.stat().st_size == 0:
+                wrong.append(f"{url} gave nothing")
+            elif file.sha256 is not None and _sha256(part) != file.sha256:
+                wrong.append(
+                    f"what {url} gave does not have the catalogue's checksum: not kept (the file changed at its"
+                    " publisher, or the download was cut)"
+                )
+            else:
+                part.replace(path)
+                return
+    finally:
+        part.unlink(missing_ok=True)
+    raise Error(f"{file.name}: {'; '.join(wrong)}")
+
+
 def fetch(
     directory,
-    sets: Iterable[str] = ("earth",),
+    sets: str | Iterable[str] = ("earth",),
     *,
-    names: Iterable[str] = (),
+    names: str | Iterable[str] = (),
     max_age: float = 7 * DAY,
     progress: Callable[[DataFile, str], None] | None = None,
 ) -> list[pathlib.Path]:
@@ -221,13 +258,14 @@ def fetch(
 
     A file there with its checksum is left. One without a checksum (its publisher updates it) is fetched again when
     it is older than `max_age` seconds. A download goes beside its place (`NAME.part`) and is moved in once whole and,
-    where the catalogue has a checksum, equal to it; otherwise an `Error` says so and what was there stays.
-    `progress( file, state )` hears each file: "present", or "fetching" and then "fetched".
+    where the catalogue has a checksum, equal to it. A file that none of its addresses gives is left as it was, the
+    others are fetched, and an `Error` at the end names each that is missing and why; the next call fetches those
+    alone. `progress( file, state )` hears each file: "present", or "fetching" and then "fetched" or "not fetched".
     """
     files = _chosen(sets, names)
     directory = pathlib.Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    paths = []
+    paths, failed = [], []
     for file in files:
         path = directory / file.name
         paths.append(path)
@@ -237,28 +275,20 @@ def fetch(
             continue
         if progress is not None:
             progress(file, "fetching")
-        part = path.with_name(path.name + ".part")
+        state = "fetched"
         try:
-            try:
-                _download(file.url, part, file.first_bytes)
-            except OSError as e:
-                raise Error(f"{file.name}: not fetched from {file.url}: {e}") from e
-            if part.stat().st_size == 0:
-                raise Error(f"{file.name}: {file.url} gave nothing")
-            if file.sha256 is not None and _sha256(part) != file.sha256:
-                raise Error(
-                    f"{file.name}: what {file.url} gave does not have the catalogue's checksum: not kept"
-                    " (the file changed at its publisher, or the download was cut)"
-                )
-            part.replace(path)
-        finally:
-            part.unlink(missing_ok=True)
+            _fetch_one(file, path)
+        except Error as e:
+            failed.append(str(e))
+            state = "not fetched"
         if progress is not None:
-            progress(file, "fetched")
+            progress(file, state)
+    if failed:
+        raise Error("\n".join(failed))
     return paths
 
 
-def missing(directory, sets: Iterable[str] = ("earth",), *, names: Iterable[str] = ()) -> list[str]:
+def missing(directory, sets: str | Iterable[str] = ("earth",), *, names: str | Iterable[str] = ()) -> list[str]:
     """The names of the files of the `sets` and the named ones that are not in `directory` as the catalogue has them:
     not there, or not with their checksum (a file without one counts as there at any age)."""
     directory = pathlib.Path(directory)

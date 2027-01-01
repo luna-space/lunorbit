@@ -17,6 +17,7 @@ import tempfile
 import numpy as np
 
 import lunorbit as lo
+from lunorbit import orbits
 from lunorbit.orbits import KeplerianOrbit
 from lunorbit.trajectory import Trajectory
 
@@ -64,10 +65,10 @@ assert np.degrees(np.abs(track["latitude"]).max()) < 83.0
 vacuum = uni.copy()
 vacuum.dynamics["leo"].parameters[0].value = 0.0
 without = lo.propagate(vacuum, orbit, t0, 3 * lo.DAY, mass=150.0)
-apart = flight.state(grid, center="Earth")[:, :3] - without.state(grid, center="Earth")[:, :3]
-print(f"{np.linalg.norm(apart[-1]):.1f} km ahead after three days, the orbit lower for the drag")
+apart = orbits.rtn(flight.state(grid), without.state(grid))  # along the radius, the track and the orbit's normal
+print(f"after three days {apart[-1, 1]:.1f} km along the track, {apart[-1, 0]:.2f} km along the radius")
 # [drag]
-assert 5.0 < np.linalg.norm(apart[-1]) < 100.0
+assert 5.0 < apart[-1, 1] < 100.0 and apart[-1, 0] < 0.0 and abs(apart[-1, 2]) < 0.1
 
 # [until]
 # The end as an arc's is written: a time, an epoch, an event. An earlier epoch is flown backward.

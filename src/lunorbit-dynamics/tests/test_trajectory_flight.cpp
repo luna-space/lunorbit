@@ -556,6 +556,29 @@ TEST_CASE(
     CHECK( ( end.x.head< 3 >() - held.head< 3 >() ).norm() > 1e-2 );
 }
 
+TEST_CASE( "A trajectory flown: an arc that leaves its dynamics' span says which (spec 0042 4.9)", "[trajectory]" )
+{
+    const auto failure = []( std::int64_t hours_after_start, double days )
+    {
+        const auto start = cfg::Scalar< Tdb >::read( "2026-01-01T00:00:00 TDB" );
+        REQUIRE( start );
+        const dyn::StateDescription s = state(
+            6678.0, 0.001, 53.0 * deg, 30.0 * deg, 100.0,
+            start.value_or( Tdb{} ) + lunorbit::time_frames::Duration::from_hours( hours_after_start ) );
+        dyn::TimelineEntry coast = arc( "coast", "drag" );
+        coast.end = lasting( days * 86'400.0 );
+        const auto flight = dyn::fly_trajectory( drag_universe(), from( s, coast ) );
+        REQUIRE( !flight );
+        REQUIRE( flight.error().size() == 1 );
+        CHECK( flight.error().front().path == "timeline.coast" );
+        return flight.error().front().message;
+    };
+    const std::string span = " the span of its dynamics 'drag', 2026-01-01T00:00:00.000000000 TDB to "
+                             "2026-01-08T00:00:00.000000000 TDB";
+    CHECK( failure( -24, 2.0 ) == "the arc starts at 2025-12-31T00:00:00.000000000 TDB, outside" + span );
+    CHECK( failure( 144, 2.0 ) == "the arc starts at 2026-01-07T00:00:00.000000000 TDB and leaves" + span );
+}
+
 TEST_CASE(
     "A trajectory flown: the models kept between flights change no bit of them (spec 0036 test 9)",
     "[trajectory][flight]" )

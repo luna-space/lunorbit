@@ -240,6 +240,8 @@ lunorbit.orbits:
   patched_conic: orbits
   period: orbits
   porkchop: orbits
+  rtn: orbits
+  rtn_axes: orbits
   secular_rates: orbits
   sphere_of_influence: orbits
   state: orbits

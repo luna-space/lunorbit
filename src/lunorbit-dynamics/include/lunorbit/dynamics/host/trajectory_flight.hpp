@@ -785,9 +785,9 @@ struct ArcSetup
 
 using detail::trajectory_impl::has_mass;
 
-// A dynamics' model (section 6.4), the trajectory's spacecraft, where it has one, its spacecraft, with a parameter
-// `mass` (the reference mass) where a term has a mass, so that each arc gives it its own; with partials, the terms with
-// a mass alone as a second model.
+// A dynamics' model (section 6.4) with the trajectory's spacecraft, where it has one, and a parameter `mass` (the
+// reference mass) where a term has a mass, so that each arc gives it its own; with partials, the terms with a mass
+// alone as a second model.
 [[nodiscard]] inline std::expected< FlownModel, Error > flown_model(
     const UniverseDescription& universe, const TrajectoryDescription& t, const std::string& name, double reference_mass,
     bool partials )
@@ -3669,6 +3669,36 @@ inline void parameter_part( std::span< const AskedParameter > parameters, ArcSet
     return out;
 }
 
+// An arc's failure said at the arc (spec 0042 section 4.9 (6)): its dynamics, their span and where the arc starts where
+// it leaves that span; another failure (the integrator's, a file's coverage) as it is, at the arc's address. An arc
+// that starts and ends inside the span left it by a step that is no number: a state or a force that is none.
+[[nodiscard]] inline Error arc_failure(
+    const ArcSetup& s, const FlightSettings& settings, const FlightEnd& from, Error e )
+{
+    const auto span = s.model != nullptr ? s.model->model.span() : std::nullopt;
+    if ( span && e.message.contains( describe( ModelError{ .kind = ModelErrorKind::OutOfSpan } ) ) )
+    {
+        const auto covers = [&span]( const Tdb& t ) { return span->start <= t && t <= span->end; };
+        const auto limits = arc_limits( s, settings, from.epoch );
+        if ( covers( from.epoch ) && limits && limits->end && covers( *limits->end ) )
+        {
+            return error(
+                s.path, std::format(
+                            "the arc from {} cannot be flown: its state, or a force on it, is not a finite number",
+                            from.epoch ) );
+        }
+        return error(
+            s.path, std::format(
+                        "the arc starts at {}{} the span of its dynamics '{}', {} to {}", from.epoch,
+                        covers( from.epoch ) ? " and leaves" : ", outside", s.model->name, span->start, span->end ) );
+    }
+    if ( e.path.empty() )
+    {
+        e.path = s.path;
+    }
+    return e;
+}
+
 // The arcs of one chain flown in turn, each from the end of the one before, the first from the chain's state, taken
 // into each arc's centre where it changes (`changes`, an entry per arc: spec 0036 (4)); with `records`, each arc's
 // pieces' pass 1 kept there.
@@ -3695,7 +3725,7 @@ inline void fly_chain(
         auto arc = fly_arc( setups[k], from, settings, settings.partials ? &records[k] : nullptr );
         if ( !arc )
         {
-            failed = arc.error();
+            failed = arc_failure( setups[k], settings, from, std::move( arc.error() ) );
             return;
         }
         from = chain.direction == ArcDirection::Forward ? arc->end : arc->start;

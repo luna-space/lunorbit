@@ -236,7 +236,7 @@ class States(unittest.TestCase):
             u.state("Moon", T0)  # the centre is always said
         with self.assertRaises(TypeError):
             u.state("Moon", T0, "Earth")  # and by its name
-        with self.assertRaises(TypeError):
+        with self.assertRaisesRegex(ValueError, "'yesterday' is not an epoch"):
             u.state("Moon", "yesterday", center="Earth")
         # Outside the ephemerides.
         with self.assertRaises(lunorbit.Error):

@@ -75,10 +75,25 @@ class Text(unittest.TestCase):
         self.assertEqual(t.text(digits=6), "2026-03-01T12:00:00.123457 UTC")
         self.assertEqual(lo.Epoch("2026-12-31T23:59:59.9996 TDB").text(3), "2027-01-01T00:00:00.000 TDB")
 
+    def test_iso_8601_s_other_spellings(self):
+        """Spec 0042 section 4.9 (3): a UTC date that ends in Z or +00:00, a space in the T's place."""
+        t = lo.Epoch("2026-03-01T12:34:56.25 UTC")
+        for text in ("2026-03-01T12:34:56.25Z", "2026-03-01 12:34:56.25Z", "2026-03-01 12:34:56.25 UTC",
+                     "2026-03-01T12:34:56.25+00:00", "2026-060T12:34:56.25Z", "2026-060 12:34:56.25 UTC"):
+            self.assertEqual(lo.Epoch(text), t, text)
+            self.assertEqual(lo.Epoch(text).scale, "UTC")
+            self.assertEqual(t - lo.Epoch(text), 0.0)
+        self.assertEqual(lo.Epoch("2026-03-01 12:00:00 TDB"), lo.Epoch("2026-03-01T12:00:00 TDB"))
+        self.assertEqual(lo.Epoch(t.datetime().isoformat()), t)
+
     def test_refusals_say_why(self):
         for text, part in (("2026-03-01T12:00:00", "one of UTC, TAI, TT, TDB, GPS"),
                            ("2026-03-01T12:00:00 UT1", "one of UTC, TAI, TT, TDB, GPS"),
-                           ("2026-03-01 12:00:00 UTC", "2026-03-01 12:00:00 UTC"),
+                           ("2026-03-01 12:00:00", "one of UTC, TAI, TT, TDB, GPS"),
+                           ("2026-03-01  12:00:00 UTC", "2026-03-01  12:00:00 UTC"),
+                           ("2026-03-01Z", "one of UTC, TAI, TT, TDB, GPS"),
+                           ("2026-03-01T12:00:00+01:00", "one of UTC, TAI, TT, TDB, GPS"),
+                           ("2026-03-01T12:00:00 TDBZ", "2026-03-01T12:00:00 TDB"),
                            ("2026-02-30T00:00:00 TDB", "2026-02-30T00:00:00 TDB"),
                            ("2026-03-01T23:59:60 UTC", "2026-03-01T23:59:60 UTC"),
                            ("2026-03-01T23:59:60 TAI", "2026-03-01T23:59:60 TAI"),
@@ -315,6 +330,15 @@ class Datetimes(unittest.TestCase):
         with self.assertRaises(ValueError):
             lo.Epoch.from_datetime(d, "TDB")
 
+    def test_as_an_epoch(self):
+        """Spec 0042 section 4.9 (3): Epoch( d ) of an aware one; a naive one names no instant."""
+        d = datetime.datetime(2026, 3, 1, 12, 34, 56, 250000, tzinfo=datetime.timezone(datetime.timedelta(hours=1)))
+        self.assertEqual(str(lo.Epoch(d)), "2026-03-01T11:34:56.25 UTC")
+        with self.assertRaisesRegex(ValueError, "from_datetime"):
+            lo.Epoch(d.replace(tzinfo=None))
+        with self.assertRaises(TypeError):
+            lo.Epoch(d.date())
+
     def test_naive(self):
         d = datetime.datetime(2026, 3, 1, 12, 34, 56)
         self.assertEqual(str(lo.Epoch.from_datetime(d)), "2026-03-01T12:34:56 UTC")
@@ -379,7 +403,10 @@ class Engine(unittest.TestCase):
 
     def test_a_text_that_is_not_an_epoch(self):
         t1 = lo.Epoch("2026-01-01T18:00:00 TDB")
-        for bad in ("2026-01-01 12:00:00 TDB", "2026-01-01T12:00:00", "noon", 9556.5, None):
+        for bad in ("2026-01-01  12:00:00 TDB", "2026-01-01T12:00:00", "noon"):
+            with self.assertRaisesRegex(ValueError, f"'{bad}'"):
+                lo.model.propagate(self.model, bad, self.X0, t1)
+        for bad in (9556.5, None):
             with self.assertRaises(TypeError):
                 lo.model.propagate(self.model, bad, self.X0, t1)
 
@@ -390,7 +417,7 @@ class Engine(unittest.TestCase):
         self.assertEqual(str(span.end), str(lo.Epoch("2026-01-03T00:00:00 TT").tdb()))
         span.end = "2026-01-04T00:00:00 TDB"
         self.assertEqual(str(span.end), "2026-01-04T00:00:00 TDB")
-        with self.assertRaises(TypeError):
+        with self.assertRaisesRegex(ValueError, "Span: end: 'the fourth' is not an epoch"):
             span.end = "the fourth"
 
     def test_fixes_keep_gps_time(self):

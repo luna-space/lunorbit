@@ -24,6 +24,9 @@ is written in) gives its state at an epoch, about any body along any axes:
     orbit = orbits.KeplerianOrbit.of( el, center="Earth", frame="icrf" )
     orbit.state( universe, "2026-03-01T00:00:00 UTC" )
 
+`rtn` gives a state's difference from another along that one's radial, transverse and normal axes: two flights
+compared along the track.
+
 `lambert` gives the conic between two positions in a time, `porkchop` the transfers between two bodies over a grid
 of departures and arrivals, `patched_conic` the textbook's direct transfer between two bodies on circles.
 """
@@ -61,6 +64,8 @@ __all__ = [
     "patched_conic",
     "period",
     "porkchop",
+    "rtn",
+    "rtn_axes",
     "secular_rates",
     "sphere_of_influence",
     "state",
@@ -194,6 +199,39 @@ def mean_argument_of_latitude(circular):
     rows, single = _rows(circular, 6, "a row of circular elements")
     out = _native._mean_argument_of_latitude(rows)
     return float(out[0]) if single else out
+
+
+def rtn_axes(state) -> np.ndarray:
+    """A state's radial, transverse and normal axes: the 3 x 3 matrix whose rows they are (n x 3 x 3 of n states), in
+    the axes the state is given in. R = r / |r| points away from the centre, N = r x v / |r x v| along the orbit's
+    momentum, and T = N x R completes them (along the velocity on a circle). `rtn_axes( x ) @ d` is a vector d
+    along them."""
+    rows, single = _rows(state, 6, "a state")
+    r, v = rows[:, :3], rows[:, 3:]
+    momentum = np.cross(r, v)
+    size = np.linalg.norm(momentum, axis=1, keepdims=True)
+    if not np.all(size > 0.0):
+        raise ValueError("rtn_axes: a state whose position and velocity are along one line has no orbit plane")
+    radial = r / np.linalg.norm(r, axis=1, keepdims=True)
+    normal = momentum / size
+    out = np.stack([radial, np.cross(normal, radial), normal], axis=1)
+    return out[0] if single else out
+
+
+def rtn(state, reference) -> np.ndarray:
+    """A state's difference from a reference along the reference's radial, transverse and normal axes: [dR, dT, dN] in
+    km, then the inertial velocities' difference along the same axes [km/s]. Both about one centre in one set of axes;
+    6 numbers or n x 6 each, a reference alone standing for every row."""
+    rows, single = _rows(state, 6, "a state")
+    about, one = _rows(reference, 6, "a reference")
+    if not one and single:
+        rows = np.broadcast_to(rows, about.shape)
+    elif not one and len(rows) != len(about):
+        raise ValueError(f"rtn: {len(rows)} states and {len(about)} references")
+    axes = np.broadcast_to(rtn_axes(about), (len(rows), 3, 3))
+    d = rows - about
+    out = np.concatenate([np.einsum("nij,nj->ni", axes, d[:, :3]), np.einsum("nij,nj->ni", axes, d[:, 3:])], axis=1)
+    return out[0] if single and one else out
 
 
 def _three(values, what: str) -> np.ndarray:

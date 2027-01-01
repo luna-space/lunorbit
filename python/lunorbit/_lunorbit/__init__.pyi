@@ -27,7 +27,7 @@ class Epoch:
     An instant, held exactly (attoseconds) in the time scale it was written in: UTC, TAI, TT, TDB or GPS.
 
     From text, a calendar date or days from 2000-01-01T00:00:00 of the scale, then the scale:
-    '2026-03-01T12:00:00 UTC', '2026-060T12:00:00 TT', '9556.5 TDB'. Seconds are added and subtracted (floats), two epochs subtracted (seconds) and compared; to() gives the instant in another scale. Where a function takes an epoch it takes one of any scale, or its text.
+    '2026-03-01T12:00:00 UTC', '2026-060T12:00:00 TT', '9556.5 TDB'; '2026-03-01T12:00:00Z' is UTC's too, and a space may stand in the T's place. Seconds are added and subtracted (floats), two epochs subtracted (seconds) and compared; to() gives the instant in another scale. Where a function takes an epoch it takes one of any scale, or its text.
     """
 
     @overload
@@ -36,6 +36,10 @@ class Epoch:
     @overload
     def __init__(self, epoch: Epoch) -> None:
         """The same epoch (so that Epoch( x ) takes an epoch or its text)."""
+
+    @overload
+    def __init__(self, value: datetime.datetime) -> None:
+        """The instant of a datetime.datetime with a time zone, in UTC."""
 
     @staticmethod
     def from_seconds(seconds: float, scale: str) -> Epoch:
