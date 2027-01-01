@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../../schema/universe.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The universe behind docs/guide/getting-started.md's second part: the Earth with its gravity field to degree 8, the
+# Sun and the Moon, on the public data files that `lunorbit-data fetch data` puts into data/ beside this file.
+# [universe]
+schema_version: 1
+kind: universe
+name: earth
+constants:
+  - data/gm_de440.tpc
+  - data/pck00011.tpc
+ephemerides:
+  - data/de440s.bsp
+earth_orientation:
+  precession_nutation:
+    - data/tab5.2a.txt
+    - data/tab5.2b.txt
+    - data/tab5.2d.txt
+  eop: data/finals2000A.all
+bodies:
+  - name: Earth
+    shape:
+      equatorial_radius: 6378.137 km
+      flattening: 0.0033528106647474805
+  - name: Moon
+  - name: Sun
+spacecraft:
+  - name: sat
+axes:
+  - name: equator
+    type: equator
+    body: Earth
+  - name: itrf
+    type: body_fixed
+    body: Earth
+dynamics:
+  - name: leo
+    center: Earth
+    span:
+      start: 2026-02-27T00:00:00 TDB
+      end: 2026-03-08T00:00:00 TDB
+    forces:
+      - type: point_mass
+        body: Earth
+      - type: spherical_harmonics
+        body: Earth
+        field: data/EIGEN-5C.gfc
+        degree: 8
+        order: 8
+      - type: third_body
+        body: Moon
+      - type: third_body
+        body: Sun
+# [universe]

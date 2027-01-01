@@ -1,0 +1,976 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit universe",
+  "type": "object",
+  "description": "A lunorbit universe: the bodies, the spacecraft and the dynamics a scenario's trajectories fly in.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "universe",
+      "description": "The document's kind."
+    },
+    "name": {
+      "type": "string",
+      "description": "Its name, for messages and results."
+    },
+    "constants": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "NAIF text kernels of the bodies' constants (BODYnnn_GM, BODYnnn_RADII); relative paths resolve against the directory of this file."
+    },
+    "ephemerides": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "SPK files; relative paths resolve against the directory of this file. Later files take precedence."
+    },
+    "orientations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Binary PCK files of bodies' orientation (spec 0034: the Moon's principal axes, moon_pa_de440_200625.bpc); relative paths as for the ephemerides. Later files take precedence."
+    },
+    "earth_orientation": {
+      "$ref": "#/$defs/EarthOrientation",
+      "description": "The Earth's orientation, needed by spherical_harmonics and drag; relative paths as for the ephemerides."
+    },
+    "bodies": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+            "description": "A Body by its name alone, its other fields at their defaults."
+          },
+          {
+            "$ref": "#/$defs/Body"
+          }
+        ]
+      },
+      "description": "The bodies."
+    },
+    "spacecraft": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+            "description": "A Spacecraft by its name alone, its other fields at their defaults."
+          },
+          {
+            "$ref": "#/$defs/Spacecraft"
+          }
+        ]
+      },
+      "description": "The spacecraft."
+    },
+    "dynamics": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UniverseDynamics"
+      },
+      "description": "The dynamics."
+    },
+    "axes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Axes"
+      },
+      "description": "Named axes (a body's equator or its rotating axes), beside 'icrf'."
+    },
+    "stations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Station"
+      },
+      "description": "Ground stations, whose look the problem's functions take."
+    }
+  },
+  "required": [ "schema_version", "kind", "name", "bodies", "dynamics" ],
+  "additionalProperties": false,
+  "$defs": {
+    "EarthOrientation": {
+      "type": "object",
+      "description": "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).",
+      "properties": {
+        "precession_nutation": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The IERS tables 5.2a, 5.2b and 5.2d (X, Y and s + XY/2 of IAU 2006/2000A), in this order."
+        },
+        "eop": {
+          "type": "string",
+          "description": "IERS finals2000A file (UT1 - UTC, pole coordinates, dX, dY)."
+        }
+      },
+      "required": [ "precession_nutation", "eop" ],
+      "additionalProperties": false
+    },
+    "Shape": {
+      "type": "object",
+      "description": "A body's shape: an oblate spheroid about the z-axis of its axes.",
+      "properties": {
+        "equatorial_radius": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "Equatorial radius. Unit: km or another unit of length."
+        },
+        "flattening": {
+          "type": "number",
+          "description": "Flattening (a - b) / a (default 0: a sphere)."
+        }
+      },
+      "required": [ "equatorial_radius" ],
+      "additionalProperties": false
+    },
+    "ConstantSources": {
+      "type": "object",
+      "description": "The kernels that gave a body's constants, as resolution writes them.",
+      "properties": {
+        "gm": {
+          "type": "string",
+          "description": "The kernel of its gm."
+        },
+        "radius": {
+          "type": "string",
+          "description": "The kernel of its radius."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Body": {
+      "type": "object",
+      "description": "A body, by its name alone or with the constants that replace the kernels': its NAIF ID, gravitational parameter, gravity field and shape.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name, unique among the bodies; forces and centres refer to the body by it.",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "naif_id": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "NAIF ID in the ephemerides and the kernels; none: NAIF's id of the name."
+        },
+        "gm": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km^3/s^2" ],
+          "description": "Gravitational parameter; none: BODYnnn_GM of the kernels. Greater than 0 km^3/s^2. Unit: km^3/s^2 or another unit of gravitational parameter."
+        },
+        "radius": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "Reference radius of the gravity field; none: the first of BODYnnn_RADII of the kernels. Greater than 0 km. Unit: km or another unit of length."
+        },
+        "j2": {
+          "type": "number",
+          "description": "Unnormalised J2 of the gravity field."
+        },
+        "shape": {
+          "$ref": "#/$defs/Shape",
+          "description": "Shape, for altitudes (drag) and shadows."
+        },
+        "sources": {
+          "$ref": "#/$defs/ConstantSources",
+          "description": "The kernels that gave its constants: written by resolution, read and ignored (resolution writes them anew)."
+        }
+      },
+      "required": [ "name" ],
+      "additionalProperties": false
+    },
+    "AdjustableValue": {
+      "type": "object",
+      "description": "An adjustable value's long form: what its line says, key by key, each quantity in the field's unit.",
+      "properties": {
+        "value": {
+          "type": [ "string", "number" ],
+          "description": "The value; a free value's first guess."
+        },
+        "free": {
+          "type": "boolean",
+          "description": "true: an optimisation may change it; false: it is fixed. Left out: true where min, max or scale is given."
+        },
+        "min": {
+          "type": [ "string", "number" ],
+          "description": "The lower bound, or -inf."
+        },
+        "max": {
+          "type": [ "string", "number" ],
+          "description": "The upper bound, or inf."
+        },
+        "scale": {
+          "type": [ "string", "number" ],
+          "description": "A typical change: the optimiser's scale."
+        }
+      },
+      "required": [ "value" ],
+      "additionalProperties": false
+    },
+    "Thruster": {
+      "type": "object",
+      "description": "A thruster: its thrust at the full setting and its specific impulse.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name, unique among the spacecraft's thrusters; a thrust term names it.",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "thrust": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 kN", "1 kN in (0 kN, 2 kN)", "~ 1 kN" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Thrust at the full setting. Greater than 0 kN. Unit: kN or another unit of force."
+        },
+        "specific_impulse": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 s", "1 s in (0 s, 2 s)", "~ 1 s" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Specific impulse. Greater than 0 s. Unit: s or another unit of time."
+        }
+      },
+      "required": [ "name", "thrust", "specific_impulse" ],
+      "additionalProperties": false
+    },
+    "Spacecraft": {
+      "type": "object",
+      "description": "A spacecraft: what does not change along a trajectory. Its mass is a state's (ADR-0032 decision 5).",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name, unique among the spacecraft; a trajectory names it.",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "thrusters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Thruster"
+          },
+          "description": "Its thrusters."
+        }
+      },
+      "required": [ "name" ],
+      "additionalProperties": false
+    },
+    "Span": {
+      "type": "object",
+      "description": "Time interval the model covers.",
+      "properties": {
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "First epoch."
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "Last epoch."
+        }
+      },
+      "required": [ "start", "end" ],
+      "additionalProperties": false
+    },
+    "Parameter": {
+      "type": "object",
+      "description": "A model parameter: forces refer to it by name; its value can be changed, or differentiated, per run.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Unique name."
+        },
+        "value": {
+          "type": "number",
+          "description": "Nominal value (default 1)."
+        }
+      },
+      "required": [ "name" ],
+      "additionalProperties": false
+    },
+    "PointMass": {
+      "type": "object",
+      "description": "Point-mass gravity of the centre.",
+      "properties": {
+        "type": {
+          "const": "point_mass"
+        },
+        "body": {
+          "type": "string",
+          "description": "The centre."
+        },
+        "scale": {
+          "type": "string",
+          "description": "Parameter that multiplies the acceleration."
+        }
+      },
+      "required": [ "type", "body" ],
+      "additionalProperties": false
+    },
+    "ZonalJ2": {
+      "type": "object",
+      "description": "J2 gravity of the centre; the centre needs a radius.",
+      "properties": {
+        "type": {
+          "const": "zonal_j2"
+        },
+        "body": {
+          "type": "string",
+          "description": "The centre."
+        },
+        "scale": {
+          "type": "string",
+          "description": "Parameter that multiplies the acceleration."
+        }
+      },
+      "required": [ "type", "body" ],
+      "additionalProperties": false
+    },
+    "ThirdBody": {
+      "type": "object",
+      "description": "Point-mass perturbation of a third body, from the ephemerides.",
+      "properties": {
+        "type": {
+          "const": "third_body"
+        },
+        "body": {
+          "type": "string",
+          "description": "The third body; not the centre."
+        },
+        "scale": {
+          "type": "string",
+          "description": "Parameter that multiplies the acceleration."
+        },
+        "indirect_oblateness": {
+          "type": "boolean",
+          "description": "Add the acceleration of the centre by the body through the centre's J2."
+        }
+      },
+      "required": [ "type", "body" ],
+      "additionalProperties": false
+    },
+    "SphericalHarmonics": {
+      "type": "object",
+      "description": "Spherical-harmonic gravity of the centre in its body-fixed axes, degrees 2 to `degree` (spec 0012): the Earth's in ITRF, another body's in the axes of its `model` (spec 0035).",
+      "properties": {
+        "type": {
+          "const": "spherical_harmonics"
+        },
+        "body": {
+          "type": "string",
+          "description": "The centre."
+        },
+        "scale": {
+          "type": "string",
+          "description": "Parameter that multiplies the acceleration."
+        },
+        "field": {
+          "type": "string",
+          "description": "ICGEM .gfc file or PDS SHADR table, fully normalised; relative paths resolve against the directory of this file."
+        },
+        "degree": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Highest degree (2 to 200)."
+        },
+        "order": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Highest order (at most the degree)."
+        },
+        "epoch": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "Epoch of the time-variable coefficients (gfct with drifts). Without it, the start of the span."
+        },
+        "model": {
+          "type": "string",
+          "enum": [ "itrf", "pa", "me", "iau" ],
+          "enumDescriptions": [ "The Earth's ITRF (spec 0011), its body-fixed axes' model (the default there).", "The Moon's principal axes (spec 0034): the frame kernel's MOON_PA, a binary PCK's frame among the orientations (DE440's with NAIF's moon_de440 kernels); a lunar gravity field's axes.", "The Moon's mean Earth / polar axis frame (spec 0034): the frame kernel's MOON_ME, a fixed rotation from the principal axes (875 m on the surface); sites', stations' and maps' axes.", "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM (spec 0008), any body's; the Moon's is about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for epochs that no file of Earth orientation reaches." ],
+          "description": "The field's axes: the Earth's ITRF without it (from earth_orientation); another body's pa, me or iau, from the orientations and constants (the field's file states its frame: GL1800F's is pa)."
+        }
+      },
+      "required": [ "type", "body", "field", "degree", "order" ],
+      "additionalProperties": false
+    },
+    "ExponentialAtmosphere": {
+      "type": "object",
+      "description": "Density reference_density exp( -( h - reference_height ) / scale_height ) on the geodetic height h.",
+      "properties": {
+        "type": {
+          "const": "exponential"
+        },
+        "reference_height": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "Height of the reference density. Unit: km or another unit of length."
+        },
+        "reference_density": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kg/km^3" ],
+          "description": "Density at the reference height. Unit: kg/km^3 or another unit of density."
+        },
+        "scale_height": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "Scale height. Unit: km or another unit of length."
+        }
+      },
+      "required": [ "type", "reference_height", "reference_density", "scale_height" ],
+      "additionalProperties": false
+    },
+    "Nrlmsise00Atmosphere": {
+      "type": "object",
+      "description": "NRLMSISE-00's effective mass density for drag (spec 0016), with every switch on and the Ap array (or the daily Ap).",
+      "properties": {
+        "type": {
+          "const": "nrlmsise00"
+        },
+        "space_weather": {
+          "type": "string",
+          "description": "CelesTrak's SW-All.csv; its daily rows must cover the span from four days before its start to a day after its end. Relative paths resolve against the directory of this file."
+        },
+        "daily_ap": {
+          "type": "boolean",
+          "description": "The magnetic activity from the day's Ap alone (NRL's SW(9) = 1) in place of the 3-hour Ap array (the default, false)."
+        }
+      },
+      "required": [ "type", "space_weather" ],
+      "additionalProperties": false
+    },
+    "Drag": {
+      "type": "object",
+      "description": "Cannonball drag in the centre's atmosphere, co-rotating with ITRF (spec 0014); the centre (the Earth) needs a shape, and the model earth_orientation.",
+      "properties": {
+        "type": {
+          "const": "drag"
+        },
+        "body": {
+          "type": "string",
+          "description": "The centre; the Earth."
+        },
+        "scale": {
+          "type": "string",
+          "description": "Parameter that multiplies the acceleration (cd: 1 and scale: Cd estimate cd)."
+        },
+        "area": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km^2" ],
+          "description": "Cross-section area. Unit: km^2 or another unit of area."
+        },
+        "mass": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kg" ],
+          "description": "Mass; none where the model has a spacecraft (spec 0027). Unit: kg or another unit of mass."
+        },
+        "cd": {
+          "type": "number",
+          "description": "Drag coefficient."
+        },
+        "atmosphere": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ExponentialAtmosphere"
+            },
+            {
+              "$ref": "#/$defs/Nrlmsise00Atmosphere"
+            }
+          ],
+          "description": "Density model."
+        },
+        "mass_parameter": {
+          "type": "string",
+          "description": "Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none."
+        }
+      },
+      "required": [ "type", "body", "area", "cd", "atmosphere" ],
+      "additionalProperties": false
+    },
+    "SolarRadiationPressure": {
+      "type": "object",
+      "description": "Cannonball solar radiation pressure with a conical shadow (spec 0014); occulters and the Sun need a shape (their radii).",
+      "properties": {
+        "type": {
+          "const": "solar_radiation_pressure"
+        },
+        "body": {
+          "type": "string",
+          "description": "The source; the Sun."
+        },
+        "scale": {
+          "type": "string",
+          "description": "Parameter that multiplies the acceleration (cr: 1 and scale: Cr estimate cr)."
+        },
+        "area": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km^2" ],
+          "description": "Cross-section area. Unit: km^2 or another unit of area."
+        },
+        "mass": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kg" ],
+          "description": "Mass; none where the model has a spacecraft (spec 0027). Unit: kg or another unit of mass."
+        },
+        "cr": {
+          "type": "number",
+          "description": "Reflectivity coefficient."
+        },
+        "occulters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Bodies that cast shadows (at most four); the centre may be one."
+        },
+        "mass_parameter": {
+          "type": "string",
+          "description": "Parameter that is the spacecraft's mass [kg] (spec 0026): the term acts on mass / its value; on every drag and radiation pressure term or on none."
+        }
+      },
+      "required": [ "type", "body", "area", "cr" ],
+      "additionalProperties": false
+    },
+    "Empirical": {
+      "type": "object",
+      "description": "Accelerations in the radial, along-track and cross-track directions about the centre (spec 0014): constant, and once per revolution (a cosine and a sine of the argument of latitude from the ascending node on ICRF's equator); each component is a parameter whose value is the acceleration in km/s^2.",
+      "properties": {
+        "type": {
+          "const": "empirical"
+        },
+        "body": {
+          "type": "string",
+          "description": "The centre."
+        },
+        "radial": {
+          "type": "string",
+          "description": "Parameter of the radial component (km/s^2)."
+        },
+        "along_track": {
+          "type": "string",
+          "description": "Parameter of the along-track component (km/s^2)."
+        },
+        "cross_track": {
+          "type": "string",
+          "description": "Parameter of the cross-track component (km/s^2)."
+        },
+        "radial_cos": {
+          "type": "string",
+          "description": "Parameter of the radial component's cosine amplitude (km/s^2)."
+        },
+        "radial_sin": {
+          "type": "string",
+          "description": "Parameter of the radial component's sine amplitude (km/s^2)."
+        },
+        "along_track_cos": {
+          "type": "string",
+          "description": "Parameter of the along-track component's cosine amplitude (km/s^2)."
+        },
+        "along_track_sin": {
+          "type": "string",
+          "description": "Parameter of the along-track component's sine amplitude (km/s^2)."
+        },
+        "cross_track_cos": {
+          "type": "string",
+          "description": "Parameter of the cross-track component's cosine amplitude (km/s^2)."
+        },
+        "cross_track_sin": {
+          "type": "string",
+          "description": "Parameter of the cross-track component's sine amplitude (km/s^2)."
+        }
+      },
+      "required": [ "type", "body" ],
+      "additionalProperties": false
+    },
+    "SolidTides": {
+      "type": "object",
+      "description": "The solid Earth tides of the IERS Conventions 2010 (spec 0016): the changes of the centre's geopotential coefficients of degree 2 to 4 raised by the tide-raising bodies; the centre (the Earth) needs the model's earth_orientation.",
+      "properties": {
+        "type": {
+          "const": "solid_tides"
+        },
+        "body": {
+          "type": "string",
+          "description": "The centre; the Earth."
+        },
+        "scale": {
+          "type": "string",
+          "description": "Parameter that multiplies the acceleration."
+        },
+        "bodies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The tide-raising bodies (the Moon and the Sun), each a body with a gm."
+        },
+        "frequency_dependence": {
+          "type": "boolean",
+          "description": "Step 2: the frequency dependence of the Love numbers k2m (IERS Tables 6.5a-c)."
+        },
+        "pole_tide": {
+          "type": "boolean",
+          "description": "The solid Earth pole tide (IERS section 6.4)."
+        }
+      },
+      "required": [ "type", "body", "bodies" ],
+      "additionalProperties": false
+    },
+    "Thrust": {
+      "type": "object",
+      "description": "A thruster's thrust over the spacecraft's mass, with its mass flow (spec 0027): three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.",
+      "properties": {
+        "type": {
+          "const": "thrust"
+        },
+        "body": {
+          "type": "string",
+          "description": "The centre (the RTN axes are about it)."
+        },
+        "radial": {
+          "type": "string",
+          "description": "Parameter of the radial component (kN)."
+        },
+        "along_track": {
+          "type": "string",
+          "description": "Parameter of the along-track component (kN)."
+        },
+        "cross_track": {
+          "type": "string",
+          "description": "Parameter of the cross-track component (kN)."
+        },
+        "x": {
+          "type": "string",
+          "description": "Parameter of the ICRF x component (kN)."
+        },
+        "y": {
+          "type": "string",
+          "description": "Parameter of the ICRF y component (kN)."
+        },
+        "z": {
+          "type": "string",
+          "description": "Parameter of the ICRF z component (kN)."
+        },
+        "thruster": {
+          "type": "string",
+          "description": "The spacecraft's thruster: its specific impulse."
+        },
+        "specific_impulse": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "Specific impulse; none with a spacecraft. Unit: s or another unit of time."
+        },
+        "mass": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kg" ],
+          "description": "Mass; none where the model has a spacecraft. Unit: kg or another unit of mass."
+        },
+        "mass_parameter": {
+          "type": "string",
+          "description": "Parameter that is the spacecraft's mass [kg] (spec 0026); none where the model has a spacecraft."
+        }
+      },
+      "required": [ "type", "body" ],
+      "additionalProperties": false
+    },
+    "CircularThreeBody": {
+      "type": "object",
+      "description": "The circular restricted three-body problem (spec 0032 section 11): the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.",
+      "properties": {
+        "type": {
+          "const": "cr3bp"
+        },
+        "body": {
+          "type": "string",
+          "description": "The primary."
+        },
+        "secondary": {
+          "type": "string",
+          "description": "The secondary."
+        },
+        "distance": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "The two bodies' distance. Unit: km or another unit of length."
+        },
+        "epoch": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "Where the secondary is on ICRF's +x."
+        }
+      },
+      "required": [ "type", "body", "secondary", "distance" ],
+      "additionalProperties": false
+    },
+    "Bicircular": {
+      "type": "object",
+      "description": "The bicircular model (spec 0032 section 11): the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.",
+      "properties": {
+        "type": {
+          "const": "bicircular"
+        },
+        "body": {
+          "type": "string",
+          "description": "The primary."
+        },
+        "secondary": {
+          "type": "string",
+          "description": "The secondary."
+        },
+        "distance": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "The two bodies' distance. Unit: km or another unit of length."
+        },
+        "epoch": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "Where the secondary is on ICRF's +x."
+        },
+        "sun": {
+          "type": "string",
+          "description": "The Sun."
+        },
+        "sun_distance": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "The Sun's distance from the barycentre. Unit: km or another unit of length."
+        },
+        "sun_angle": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The Sun's angle from the secondary's direction at the epoch. Unit: rad or another unit of angle."
+        }
+      },
+      "required": [ "type", "body", "secondary", "distance", "sun", "sun_distance" ],
+      "additionalProperties": false
+    },
+    "UniverseDynamics": {
+      "type": "object",
+      "description": "A dynamics: force terms about a central body, with the parameters they name; an arc names it.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name, unique among the dynamics; an arc names it.",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "center": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The central body, one of the bodies."
+        },
+        "span": {
+          "$ref": "#/$defs/Span",
+          "description": "Time interval the dynamics covers. Without it, the common coverage of the ephemerides for the third bodies."
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Parameter"
+          },
+          "description": "Parameters, by unique name, that the forces name."
+        },
+        "forces": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/PointMass"
+              },
+              {
+                "$ref": "#/$defs/ZonalJ2"
+              },
+              {
+                "$ref": "#/$defs/ThirdBody"
+              },
+              {
+                "$ref": "#/$defs/SphericalHarmonics"
+              },
+              {
+                "$ref": "#/$defs/Drag"
+              },
+              {
+                "$ref": "#/$defs/SolarRadiationPressure"
+              },
+              {
+                "$ref": "#/$defs/Empirical"
+              },
+              {
+                "$ref": "#/$defs/SolidTides"
+              },
+              {
+                "$ref": "#/$defs/Thrust"
+              },
+              {
+                "$ref": "#/$defs/CircularThreeBody"
+              },
+              {
+                "$ref": "#/$defs/Bicircular"
+              }
+            ]
+          },
+          "description": "Force terms, summed in this order."
+        }
+      },
+      "required": [ "name", "center", "forces" ],
+      "additionalProperties": false
+    },
+    "Axes": {
+      "type": "object",
+      "description": "Named axes of orbital elements, Cartesian states, a fraction's arcs and node events (spec 0032 sections 7.1, 9.1 and 10.3); 'icrf' needs no entry.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name, unique among the axes, not 'icrf'; elements, fractions and events name it.",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [ "equator", "body_fixed", "rotating" ],
+          "enumDescriptions": [ "A body's equator: z its pole (the Earth's: the CIP), x ICRF's x projected onto it.", "A body's rotating axes (the Earth's: ITRF), its elements those of the inertial state in them.", "Axes that turn with two bodies: x from `body` towards `secondary`, z along the second's orbital angular momentum about the first (the Earth and the Moon's: the CR3BP's rotating frame)." ],
+          "description": "The axes' type."
+        },
+        "body": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The body whose equator or rotating axes they are, or the first of two bodies'."
+        },
+        "model": {
+          "type": "string",
+          "enum": [ "itrf", "pa", "me", "iau" ],
+          "enumDescriptions": [ "The Earth's ITRF (spec 0011), its body-fixed axes' model (the default there).", "The Moon's principal axes (spec 0034): the frame kernel's MOON_PA, a binary PCK's frame among the orientations (DE440's with NAIF's moon_de440 kernels); a lunar gravity field's axes.", "The Moon's mean Earth / polar axis frame (spec 0034): the frame kernel's MOON_ME, a fixed rotation from the principal axes (875 m on the surface); sites', stations' and maps' axes.", "The IAU model of the constants' BODYnnn_POLE_RA, _POLE_DEC and _PM (spec 0008), any body's; the Moon's is about 100 m from me, the Earth's 5 arcminutes (20 s of its turn) from ITRF in 2026, for epochs that no file of Earth orientation reaches." ],
+          "description": "Where a body's equator or body-fixed axes come from; required but for the Earth's (ITRF, its equator the CIP's); none for two bodies' axes."
+        },
+        "secondary": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The second of two bodies' axes (type rotating); none for the others."
+        },
+        "epoch": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "The axes fixed at this epoch; none: at the epoch of each use (of date)."
+        }
+      },
+      "required": [ "name", "type", "body" ],
+      "additionalProperties": false
+    },
+    "HorizonPoint": {
+      "type": "object",
+      "description": "A point of a station's horizon (spec 0022 (6)): the lowest elevation it tracks at towards an azimuth.",
+      "properties": {
+        "azimuth": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "From north towards east, 0 to 360 deg. At least 0 rad and less than 6.283185307179586 rad. Unit: rad or another unit of angle."
+        },
+        "elevation": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The lowest elevation tracked there. At least -1.5707963267948966 rad and at most 1.5707963267948966 rad. Unit: rad or another unit of angle."
+        }
+      },
+      "required": [ "azimuth", "elevation" ],
+      "additionalProperties": false
+    },
+    "Station": {
+      "type": "object",
+      "description": "A ground station (spec 0032 section 9.3, spec 0022): geodetic on its body's ellipsoid, turning with the body's body-fixed axes.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name, unique among the stations; its functions name it, as STATION.FUNCTION.",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "body": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The body it stands on, one of the universe's; the body's shape is its ellipsoid."
+        },
+        "axes": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The body's body-fixed axes it turns with: the universe's, of type body_fixed."
+        },
+        "latitude": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "Geodetic latitude. At least -1.5707963267948966 rad and at most 1.5707963267948966 rad. Unit: rad or another unit of angle."
+        },
+        "longitude": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "Longitude, east. Unit: rad or another unit of angle."
+        },
+        "height": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "Above the body's ellipsoid. Unit: km or another unit of length."
+        },
+        "mask": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The lowest elevation it tracks at; none: 0 deg. At least -1.5707963267948966 rad and at most 1.5707963267948966 rad. Unit: rad or another unit of angle."
+        },
+        "horizon": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HorizonPoint"
+          },
+          "description": "The mask by azimuth: points sorted by azimuth, joined by straight lines round through north (spec 0022 (6)); none: the constant mask."
+        }
+      },
+      "required": [ "name", "body", "axes", "latitude", "longitude", "height" ],
+      "additionalProperties": false
+    }
+  }
+}

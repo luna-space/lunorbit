@@ -1,0 +1,871 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit trajectory",
+  "type": "object",
+  "description": "A lunorbit trajectory: a spacecraft's timeline of control points, arcs and matches in time order, in a universe's dynamics (spec 0032 sections 6 and 12).",
+  "properties": {
+    "schema_version": {
+      "const": 2,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "trajectory",
+      "description": "The document's kind."
+    },
+    "name": {
+      "type": "string",
+      "description": "Its name, for messages and results."
+    },
+    "spacecraft": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+      "description": "A spacecraft of the universe."
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+            "description": "A TimelineEntry by its name alone, its other fields at their defaults."
+          },
+          {
+            "$ref": "#/$defs/TimelineEntry"
+          }
+        ]
+      },
+      "description": "The entries, in time order."
+    }
+  },
+  "required": [ "schema_version", "kind", "name", "spacecraft", "timeline" ],
+  "additionalProperties": false,
+  "$defs": {
+    "AdjustableValue": {
+      "type": "object",
+      "description": "An adjustable value's long form: what its line says, key by key, each quantity in the field's unit.",
+      "properties": {
+        "value": {
+          "type": [ "string", "number" ],
+          "description": "The value; a free value's first guess."
+        },
+        "free": {
+          "type": "boolean",
+          "description": "true: an optimisation may change it; false: it is fixed. Left out: true where min, max or scale is given."
+        },
+        "min": {
+          "type": [ "string", "number" ],
+          "description": "The lower bound, or -inf."
+        },
+        "max": {
+          "type": [ "string", "number" ],
+          "description": "The upper bound, or inf."
+        },
+        "scale": {
+          "type": [ "string", "number" ],
+          "description": "A typical change: the optimiser's scale."
+        }
+      },
+      "required": [ "value" ],
+      "additionalProperties": false
+    },
+    "KeplerianOrbit": {
+      "type": "object",
+      "description": "An orbit by its Keplerian elements about a body.",
+      "properties": {
+        "type": {
+          "const": "keplerian"
+        },
+        "center": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The central body, one of the universe's: the arc's dynamics' centre."
+        },
+        "frame": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The elements' axes: icrf, or the universe's named axes."
+        },
+        "semi_major_axis": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 km", "1 km in (0 km, 2 km)", "~ 1 km" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Semi-major axis, negative beyond e = 1; or 'periapsis_radius'. Unit: km or another unit of length."
+        },
+        "periapsis_radius": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 km", "1 km in (0 km, 2 km)", "~ 1 km" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Periapsis radius, for any eccentricity (the parabola too); or 'semi_major_axis'. Greater than 0 km. Unit: km or another unit of length."
+        },
+        "eccentricity": {
+          "anyOf": [
+            {
+              "type": [ "string", "number" ],
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1", "1 in (0, 2)", "~ 1" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Eccentricity, 0 or more (not 1 with a semi-major axis). At least 0. A number, or a percentage (80 %)."
+        },
+        "inclination": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 rad", "1 rad in (0 rad, 2 rad)", "~ 1 rad" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Inclination, 0 to 180 deg. At least 0 rad and at most 3.141592653589793 rad. Unit: rad or another unit of angle."
+        },
+        "node": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 rad", "1 rad in (0 rad, 2 rad)", "~ 1 rad" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Right ascension of the ascending node. Unit: rad or another unit of angle."
+        },
+        "argument_of_perigee": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 rad", "1 rad in (0 rad, 2 rad)", "~ 1 rad" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Argument of perigee. Unit: rad or another unit of angle."
+        },
+        "true_anomaly": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 rad", "1 rad in (0 rad, 2 rad)", "~ 1 rad" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "True anomaly, inside the asymptotes beyond e = 1. Unit: rad or another unit of angle."
+        }
+      },
+      "required": [ "type", "center", "frame", "eccentricity", "inclination", "node", "argument_of_perigee", "true_anomaly" ],
+      "additionalProperties": false
+    },
+    "CartesianOrbit": {
+      "type": "object",
+      "description": "A Cartesian state about a body (spec 0032 section 10.1): the position in its axes and the velocity relative to them (the transport term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial components).",
+      "properties": {
+        "type": {
+          "const": "cartesian"
+        },
+        "center": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The central body, one of the universe's."
+        },
+        "frame": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The components' axes: icrf, or the universe's named axes."
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 km", "1 km in (0 km, 2 km)", "~ 1 km" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The position's x. Unit: km or another unit of length."
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 km", "1 km in (0 km, 2 km)", "~ 1 km" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The position's y. Unit: km or another unit of length."
+        },
+        "z": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 km", "1 km in (0 km, 2 km)", "~ 1 km" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The position's z. Unit: km or another unit of length."
+        },
+        "vx": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 km/s", "1 km/s in (0 km/s, 2 km/s)", "~ 1 km/s" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The velocity's x, relative to the axes. Unit: km/s or another unit of velocity."
+        },
+        "vy": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 km/s", "1 km/s in (0 km/s, 2 km/s)", "~ 1 km/s" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The velocity's y, relative to the axes. Unit: km/s or another unit of velocity."
+        },
+        "vz": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 km/s", "1 km/s in (0 km/s, 2 km/s)", "~ 1 km/s" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The velocity's z, relative to the axes. Unit: km/s or another unit of velocity."
+        }
+      },
+      "required": [ "type", "center", "frame", "x", "y", "z", "vx", "vy", "vz" ],
+      "additionalProperties": false
+    },
+    "AsymptoteOrbit": {
+      "type": "object",
+      "description": "A hyperbola about a body by its asymptote (spec 0036 section 2.2): the periapsis radius, the speed at infinity, the asymptote's direction in the frame's axes, the angle of B in the B-plane from T (along S x z) towards R, and the true anomaly.",
+      "properties": {
+        "type": {
+          "const": "asymptote"
+        },
+        "center": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The central body, one of the universe's."
+        },
+        "frame": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The asymptote's axes, their z the B-plane's pole: icrf, or the universe's."
+        },
+        "direction": {
+          "type": "string",
+          "enum": [ "incoming", "outgoing" ],
+          "enumDescriptions": [ "The velocity's direction at infinity before the periapsis (an arrival).", "The velocity's direction at infinity after the periapsis (a departure)." ],
+          "description": "incoming (before the periapsis) or outgoing (after it)."
+        },
+        "periapsis_radius": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 km", "1 km in (0 km, 2 km)", "~ 1 km" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Periapsis radius. Greater than 0 km. Unit: km or another unit of length."
+        },
+        "v_infinity": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 km/s", "1 km/s in (0 km/s, 2 km/s)", "~ 1 km/s" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Speed at infinity. Greater than 0 km/s. Unit: km/s or another unit of velocity."
+        },
+        "right_ascension": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 rad", "1 rad in (0 rad, 2 rad)", "~ 1 rad" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The asymptote's right ascension. Unit: rad or another unit of angle."
+        },
+        "declination": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 rad", "1 rad in (0 rad, 2 rad)", "~ 1 rad" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The asymptote's declination, -90 to 90 deg. At least -1.5707963267948966 rad and at most 1.5707963267948966 rad. Unit: rad or another unit of angle."
+        },
+        "b_plane_angle": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 rad", "1 rad in (0 rad, 2 rad)", "~ 1 rad" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The angle of B from T towards R. Unit: rad or another unit of angle."
+        },
+        "true_anomaly": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 rad", "1 rad in (0 rad, 2 rad)", "~ 1 rad" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "True anomaly, 0 at the periapsis. Unit: rad or another unit of angle."
+        }
+      },
+      "required": [ "type", "center", "frame", "periapsis_radius", "v_infinity", "right_ascension", "declination", "b_plane_angle", "true_anomaly" ],
+      "additionalProperties": false
+    },
+    "AlongTrackLaw": {
+      "type": "object",
+      "description": "Along the RTN axes' T: in the orbit's plane, perpendicular to the radius, with the motion. No parameters.",
+      "properties": {
+        "type": {
+          "const": "along_track"
+        }
+      },
+      "required": [ "type" ],
+      "additionalProperties": false
+    },
+    "SphericalLaw": {
+      "type": "object",
+      "description": "A direction by two angles in a frame: along it at zero, turned in the orbit's plane towards the outward axis, then out of the plane towards the orbital momentum.",
+      "properties": {
+        "type": {
+          "const": "spherical"
+        },
+        "frame": {
+          "type": "string",
+          "enum": [ "rtn", "tnw", "icrf" ],
+          "enumDescriptions": [ "Position-based: along T (perpendicular to the radius), outward R, the orbital momentum's N.", "Velocity-based: along T (the velocity), outward -N, the orbital momentum's W.", "Fixed in space: along ICRF's x, outward its y, its z for the momentum's, so that the angles are a right ascension and a declination." ],
+          "description": "The axes: rtn or tnw of the state, or icrf, fixed in space."
+        },
+        "in_plane": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 rad", "1 rad in (0 rad, 2 rad)", "~ 1 rad" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The angle in the orbit's plane, towards the outward axis; in icrf the right ascension. Unit: rad or another unit of angle."
+        },
+        "out_of_plane": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 rad", "1 rad in (0 rad, 2 rad)", "~ 1 rad" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The angle out of the orbit's plane, towards the orbital momentum; in icrf the declination. Unit: rad or another unit of angle."
+        }
+      },
+      "required": [ "type", "frame", "in_plane", "out_of_plane" ],
+      "additionalProperties": false
+    },
+    "StereographicLaw": {
+      "type": "object",
+      "description": "A direction by the stereographic projection about a frame's along axis: smooth for every ( u, w ), along the axis at zero, its opposite only at infinity.",
+      "properties": {
+        "type": {
+          "const": "stereographic"
+        },
+        "frame": {
+          "type": "string",
+          "enum": [ "rtn", "tnw", "icrf" ],
+          "enumDescriptions": [ "Position-based: along T (perpendicular to the radius), outward R, the orbital momentum's N.", "Velocity-based: along T (the velocity), outward -N, the orbital momentum's W.", "Fixed in space: along ICRF's x, outward its y, its z for the momentum's, so that the angles are a right ascension and a declination." ],
+          "description": "The axes: rtn or tnw of the state, or icrf, fixed in space."
+        },
+        "u": {
+          "anyOf": [
+            {
+              "type": [ "string", "number" ],
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1", "1 in (0, 2)", "~ 1" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Towards the outward axis (about half the in-plane angle near zero)."
+        },
+        "w": {
+          "anyOf": [
+            {
+              "type": [ "string", "number" ],
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1", "1 in (0, 2)", "~ 1" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "Towards the orbital momentum (about half the out-of-plane angle near zero)."
+        }
+      },
+      "required": [ "type", "frame", "u", "w" ],
+      "additionalProperties": false
+    },
+    "CostateNode": {
+      "type": "object",
+      "description": "A costate node's long form: what its line says, key by key.",
+      "properties": {
+        "costates": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 5,
+          "maxItems": 5,
+          "description": "The costates of ( ln p, f, g, h, k ), not all zero."
+        },
+        "free": {
+          "type": "boolean",
+          "description": "true: it moves on its sphere (four unknowns about its direction); left out: true where a scale is given."
+        },
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "The scale of its four unknowns; none: 1. Greater than 0."
+        }
+      },
+      "required": [ "costates" ],
+      "additionalProperties": false
+    },
+    "CostatesLaw": {
+      "type": "object",
+      "description": "The averaged design's law (spec 0032 section 7.9): the thrust along the primer of the osculating equinoctial elements ( p, f, g, h, k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, linear between them.",
+      "properties": {
+        "type": {
+          "const": "costates"
+        },
+        "axes": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The elements' axes: icrf, or the universe's axes fixed at an epoch."
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?){4}( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?)?$",
+                "description": "The costates of ( ln p, f, g, h, k ): alone fixed; with '| SCALE' or '~' before them free on their sphere; '=' fixes them either way.",
+                "examples": [ "1 0 0 0.2 0", "~ 1 -0.1 0 0.2 0", "1 0 0 0.2 0 | 0.1" ]
+              },
+              {
+                "$ref": "#/$defs/CostateNode"
+              }
+            ]
+          },
+          "description": "Two nodes or more, the first at the arc's start and the last at its end: each the costates of ( ln p, f, g, h, k ), '~' or a scale freeing it on its sphere."
+        }
+      },
+      "required": [ "type", "axes", "nodes" ],
+      "additionalProperties": false
+    },
+    "ArcThrust": {
+      "type": "object",
+      "description": "An arc's thrust: a thruster, its law, its share of each revolution and what it does in the shadow.",
+      "properties": {
+        "thruster": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "A thruster of the trajectory's spacecraft."
+        },
+        "law": {
+          "oneOf": [
+            {
+              "const": "along_track",
+              "description": "A AlongTrackLaw by its type alone, its fields left out."
+            },
+            {
+              "$ref": "#/$defs/AlongTrackLaw"
+            },
+            {
+              "$ref": "#/$defs/SphericalLaw"
+            },
+            {
+              "$ref": "#/$defs/StereographicLaw"
+            },
+            {
+              "$ref": "#/$defs/CostatesLaw"
+            }
+          ],
+          "description": "The thrust's direction."
+        },
+        "fraction": {
+          "anyOf": [
+            {
+              "type": [ "string", "number" ],
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1", "1 in (0, 2)", "~ 1" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "The share of each revolution with the engine on, the arcs centred on the nodes; none: 100 %. Greater than 0 and at most 1. A number, or a percentage (80 %)."
+        },
+        "axes": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "With a fraction: the axes on whose equator's nodes its arcs are centred, icrf or the universe's."
+        },
+        "eclipses": {
+          "type": "string",
+          "enum": [ "thrust", "coast" ],
+          "enumDescriptions": [ "The engine on through the shadow.", "The engine off where the dynamics' shadow factor is below the light's threshold." ],
+          "description": "In the shadow: thrust, or coast (the dynamics need the body's shadow: a radiation pressure term with occulters); none: thrust."
+        },
+        "light_threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +%$",
+              "examples": [ "80 %" ]
+            }
+          ],
+          "description": "With 'eclipses: coast': the shadow factor below which the engine is off, within ( 0, 1 ); none: 1/2. Greater than 0 and less than 1. A number, or a percentage (80 %)."
+        }
+      },
+      "required": [ "thruster", "law" ],
+      "additionalProperties": false
+    },
+    "EndCondition": {
+      "type": "object",
+      "description": "Where an arc's propagation stops, one of a duration, an epoch and an event (spec 0032 section 12.1).",
+      "properties": {
+        "duration": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 s", "1 s in (0 s, 2 s)", "~ 1 s" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "How long it flies, ahead or back: 0 or more. At least 0 s. Unit: s or another unit of time."
+        },
+        "epoch": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB( +in +\\( *(([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB|-?inf)? *, *(([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "An epoch in TDB. A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX). The scale is a duration.",
+              "examples": [ "2030-01-01T00:00:00 TDB", "2030-01-01T00:00:00 TDB in (2029-12-01T00:00:00 TDB, 2030-02-01T00:00:00 TDB) | 1 d", "~ 10958.5 TDB" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "When it stops, in TDB."
+        },
+        "event": {
+          "type": "string",
+          "enum": [ "apogee", "perigee", "ascending_node", "descending_node", "function" ],
+          "enumDescriptions": [ "The radius at its largest: r . v crossing zero downward.", "The radius at its smallest: r . v crossing zero upward.", "The equator of its axes crossed northward: the height above it crossing zero upward.", "The equator of its axes crossed southward: the height above it crossing zero downward.", "A function of the state reaching a value, in a direction: its line FUNCTION = VALUE [rising | falling]." ],
+          "description": "The event that stops it, of the orbit about the arc's dynamics' centre, or a function's."
+        },
+        "function": {
+          "type": "string",
+          "enum": [ "semi_major_axis", "eccentricity", "perigee_radius", "apogee_radius", "inclination", "node", "argument_of_perigee", "argument_of_latitude", "true_anomaly", "radius", "speed", "x", "y", "z", "vx", "vy", "vz", "radial_velocity", "mass", "epoch", "longitude", "latitude", "height", "elevation", "azimuth", "range", "range_rate", "above_mask", "clearance", "jacobi", "c3", "v_infinity", "b_dot_r", "b_dot_t", "incoming_right_ascension", "incoming_declination", "outgoing_right_ascension", "outgoing_declination", "flight_path_angle", "delta_v", "light", "penumbra", "umbra", "beta", "right_ascension", "declination" ],
+          "enumDescriptions": [ "The semi-major axis [km].", "The eccentricity.", "The periapsis radius, p / ( 1 + e ) [km], any eccentricity.", "The apogee's radius, a ( 1 + e ) [km].", "The inclination to the axes' equator [rad].", "The ascending node's right ascension on the axes' equator [rad], across the wrap.", "The argument of perigee from the node on the axes' equator [rad], across the wrap.", "The argument of latitude from the node on the axes' equator [rad], across the wrap.", "The true anomaly [rad], across the wrap.", "The distance from the body [km].", "The speed relative to the body [km/s].", "The position's x about the body in the axes [km].", "The position's y about the body in the axes [km].", "The position's z about the body in the axes [km].", "The velocity's x about the body, relative to the axes as they turn [km/s].", "The velocity's y about the body, relative to the axes as they turn [km/s].", "The velocity's z about the body, relative to the axes as they turn [km/s].", "The distance's rate, r . v / |r| [km/s]: zero at an apsis, rising through it at a periapsis.", "The spacecraft's mass [kg]; no body.", "The point's epoch, in TDB; no body.", "The longitude east in the body's body-fixed axes [rad], across the wrap.", "The geodetic latitude on the body's ellipsoid, in its body-fixed axes [rad].", "The geodetic height above the body's ellipsoid, in its body-fixed axes [km].", "The point's elevation above the station's horizontal plane [rad]; a station's.", "The point's azimuth from the station, from north towards east [rad], across the wrap; a station's.", "The distance from the station [km]; a station's.", "The range's rate, positive receding, relative to the turning body [km/s]; a station's.", "The elevation less the station's mask at the azimuth [rad], at least 0 where it sees the point; a station's.", "How far the line from the station to the point passes outside a body, named in parentheses [km]: negative where the body hides the point; a station's (spec 0037).", "The Jacobi constant in axes that turn with two bodies, of date: the state about their barycentre, nondimensional (spec 0032 (5)); no body.", "The orbit's energy, v^2 - 2 mu / r [km^2/s^2]: negative where bound (spec 0036).", "The speed at infinity, the root of C3 [km/s]; a hyperbola's.", "The incoming asymptote's B . R [km], R = S x T, T along S x z of the axes; a hyperbola's.", "The incoming asymptote's B . T [km], T along S x z of the axes; a hyperbola's.", "The incoming asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The incoming asymptote's declination in the axes [rad]; a hyperbola's.", "The outgoing asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The outgoing asymptote's declination in the axes [rad]; a hyperbola's.", "The velocity's angle above the local horizontal, relative to the axes as they turn [rad].", "An impulse's |delta v| [km/s], at an impulse arc's point; the objective's without a point: the sum over the impulses.", "The share of the Sun's disc the body leaves visible: 1 in full light, 0 in its umbra (spec 0037).", "The body's outer contact with the Sun's disc, c - ( a + b ) [rad]: positive in full light, 0 at the penumbra's edge (spec 0037).", "The body's inner contact with the Sun's disc, c - |b - a| [rad]: negative in its umbra or its annulus (spec 0037).", "The Sun's elevation above the orbit's plane about the body, asin( h . s ) [rad] (spec 0037).", "The point's right ascension about the body in the axes [rad], across the wrap (spec 0037).", "The point's declination about the body in the axes [rad] (spec 0037)." ],
+          "description": "A function's event: the function, the problem's catalogue's."
+        },
+        "body": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "A function's body, where it has one: the state taken about it."
+        },
+        "station": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "A station's look: the station."
+        },
+        "axes": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "A node's axes, whose equator it crosses, or a function's: icrf, or the universe's named axes."
+        },
+        "value": {
+          "type": [ "string", "number" ],
+          "description": "A function's event: the value it reaches, in its unit."
+        },
+        "direction": {
+          "type": "string",
+          "enum": [ "rising", "falling", "either" ],
+          "enumDescriptions": [ "The function crossing the value upward.", "The function crossing the value downward.", "The function crossing the value either way." ],
+          "description": "A function's event: rising, falling or either; none: either."
+        },
+        "occurrence": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Which occurrence stops it, counted from where it starts in the way it flies; none: 1. At least 1."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "TimelineEntry": {
+      "type": "object",
+      "description": "A timeline's entry in time order (spec 0032 section 12.1): a control point (a state), an arc in flight until its end, an impulse (section 7.3) or a match.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name, unique in the timeline; addresses and constraints name it.",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [ "flight", "impulse", "control", "match" ],
+          "enumDescriptions": [ "An arc in flight in its dynamics until its end (left out: an entry is an arc in flight).", "An instant: the velocity changed by delta_v along its law, the mass by its thruster or a drop.", "A control point: a state (epoch, mass, orbit) where propagations start.", "Where a forward and a backward propagation meet." ],
+          "description": "control, flight, impulse or match; left out: flight."
+        },
+        "epoch": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB( +in +\\( *(([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB|-?inf)? *, *(([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "An epoch in TDB. A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX). The scale is a duration.",
+              "examples": [ "2030-01-01T00:00:00 TDB", "2030-01-01T00:00:00 TDB in (2029-12-01T00:00:00 TDB, 2030-02-01T00:00:00 TDB) | 1 d", "~ 10958.5 TDB" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "A control point's epoch, in TDB."
+        },
+        "mass": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 kg", "1 kg in (0 kg, 2 kg)", "~ 1 kg" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "A control point's mass. Greater than 0 kg. Unit: kg or another unit of mass."
+        },
+        "orbit": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/KeplerianOrbit"
+            },
+            {
+              "$ref": "#/$defs/CartesianOrbit"
+            },
+            {
+              "$ref": "#/$defs/AsymptoteOrbit"
+            }
+          ],
+          "description": "A control point's orbit, by its type."
+        },
+        "dynamics": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "An arc in flight's dynamics, one of the universe's."
+        },
+        "thrust": {
+          "$ref": "#/$defs/ArcThrust",
+          "description": "An arc in flight's thrust; none: a coast."
+        },
+        "end": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+                  "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+                  "examples": [ "1 s", "1 s in (0 s, 2 s)", "~ 1 s" ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^([~=] *)?([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB( +in +\\( *(([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB|-?inf)? *, *(([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+                  "description": "An epoch in TDB. A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX). The scale is a duration.",
+                  "examples": [ "2030-01-01T00:00:00 TDB", "2030-01-01T00:00:00 TDB in (2029-12-01T00:00:00 TDB, 2030-02-01T00:00:00 TDB) | 1 d", "~ 10958.5 TDB" ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^((apogee|perigee|ascending_node|descending_node)( *\\( *[A-Za-z][A-Za-z0-9_-]* *\\))?|[A-Za-z][A-Za-z0-9_.-]*( *\\( *[A-Za-z][A-Za-z0-9_-]* *\\))? *= *[^=]+)$"
+                }
+              ],
+              "description": "Where the arc's propagation stops: a duration, an epoch or an event (spec 0032 section 12.1)."
+            },
+            {
+              "$ref": "#/$defs/EndCondition"
+            }
+          ],
+          "description": "Where an arc in flight's propagation stops, flown forward or backward: a duration, an epoch or an event. Unit: s or another unit of time."
+        },
+        "delta_v": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 km/s", "1 km/s in (0 km/s, 2 km/s)", "~ 1 km/s" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "An impulse's speed change, 0 or more, along its law. At least 0 km/s. Unit: km/s or another unit of velocity."
+        },
+        "law": {
+          "oneOf": [
+            {
+              "const": "along_track",
+              "description": "A AlongTrackLaw by its type alone, its fields left out."
+            },
+            {
+              "$ref": "#/$defs/AlongTrackLaw"
+            },
+            {
+              "$ref": "#/$defs/SphericalLaw"
+            },
+            {
+              "$ref": "#/$defs/StereographicLaw"
+            },
+            {
+              "$ref": "#/$defs/CostatesLaw"
+            }
+          ],
+          "description": "An impulse's direction: in the axes of the state before it (rtn or tnw), or in icrf."
+        },
+        "thruster": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "An impulse's thruster: the mass after it by the rocket equation with its specific impulse."
+        },
+        "mass_drop": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([~=] *)?[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?( +in +\\( *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *, *([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?|-?inf)? *\\))?( +\\| +[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)?( +(%|[A-Za-z]+(\\^-?[0-9]+)?([*/][A-Za-z]+(\\^-?[0-9]+)?)*))?)?$",
+              "description": "A value alone is fixed; with 'in (MIN, MAX)' or '| SCALE' it is free; '~' before it frees it and '=' fixes it either way. A bound may be left out: (MIN, ) or (, MAX).",
+              "examples": [ "1 kg", "1 kg in (0 kg, 2 kg)", "~ 1 kg" ]
+            },
+            {
+              "$ref": "#/$defs/AdjustableValue"
+            }
+          ],
+          "description": "An impulse's mass dropped (a separation), 0 or more; not with a thruster. At least 0 kg. Unit: kg or another unit of mass."
+        }
+      },
+      "required": [ "name" ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit TLE and OMM fit",
+  "type": "object",
+  "description": "SGP4's elements fitted to an ephemeris, written as a TLE and an OMM (spec 0023).",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "tle",
+      "description": "The document's kind; may be left out."
+    },
+    "name": {
+      "type": "string",
+      "description": "A name, in the document."
+    },
+    "orbit": {
+      "$ref": "#/$defs/TleOrbit",
+      "description": "The orbit: an ephemeris, or a run's prediction continued."
+    },
+    "earth_orientation": {
+      "$ref": "#/$defs/EarthOrientation",
+      "description": "ITRF to TEME's sidereal time and pole (spec 0011)."
+    },
+    "fit": {
+      "$ref": "#/$defs/TleFit",
+      "description": "The fit."
+    },
+    "object": {
+      "$ref": "#/$defs/TleObject",
+      "description": "The object's identifiers."
+    },
+    "products": {
+      "$ref": "#/$defs/TleProducts",
+      "description": "The products."
+    }
+  },
+  "required": [ "schema_version", "orbit", "earth_orientation" ],
+  "additionalProperties": false,
+  "$defs": {
+    "TleOrbit": {
+      "type": "object",
+      "description": "The orbit the elements are fitted to: an ephemeris (a CCSDS OEM), or a run's prediction continued from its result document with the model and written as an OEM beside the elements; and the span.",
+      "properties": {
+        "ephemeris": {
+          "type": "string",
+          "description": "An OEM; relative to the directory of the description."
+        },
+        "previous": {
+          "type": "string",
+          "description": "A run's result document: its prediction is continued for `duration`."
+        },
+        "model": {
+          "type": "string",
+          "description": "The run's model file, with `previous`."
+        },
+        "duration": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "With `previous`: how far from the run's prediction start, at most 7 days; two days when not given (the drag term needs more than one). Unit: s or another unit of time."
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The span's start (GPS); none: the orbit's."
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The span's end (GPS); none: the orbit's, or its first segment break."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "EarthOrientation": {
+      "type": "object",
+      "description": "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).",
+      "properties": {
+        "precession_nutation": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The IERS tables 5.2a, 5.2b and 5.2d (X, Y and s + XY/2 of IAU 2006/2000A), in this order."
+        },
+        "eop": {
+          "type": "string",
+          "description": "IERS finals2000A file (UT1 - UTC, pole coordinates, dX, dY)."
+        }
+      },
+      "required": [ "precession_nutation", "eop" ],
+      "additionalProperties": false
+    },
+    "TleFit": {
+      "type": "object",
+      "description": "The fit (spec 0023 (3)).",
+      "properties": {
+        "step": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "The ephemeris sampled every step. Unit: s or another unit of time."
+        },
+        "epoch": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The elements' epoch (GPS), rounded to the TLE's 1e-8 day; none: the span's start."
+        },
+        "bstar": {
+          "type": "string",
+          "description": "estimated, or fixed at bstar_value."
+        },
+        "bstar_value": {
+          "type": "number",
+          "description": "B* [1/Earth radii]: held at, or the first guess."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "TleObject": {
+      "type": "object",
+      "description": "The object's identifiers in the TLE and the OMM.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The title line and OBJECT_NAME."
+        },
+        "norad_id": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "The catalogue number (0 to 339 999; 99999: none)."
+        },
+        "international_designator": {
+          "type": "string",
+          "description": "YYYY-NNNP{PP} (or the TLE's YYNNNP{PP}); empty: none."
+        },
+        "classification": {
+          "type": "string",
+          "description": "U, C or S."
+        },
+        "element_set": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "The element set number (0 to 9999)."
+        },
+        "revolution": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "The revolution number at the epoch (0: unknown)."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "TleProducts": {
+      "type": "object",
+      "description": "The products and where they go.",
+      "properties": {
+        "directory": {
+          "type": "string",
+          "description": "Relative to the directory of the description; created if missing."
+        },
+        "document": {
+          "type": "string",
+          "description": "The document (JSON)."
+        },
+        "tle": {
+          "type": "string",
+          "description": "The TLE, three lines."
+        },
+        "omm": {
+          "type": "string",
+          "description": "The OMM (KVN)."
+        },
+        "oem": {
+          "type": "string",
+          "description": "With orbit.previous: the continued prediction (a CCSDS OEM, GCRF, UTC)."
+        },
+        "omm_version": {
+          "type": "string",
+          "description": "3.0 or 2.0."
+        },
+        "originator": {
+          "type": "string",
+          "description": "The OMM's ORIGINATOR."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

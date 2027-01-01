@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit manoeuvre plan result",
+  "type": "object",
+  "description": "What `lunorbit-plan` found (spec 0021, 'The file contract').",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "plan_result",
+      "description": "The document's kind; may be left out."
+    },
+    "engine_version": {
+      "type": "string",
+      "description": "The lunorbit that made it."
+    },
+    "name": {
+      "type": "string",
+      "description": "The plan's name."
+    },
+    "created": {
+      "type": "string",
+      "description": "When (UTC)."
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Input"
+      },
+      "description": "The input files with their checksums."
+    },
+    "strategy": {
+      "type": "string",
+      "description": "The strategy."
+    },
+    "elements": {
+      "type": "string",
+      "description": "The targets' mean elements."
+    },
+    "start": {
+      "$ref": "#/$defs/PlanStartRecord",
+      "description": "Where it started."
+    },
+    "burns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Burn"
+      },
+      "description": "The burns."
+    },
+    "total_delta_v": {
+      "type": "number",
+      "description": "The sum of the burns' magnitudes [km/s]."
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PlanTarget"
+      },
+      "description": "The targets."
+    },
+    "solver": {
+      "$ref": "#/$defs/PlanSolver",
+      "description": "How it was found."
+    },
+    "optimisation": {
+      "$ref": "#/$defs/PlanOptimisation",
+      "description": "The optimisation, where asked for (spec 0021 (14))."
+    },
+    "products": {
+      "$ref": "#/$defs/PlanProductsRecord",
+      "description": "The products."
+    },
+    "seconds": {
+      "type": "number",
+      "description": "Wall-clock time [s]."
+    }
+  },
+  "required": [ "schema_version", "engine_version", "created", "inputs", "strategy", "elements", "start", "burns", "total_delta_v", "targets", "solver", "products", "seconds" ],
+  "additionalProperties": false,
+  "$defs": {
+    "Input": {
+      "type": "object",
+      "description": "An input file with its checksum.",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "run, model, fixes, ephemeris, precession_nutation, eop, space_weather, field."
+        },
+        "path": {
+          "type": "string",
+          "description": "As resolved."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "SHA-256 of the file, hex."
+        }
+      },
+      "required": [ "role", "path", "sha256" ],
+      "additionalProperties": false
+    },
+    "PlanStartRecord": {
+      "type": "object",
+      "description": "Where the plan started.",
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The start (GPS)."
+        },
+        "previous": {
+          "type": "boolean",
+          "description": "From a run's products."
+        },
+        "covariance": {
+          "type": "boolean",
+          "description": "With a covariance."
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Parameters taken from the run."
+        }
+      },
+      "required": [ "epoch", "previous", "covariance" ],
+      "additionalProperties": false
+    },
+    "Burn": {
+      "type": "object",
+      "description": "A planned burn: its epoch and velocity change in RTN.",
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The epoch (GPS)."
+        },
+        "radial": {
+          "type": "number",
+          "description": "Radial [km/s]."
+        },
+        "along_track": {
+          "type": "number",
+          "description": "Along-track [km/s]."
+        },
+        "cross_track": {
+          "type": "number",
+          "description": "Cross-track [km/s]."
+        },
+        "argument_of_latitude": {
+          "type": "number",
+          "description": "Where it is on the orbit [rad]."
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "A finite burn's start (GPS)."
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "A finite burn's end (GPS)."
+        },
+        "duration": {
+          "type": "number",
+          "description": "A finite burn's duration [s]."
+        },
+        "thrust": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "A finite burn's thrust in RTN at its centre [kN]."
+        },
+        "mass_before": {
+          "type": "number",
+          "description": "The mass at a finite burn's start [kg]."
+        },
+        "mass_after": {
+          "type": "number",
+          "description": "The mass at its end [kg]."
+        },
+        "propellant": {
+          "type": "number",
+          "description": "The propellant it spends [kg]."
+        }
+      },
+      "required": [ "epoch", "radial", "along_track", "cross_track", "argument_of_latitude" ],
+      "additionalProperties": false
+    },
+    "PlanTarget": {
+      "type": "object",
+      "description": "A target: before the burns, wanted, after them, and its standard deviation after them with each source's.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "a [km], ex, ey."
+        },
+        "before": {
+          "type": "number",
+          "description": "The mean value without the burns."
+        },
+        "wanted": {
+          "type": "number",
+          "description": "The value wanted."
+        },
+        "after": {
+          "type": "number",
+          "description": "The mean value with the burns."
+        },
+        "tolerance": {
+          "type": "number",
+          "description": "Met within this."
+        },
+        "met": {
+          "type": "boolean",
+          "description": "Whether it is met."
+        },
+        "sigma": {
+          "type": "number",
+          "description": "The standard deviation after the burns."
+        },
+        "sigma_start": {
+          "type": "number",
+          "description": "That of the start's uncertainty alone."
+        },
+        "sigma_consider": {
+          "type": "number",
+          "description": "That of the consider parameters alone."
+        },
+        "sigma_burns": {
+          "type": "number",
+          "description": "That of the burns' execution alone."
+        }
+      },
+      "required": [ "name", "before", "wanted", "after", "tolerance", "met", "sigma", "sigma_start", "sigma_consider", "sigma_burns" ],
+      "additionalProperties": false
+    },
+    "PlanSolver": {
+      "type": "object",
+      "description": "How the plan was found (spec 0021 (11) to (13)).",
+      "properties": {
+        "method": {
+          "type": "string",
+          "description": "newton, least_norm or least_squares."
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Iterations."
+        },
+        "evaluations": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Evaluations of the targets."
+        },
+        "converged": {
+          "type": "boolean",
+          "description": "Whether the solver converged."
+        },
+        "met": {
+          "type": "boolean",
+          "description": "Whether every target is met."
+        }
+      },
+      "required": [ "method", "iterations", "evaluations", "converged", "met" ],
+      "additionalProperties": false
+    },
+    "PlanOptimisation": {
+      "type": "object",
+      "description": "The least sum of the burns' magnitudes (spec 0021 (14)).",
+      "properties": {
+        "solver": {
+          "type": "string",
+          "description": "sqp or ipopt."
+        },
+        "total_delta_v": {
+          "type": "number",
+          "description": "The optimum's sum of magnitudes [km/s]."
+        },
+        "least_norm": {
+          "type": "number",
+          "description": "The least-norm plan's, the first guess [km/s]."
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Iterations."
+        },
+        "evaluations": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Evaluations of the targets."
+        },
+        "stationarity": {
+          "type": "number",
+          "description": "The scaled stationarity reached, relative."
+        },
+        "converged": {
+          "type": "boolean",
+          "description": "Whether the optimiser converged."
+        },
+        "met": {
+          "type": "boolean",
+          "description": "Whether every target is met."
+        },
+        "impulsive": {
+          "type": "number",
+          "description": "Finite burns: the impulsive optimum's sum of magnitudes, their first guess [km/s]."
+        },
+        "propellant": {
+          "type": "number",
+          "description": "Finite burns: the propellant they spend [kg]."
+        }
+      },
+      "required": [ "solver", "total_delta_v", "least_norm", "iterations", "evaluations", "stationarity", "converged", "met" ],
+      "additionalProperties": false
+    },
+    "PlanProductsRecord": {
+      "type": "object",
+      "description": "The products written.",
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The plan document."
+        },
+        "oem": {
+          "type": "string",
+          "description": "The OEM; empty: none."
+        }
+      },
+      "required": [ "plan" ],
+      "additionalProperties": false
+    }
+  }
+}

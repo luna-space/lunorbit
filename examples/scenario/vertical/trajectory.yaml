@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../../schema/trajectory.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# [trajectory]
+# A periodic orbit of the circular three-body problem: a first guess by lunorbit.three_body.orbit_draft, to
+# review and to solve. It is a whole revolution in 2 arcs, the start of each met by the one before it. The
+# problem asks it to end where it started. The z at the start is held: it only says where along the orbit
+# the revolution starts. vz needs no row, as the Jacobi constant gives it. The solve finds the member of the
+# orbit's family whose period is 22.000000 days. `| SCALE` marks a free value.
+schema_version: 2
+kind: trajectory
+name: revolution
+spacecraft: probe
+timeline:
+  - name: start
+    type: control
+    epoch: 2026-01-01T00:00:00 TDB
+    mass: 1000 kg
+    orbit:
+      type: cartesian
+      center: EMB
+      frame: earth_moon
+      x: 337097.393594 km | 400 km
+      y: 0 m | 400 km
+      z: 0 km
+      vx: 0 m/s | 10 m/s
+      vy: 103.861496 m/s | 10 m/s
+      vz: -539.160846 m/s | 10 m/s
+  - name: part1
+    dynamics: lunar
+    end: 264 h
+  - name: patch1
+    type: control
+    epoch: 2026-01-12T00:00:00 TDB
+    mass: 1000 kg
+    orbit:
+      type: cartesian
+      center: EMB
+      frame: earth_moon
+      x: 337097.393594 km | 400 km
+      y: 0 m | 400 km
+      z: 0 m | 400 km
+      vx: 0 m/s | 10 m/s
+      vy: 103.861496 m/s | 10 m/s
+      vz: 539.160846 m/s | 10 m/s
+  - name: part2
+    dynamics: lunar
+    end: 264 h
+# [trajectory]

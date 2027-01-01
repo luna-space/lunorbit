@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit problem",
+  "type": "object",
+  "description": "A lunorbit problem: the objective, the constraints at a trajectory's points and over its arcs, the matching of its meetings and the solver's settings (spec 0032 section 7.5). Its unknowns are the trajectory's free values.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "problem",
+      "description": "The document's kind."
+    },
+    "name": {
+      "type": "string",
+      "description": "Its name, for messages and results."
+    },
+    "objective": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(minimise|maximise) +(mean +)?([A-Za-z][A-Za-z0-9_-]*\\.)?[a-z_]+( *\\( *[A-Za-z][A-Za-z0-9_-]* *\\))?( *@ *[A-Za-z][A-Za-z0-9_-]*(\\.(start|end))?)?$",
+          "description": "minimise or maximise [mean] [BODY.]FUNCTION[(AXES)] at '@ ARC.start', '@ ARC.end' or '@ CONTROL'; delta_v without a point: the sum over the impulses.",
+          "examples": [ "maximise mass @ raise.end", "minimise epoch @ arrive.end", "minimise delta_v" ]
+        },
+        {
+          "$ref": "#/$defs/Objective"
+        }
+      ],
+      "description": "minimise or maximise a function at a point; none: a feasible trajectory."
+    },
+    "constraints": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^(mean +)?([A-Za-z][A-Za-z0-9_-]*\\.)?[a-z_]+( *\\( *[A-Za-z][A-Za-z0-9_-]* *\\))? *(=|<=|>=|in *\\().*(@ *[A-Za-z][A-Za-z0-9_-]*(\\.(start|end))?( +since +[A-Za-z][A-Za-z0-9_-]*(\\.(start|end))?)?|over +[A-Za-z][A-Za-z0-9_-]*)( *\\|.*)?$",
+            "description": "[mean] [BODY.]FUNCTION[(AXES)] or STATION.FUNCTION then '= V', '<= V', '>= V' or 'in (MIN, MAX)', then '@ ARC.start', '@ ARC.end', '@ CONTROL' or 'over ARC', after a point 'since POINT' for the change between the two, then '| TOLERANCE' if not the function's default (spec 0032 sections 1.3 and 12.7).",
+            "examples": [ "Earth.semi_major_axis = 7578 km @ raise.end | 100 m", "Earth.eccentricity <= 0.002 @ raise.end", "Earth.perigee_radius >= 6850 km over raise", "Earth.inclination(icrf) in (52.9 deg, 53.1 deg) @ raise.end", "epoch <= 120 h @ arrival since departure" ]
+          },
+          {
+            "$ref": "#/$defs/ConstraintForm"
+          }
+        ]
+      },
+      "description": "The constraints by name, each its line (FUNCTION RELATION PLACE [| TOLERANCE]) or its long form."
+    },
+    "matching": {
+      "$ref": "#/$defs/Matching",
+      "description": "The matching of the trajectory's meetings; required where it has one."
+    },
+    "matches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Matching"
+      },
+      "description": "The matching at one meeting each, in place of 'matching' there."
+    },
+    "solver": {
+      "$ref": "#/$defs/Solver",
+      "description": "LUNOPT's settings; none: its defaults."
+    }
+  },
+  "required": [ "schema_version", "kind", "name" ],
+  "additionalProperties": false,
+  "$defs": {
+    "ArcPoint": {
+      "type": "object",
+      "description": "A point of the trajectory: an arc's start or end, or a control point.",
+      "properties": {
+        "arc": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "An arc of the trajectory; or a control point, with the point 'state'."
+        },
+        "point": {
+          "type": "string",
+          "enum": [ "start", "end", "state" ],
+          "enumDescriptions": [ "Where the arc's propagation starts (its later boundary when it flies backward).", "Where the arc's propagation stops (its earlier boundary when it flies backward).", "A control point's state, the control point in the arc's place; in a line its name alone." ],
+          "description": "Its start, its end or, a control point's, its state."
+        }
+      },
+      "required": [ "arc", "point" ],
+      "additionalProperties": false
+    },
+    "Objective": {
+      "type": "object",
+      "description": "The objective: a function at a point, minimised or maximised.",
+      "properties": {
+        "goal": {
+          "type": "string",
+          "enum": [ "minimise", "maximise" ],
+          "enumDescriptions": [ "The function as small as it can be.", "The function as large as it can be." ],
+          "description": "minimise or maximise."
+        },
+        "function": {
+          "type": "string",
+          "enum": [ "semi_major_axis", "eccentricity", "perigee_radius", "apogee_radius", "inclination", "node", "argument_of_perigee", "argument_of_latitude", "true_anomaly", "radius", "speed", "x", "y", "z", "vx", "vy", "vz", "radial_velocity", "mass", "epoch", "longitude", "latitude", "height", "elevation", "azimuth", "range", "range_rate", "above_mask", "clearance", "jacobi", "c3", "v_infinity", "b_dot_r", "b_dot_t", "incoming_right_ascension", "incoming_declination", "outgoing_right_ascension", "outgoing_declination", "flight_path_angle", "delta_v", "light", "penumbra", "umbra", "beta", "right_ascension", "declination" ],
+          "enumDescriptions": [ "The semi-major axis [km].", "The eccentricity.", "The periapsis radius, p / ( 1 + e ) [km], any eccentricity.", "The apogee's radius, a ( 1 + e ) [km].", "The inclination to the axes' equator [rad].", "The ascending node's right ascension on the axes' equator [rad], across the wrap.", "The argument of perigee from the node on the axes' equator [rad], across the wrap.", "The argument of latitude from the node on the axes' equator [rad], across the wrap.", "The true anomaly [rad], across the wrap.", "The distance from the body [km].", "The speed relative to the body [km/s].", "The position's x about the body in the axes [km].", "The position's y about the body in the axes [km].", "The position's z about the body in the axes [km].", "The velocity's x about the body, relative to the axes as they turn [km/s].", "The velocity's y about the body, relative to the axes as they turn [km/s].", "The velocity's z about the body, relative to the axes as they turn [km/s].", "The distance's rate, r . v / |r| [km/s]: zero at an apsis, rising through it at a periapsis.", "The spacecraft's mass [kg]; no body.", "The point's epoch, in TDB; no body.", "The longitude east in the body's body-fixed axes [rad], across the wrap.", "The geodetic latitude on the body's ellipsoid, in its body-fixed axes [rad].", "The geodetic height above the body's ellipsoid, in its body-fixed axes [km].", "The point's elevation above the station's horizontal plane [rad]; a station's.", "The point's azimuth from the station, from north towards east [rad], across the wrap; a station's.", "The distance from the station [km]; a station's.", "The range's rate, positive receding, relative to the turning body [km/s]; a station's.", "The elevation less the station's mask at the azimuth [rad], at least 0 where it sees the point; a station's.", "How far the line from the station to the point passes outside a body, named in parentheses [km]: negative where the body hides the point; a station's (spec 0037).", "The Jacobi constant in axes that turn with two bodies, of date: the state about their barycentre, nondimensional (spec 0032 (5)); no body.", "The orbit's energy, v^2 - 2 mu / r [km^2/s^2]: negative where bound (spec 0036).", "The speed at infinity, the root of C3 [km/s]; a hyperbola's.", "The incoming asymptote's B . R [km], R = S x T, T along S x z of the axes; a hyperbola's.", "The incoming asymptote's B . T [km], T along S x z of the axes; a hyperbola's.", "The incoming asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The incoming asymptote's declination in the axes [rad]; a hyperbola's.", "The outgoing asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The outgoing asymptote's declination in the axes [rad]; a hyperbola's.", "The velocity's angle above the local horizontal, relative to the axes as they turn [rad].", "An impulse's |delta v| [km/s], at an impulse arc's point; the objective's without a point: the sum over the impulses.", "The share of the Sun's disc the body leaves visible: 1 in full light, 0 in its umbra (spec 0037).", "The body's outer contact with the Sun's disc, c - ( a + b ) [rad]: positive in full light, 0 at the penumbra's edge (spec 0037).", "The body's inner contact with the Sun's disc, c - |b - a| [rad]: negative in its umbra or its annulus (spec 0037).", "The Sun's elevation above the orbit's plane about the body, asin( h . s ) [rad] (spec 0037).", "The point's right ascension about the body in the axes [rad], across the wrap (spec 0037).", "The point's declination about the body in the axes [rad] (spec 0037)." ],
+          "description": "The function (spec 0032 sections 7.4 and 9.2)."
+        },
+        "body": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The orbit's body, one of the universe's; a function of a state's orbit only."
+        },
+        "station": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The station, one of the universe's; a station's look only (section 9.3)."
+        },
+        "axes": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The axes of a function that needs them: icrf, or the universe's named axes (the place: its body's body-fixed ones)."
+        },
+        "mean": {
+          "type": "boolean",
+          "description": "The elements' mean in place of the osculating ones; none: false."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.(start|end))?$"
+            },
+            {
+              "$ref": "#/$defs/ArcPoint"
+            }
+          ],
+          "description": "The point: ARC.start, ARC.end or a control point's name; none: delta_v's sum over the impulses."
+        },
+        "scale": {
+          "type": [ "string", "number" ],
+          "description": "The objective's scale, in the function's unit (a duration for 'epoch'); none: the solver's objective_scale."
+        }
+      },
+      "required": [ "goal", "function" ],
+      "additionalProperties": false
+    },
+    "ConstraintForm": {
+      "type": "object",
+      "description": "A constraint: a function at a point or over an arc within its relation (spec 0032 sections 1.3, 7.4).",
+      "properties": {
+        "function": {
+          "type": "string",
+          "enum": [ "semi_major_axis", "eccentricity", "perigee_radius", "apogee_radius", "inclination", "node", "argument_of_perigee", "argument_of_latitude", "true_anomaly", "radius", "speed", "x", "y", "z", "vx", "vy", "vz", "radial_velocity", "mass", "epoch", "longitude", "latitude", "height", "elevation", "azimuth", "range", "range_rate", "above_mask", "clearance", "jacobi", "c3", "v_infinity", "b_dot_r", "b_dot_t", "incoming_right_ascension", "incoming_declination", "outgoing_right_ascension", "outgoing_declination", "flight_path_angle", "delta_v", "light", "penumbra", "umbra", "beta", "right_ascension", "declination" ],
+          "enumDescriptions": [ "The semi-major axis [km].", "The eccentricity.", "The periapsis radius, p / ( 1 + e ) [km], any eccentricity.", "The apogee's radius, a ( 1 + e ) [km].", "The inclination to the axes' equator [rad].", "The ascending node's right ascension on the axes' equator [rad], across the wrap.", "The argument of perigee from the node on the axes' equator [rad], across the wrap.", "The argument of latitude from the node on the axes' equator [rad], across the wrap.", "The true anomaly [rad], across the wrap.", "The distance from the body [km].", "The speed relative to the body [km/s].", "The position's x about the body in the axes [km].", "The position's y about the body in the axes [km].", "The position's z about the body in the axes [km].", "The velocity's x about the body, relative to the axes as they turn [km/s].", "The velocity's y about the body, relative to the axes as they turn [km/s].", "The velocity's z about the body, relative to the axes as they turn [km/s].", "The distance's rate, r . v / |r| [km/s]: zero at an apsis, rising through it at a periapsis.", "The spacecraft's mass [kg]; no body.", "The point's epoch, in TDB; no body.", "The longitude east in the body's body-fixed axes [rad], across the wrap.", "The geodetic latitude on the body's ellipsoid, in its body-fixed axes [rad].", "The geodetic height above the body's ellipsoid, in its body-fixed axes [km].", "The point's elevation above the station's horizontal plane [rad]; a station's.", "The point's azimuth from the station, from north towards east [rad], across the wrap; a station's.", "The distance from the station [km]; a station's.", "The range's rate, positive receding, relative to the turning body [km/s]; a station's.", "The elevation less the station's mask at the azimuth [rad], at least 0 where it sees the point; a station's.", "How far the line from the station to the point passes outside a body, named in parentheses [km]: negative where the body hides the point; a station's (spec 0037).", "The Jacobi constant in axes that turn with two bodies, of date: the state about their barycentre, nondimensional (spec 0032 (5)); no body.", "The orbit's energy, v^2 - 2 mu / r [km^2/s^2]: negative where bound (spec 0036).", "The speed at infinity, the root of C3 [km/s]; a hyperbola's.", "The incoming asymptote's B . R [km], R = S x T, T along S x z of the axes; a hyperbola's.", "The incoming asymptote's B . T [km], T along S x z of the axes; a hyperbola's.", "The incoming asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The incoming asymptote's declination in the axes [rad]; a hyperbola's.", "The outgoing asymptote's right ascension in the axes [rad], across the wrap; a hyperbola's.", "The outgoing asymptote's declination in the axes [rad]; a hyperbola's.", "The velocity's angle above the local horizontal, relative to the axes as they turn [rad].", "An impulse's |delta v| [km/s], at an impulse arc's point; the objective's without a point: the sum over the impulses.", "The share of the Sun's disc the body leaves visible: 1 in full light, 0 in its umbra (spec 0037).", "The body's outer contact with the Sun's disc, c - ( a + b ) [rad]: positive in full light, 0 at the penumbra's edge (spec 0037).", "The body's inner contact with the Sun's disc, c - |b - a| [rad]: negative in its umbra or its annulus (spec 0037).", "The Sun's elevation above the orbit's plane about the body, asin( h . s ) [rad] (spec 0037).", "The point's right ascension about the body in the axes [rad], across the wrap (spec 0037).", "The point's declination about the body in the axes [rad] (spec 0037)." ],
+          "description": "The function (spec 0032 sections 7.4 and 9.2)."
+        },
+        "body": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The orbit's body, one of the universe's; a function of a state's orbit only."
+        },
+        "station": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The station, one of the universe's; a station's look only (section 9.3)."
+        },
+        "axes": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The axes of a function that needs them: icrf, or the universe's named axes (the place: its body's body-fixed ones)."
+        },
+        "mean": {
+          "type": "boolean",
+          "description": "The elements' mean in place of the osculating ones; none: false."
+        },
+        "equal": {
+          "type": [ "string", "number" ],
+          "description": "The value it equals, in the function's unit (an epoch for 'epoch')."
+        },
+        "min": {
+          "type": [ "string", "number" ],
+          "description": "Its lower bound, in the function's unit."
+        },
+        "max": {
+          "type": [ "string", "number" ],
+          "description": "Its upper bound, in the function's unit."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.(start|end))?$"
+            },
+            {
+              "$ref": "#/$defs/ArcPoint"
+            }
+          ],
+          "description": "The point at which it holds: ARC.start, ARC.end or a control point's name."
+        },
+        "since": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.(start|end))?$"
+            },
+            {
+              "$ref": "#/$defs/ArcPoint"
+            }
+          ],
+          "description": "With 'at': the function's change from this point to that one is what the relation holds, an epoch's a duration (section 12.7)."
+        },
+        "over": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The arc in flight over which it holds."
+        },
+        "tolerance": {
+          "type": [ "string", "number" ],
+          "description": "Its tolerance, in the function's unit (a duration for 'epoch')."
+        },
+        "places": {
+          "type": "number",
+          "minimum": 1,
+          "description": "Over an arc: its places per revolution (section 7.6); none: 8. At least 1."
+        }
+      },
+      "required": [ "function" ],
+      "additionalProperties": false
+    },
+    "Matching": {
+      "type": "object",
+      "description": "The tolerances of the rows that hold a meeting's two sides together (spec 0032 section 7.2).",
+      "properties": {
+        "at": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "In 'matches' only: the meeting, its match or control point (spec 0032 section 12.2)."
+        },
+        "elements": {
+          "type": "string",
+          "enum": [ "cartesian", "equinoctial" ],
+          "enumDescriptions": [ "The position and the velocity; tolerances 'position', 'velocity'.", "The modified equinoctial elements (p relative to the larger, f, g, h, k, L across the wrap); one 'tolerance'." ],
+          "description": "The elements matched: cartesian or equinoctial."
+        },
+        "position": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "Cartesian: the position's tolerance. Greater than 0 km. Unit: km or another unit of length."
+        },
+        "velocity": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "Cartesian: the velocity's tolerance. Greater than 0 km/s. Unit: km/s or another unit of velocity."
+        },
+        "tolerance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +%$",
+              "examples": [ "80 %" ]
+            }
+          ],
+          "description": "Equinoctial: the elements' tolerance (p relative to the larger, f, g, h, k, L in rad). Greater than 0. A number, or a percentage (80 %)."
+        },
+        "mass": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kg" ],
+          "description": "The mass's tolerance; none: 1 g. Greater than 0 kg. Unit: kg or another unit of mass."
+        },
+        "epoch": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "The epoch's tolerance; none: 1 ms. Greater than 0 s. Unit: s or another unit of time."
+        }
+      },
+      "required": [ "elements" ],
+      "additionalProperties": false
+    },
+    "Solver": {
+      "type": "object",
+      "description": "LUNOPT's settings (spec 0032 section 7.5).",
+      "properties": {
+        "max_iterations": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The iterations' limit; none: 200. At least 1."
+        },
+        "max_seconds": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "The time limit; none: no limit. Greater than 0 s. Unit: s or another unit of time."
+        },
+        "optimality": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "The optimality's tolerance; none: 1e-6. Greater than 0."
+        },
+        "step_tolerance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "The smallest step; none: 1e-9. Greater than 0."
+        },
+        "objective_scale": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The objective's scale; none, or 0: the objective at the start. At least 0."
+        },
+        "fallback": {
+          "type": "boolean",
+          "description": "An unconverged solve whose answer meets the constraints ends feasible; none: true."
+        },
+        "update": {
+          "type": "string",
+          "enum": [ "limited_bfgs", "damped_bfgs", "symmetric_rank_one" ],
+          "enumDescriptions": [ "The limited-memory BFGS update of 'memory' pairs.", "Powell's damped BFGS.", "The symmetric rank-one update." ],
+          "description": "The quasi-Newton update; none: limited_bfgs."
+        },
+        "memory": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The limited-memory BFGS's pairs; none: 6. At least 1."
+        },
+        "threads": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The threads; none, or 0: the machine's. At least 0."
+        },
+        "place_rounds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The rounds of places added where a constraint over an arc leaves its range between them (spec 0032 section 7.6); none: 2. At least 0."
+        },
+        "feasible_first": {
+          "type": "boolean",
+          "description": "The constraints met first without the objective, on limited_bfgs, then the objective from there with these settings; none: false."
+        },
+        "arrival_margin": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +%$",
+              "examples": [ "80 %" ]
+            }
+          ],
+          "description": "Where a thrust arc's free end has its engine off at the start, the end moved on into the next stretch with the engine on, this share of the stretch past its start (a target of elements does not move with an end in a coast); none: 0, the start as written. At least 0 and at most 0.25. A number, or a percentage (80 %)."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

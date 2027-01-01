@@ -1,0 +1,250 @@
+{
+  "version": 8,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 30,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "LUNORBIT_WERROR": "ON",
+        "CMAKE_CXX_COMPILER_LAUNCHER": "${sourceDir}/tools/mem_launcher.py;ccache",
+        "CMAKE_CUDA_COMPILER_LAUNCHER": "${sourceDir}/tools/mem_launcher.py;ccache",
+        "CMAKE_CXX_LINKER_LAUNCHER": "${sourceDir}/tools/mem_launcher.py",
+        "LUNORBIT_TRANSFER_DESIGN": "OFF"
+      }
+    },
+    {
+      "name": "gcc",
+      "displayName": "GCC 16, debug",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/gcc16.cmake",
+      "cacheVariables": {
+        "LUNORBIT_PYTHON": "ON",
+        "Python_EXECUTABLE": "${sourceDir}/.venv-python/bin/python"
+      }
+    },
+    {
+      "name": "gate",
+      "inherits": "gcc",
+      "displayName": "The gate's build: GCC at -O2 -g1 with assertions (NDEBUG not defined), the hardened standard library and the field tables checked by reflection",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -g1",
+        "LUNORBIT_HARDENED": "ON",
+        "LUNORBIT_UNITY_BUILD": "ON",
+        "LUNORBIT_REFLECTION": "ON"
+      }
+    },
+    {
+      "name": "clang",
+      "displayName": "Clang 22, debug",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/clang22.cmake",
+      "cacheVariables": {
+        "CMAKE_EXE_LINKER_FLAGS": "-fuse-ld=mold",
+        "LUNORBIT_PYTHON": "ON",
+        "Python_EXECUTABLE": "${sourceDir}/.venv-python/bin/python"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "GCC 16, release (with the transfer design, LUNORBIT_TRANSFER_DESIGN)",
+      "inherits": "gcc",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "LUNORBIT_UNITY_BUILD": "ON",
+        "LUNORBIT_TRANSFER_DESIGN": "ON"
+      }
+    },
+    {
+      "name": "asan",
+      "displayName": "Clang 22, AddressSanitizer + UndefinedBehaviorSanitizer, at -O1 -g1 with assertions",
+      "inherits": "clang",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O1 -g1 -fno-omit-frame-pointer",
+        "LUNORBIT_SANITIZE": "address,undefined",
+        "LUNORBIT_HARDENED": "ON",
+        "LUNORBIT_PYTHON": "OFF",
+        "Python_EXECUTABLE": null,
+        "LUNORBIT_UNITY_BUILD": "ON"
+      }
+    },
+    {
+      "name": "tsan",
+      "displayName": "GCC 16, ThreadSanitizer, at -O1 -g1 with assertions",
+      "inherits": "gcc",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O1 -g1 -fno-omit-frame-pointer",
+        "LUNORBIT_SANITIZE": "thread",
+        "LUNORBIT_PYTHON": "OFF",
+        "Python_EXECUTABLE": null,
+        "LUNORBIT_UNITY_BUILD": "ON"
+      }
+    },
+    {
+      "name": "hardened",
+      "displayName": "GCC 16, hardened standard library, optimised",
+      "inherits": "gcc",
+      "cacheVariables": {
+        "LUNORBIT_HARDENED": "ON",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
+      "name": "cuda",
+      "displayName": "GCC 16 + CUDA 13.5 (sm_86, sm_75), the host at -O2 -g1 with assertions",
+      "inherits": "gcc",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -g1",
+        "CMAKE_CUDA_FLAGS_RELWITHDEBINFO": "-O2",
+        "LUNORBIT_SKIP_TESTS": "math;time-frames;dynamics;problem;estimation;products",
+        "LUNORBIT_ENABLE_CUDA": "ON",
+        "CMAKE_CUDA_COMPILER": "/usr/local/cuda-13.5/bin/nvcc",
+        "CMAKE_CUDA_ARCHITECTURES": "86;75",
+        "LUNORBIT_UNITY_BUILD": "ON"
+      }
+    },
+    {
+      "name": "release-cuda",
+      "displayName": "GCC 16 + CUDA 13.5, release (benchmarks with the GPU; not in the gate)",
+      "inherits": "cuda",
+      "cacheVariables": {
+        "LUNORBIT_TRANSFER_DESIGN": "ON",
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "onboard-aarch64",
+      "displayName": "On-board profile, ARM64 cross (GCC 15), optimised with assertions, tests under QEMU",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/aarch64-linux-gnu.cmake",
+      "cacheVariables": {
+        "LUNORBIT_PROFILE": "onboard",
+        "LUNORBIT_SKIP_TESTS": "problem;estimation;products",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -g",
+        "LUNORBIT_UNITY_BUILD": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "gcc",
+      "configurePreset": "gcc"
+    },
+    {
+      "name": "gate",
+      "configurePreset": "gate"
+    },
+    {
+      "name": "clang",
+      "configurePreset": "clang"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release"
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan"
+    },
+    {
+      "name": "tsan",
+      "configurePreset": "tsan"
+    },
+    {
+      "name": "hardened",
+      "configurePreset": "hardened"
+    },
+    {
+      "name": "cuda",
+      "configurePreset": "cuda"
+    },
+    {
+      "name": "release-cuda",
+      "configurePreset": "release-cuda"
+    },
+    {
+      "name": "onboard-aarch64",
+      "configurePreset": "onboard-aarch64"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error",
+        "jobs": 12
+      }
+    },
+    {
+      "name": "unit",
+      "hidden": true,
+      "inherits": "base",
+      "filter": {
+        "exclude": {
+          "label": "^regression$"
+        }
+      }
+    },
+    {
+      "name": "gcc",
+      "inherits": "unit",
+      "configurePreset": "gcc"
+    },
+    {
+      "name": "gate",
+      "inherits": "unit",
+      "configurePreset": "gate"
+    },
+    {
+      "name": "clang",
+      "inherits": "unit",
+      "configurePreset": "clang"
+    },
+    {
+      "name": "release",
+      "inherits": "base",
+      "configurePreset": "release"
+    },
+    {
+      "name": "asan",
+      "inherits": "unit",
+      "configurePreset": "asan"
+    },
+    {
+      "name": "tsan",
+      "inherits": "unit",
+      "configurePreset": "tsan"
+    },
+    {
+      "name": "hardened",
+      "inherits": "unit",
+      "configurePreset": "hardened"
+    },
+    {
+      "name": "cuda",
+      "inherits": "unit",
+      "configurePreset": "cuda"
+    },
+    {
+      "name": "onboard-aarch64",
+      "inherits": "unit",
+      "configurePreset": "onboard-aarch64"
+    }
+  ]
+}

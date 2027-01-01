@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../../schema/trajectory.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The trajectory behind docs/guide/scenarios.md section 8: half a revolution of JPL's L1 Lyapunov orbit at a Jacobi
+# constant of 3.15001683280912, from the x axis of the turning axes until it crosses it again.
+schema_version: 2
+kind: trajectory
+name: lyapunov
+spacecraft: probe
+timeline:
+  # [half]
+  - name: x_axis
+    type: control
+    epoch: 2026-01-07T00:00:00 TDB
+    mass: 500 kg
+    orbit:
+      type: cartesian
+      center: EMB
+      frame: earth_moon
+      x: 317983.25859279046 km | 1000 km
+      y: 0 km
+      z: 0 km
+      vx: 0 km/s
+      vy: 0.2108583342892365 km/s | 0.01 km/s
+      vz: 0 km/s
+  - name: half
+    dynamics: lunar
+    end: EMB.y(earth_moon) = 0 km falling
+  # [half]

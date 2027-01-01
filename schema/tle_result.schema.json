@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit TLE and OMM fit result",
+  "type": "object",
+  "description": "What `lunorbit-tle` fitted (spec 0023, 'The file contract').",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "tle_result",
+      "description": "The document's kind; may be left out."
+    },
+    "engine_version": {
+      "type": "string",
+      "description": "The lunorbit that made it."
+    },
+    "name": {
+      "type": "string",
+      "description": "The description's name."
+    },
+    "created": {
+      "type": "string",
+      "description": "When (UTC)."
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Input"
+      },
+      "description": "The input files with their checksums."
+    },
+    "orbit": {
+      "$ref": "#/$defs/TleOrbitRecord",
+      "description": "The orbit the elements were fitted to."
+    },
+    "elements": {
+      "$ref": "#/$defs/TleElements",
+      "description": "The fitted elements."
+    },
+    "fit": {
+      "$ref": "#/$defs/TleFitRecord",
+      "description": "The fit and its errors."
+    },
+    "tle": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The TLE's three lines."
+    },
+    "products": {
+      "$ref": "#/$defs/TleProductsRecord",
+      "description": "The products."
+    },
+    "seconds": {
+      "type": "number",
+      "description": "Wall-clock time [s]."
+    }
+  },
+  "required": [ "schema_version", "engine_version", "created", "inputs", "elements", "fit", "tle", "products", "seconds" ],
+  "additionalProperties": false,
+  "$defs": {
+    "Input": {
+      "type": "object",
+      "description": "An input file with its checksum.",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "run, model, fixes, ephemeris, precession_nutation, eop, space_weather, field."
+        },
+        "path": {
+          "type": "string",
+          "description": "As resolved."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "SHA-256 of the file, hex."
+        }
+      },
+      "required": [ "role", "path", "sha256" ],
+      "additionalProperties": false
+    },
+    "TleOrbitRecord": {
+      "type": "object",
+      "description": "The orbit the elements were fitted to.",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "ephemeris, or prediction: a run's prediction continued."
+        },
+        "start": {
+          "type": "string",
+          "description": "Its first state (UTC)."
+        },
+        "end": {
+          "type": "string",
+          "description": "Its last state (UTC)."
+        },
+        "position_sigma_end": {
+          "type": "number",
+          "description": "A prediction's position standard deviation at its end [km]."
+        }
+      },
+      "required": [ "source", "start", "end" ],
+      "additionalProperties": false
+    },
+    "TleElements": {
+      "type": "object",
+      "description": "The fitted mean elements, unrounded (the OMM's).",
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "description": "The epoch (UTC)."
+        },
+        "mean_motion": {
+          "type": "number",
+          "description": "Kozai's mean motion [rev/day]."
+        },
+        "eccentricity": {
+          "type": "number",
+          "description": "The eccentricity."
+        },
+        "inclination": {
+          "type": "number",
+          "description": "[deg]"
+        },
+        "node": {
+          "type": "number",
+          "description": "The right ascension of the ascending node [deg]."
+        },
+        "argument_of_perigee": {
+          "type": "number",
+          "description": "[deg]"
+        },
+        "mean_anomaly": {
+          "type": "number",
+          "description": "[deg]"
+        },
+        "bstar": {
+          "type": "number",
+          "description": "B* [1/Earth radii]."
+        }
+      },
+      "required": [ "epoch", "mean_motion", "eccentricity", "inclination", "node", "argument_of_perigee", "mean_anomaly", "bstar" ],
+      "additionalProperties": false
+    },
+    "TleErrors": {
+      "type": "object",
+      "description": "Position errors against the ephemeris over the span [km].",
+      "properties": {
+        "rms": {
+          "type": "number",
+          "description": "3-D RMS."
+        },
+        "rms_rtn": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "RMS radial, along-track, cross-track."
+        },
+        "largest": {
+          "type": "number",
+          "description": "The largest 3-D error."
+        },
+        "at_end": {
+          "type": "number",
+          "description": "The 3-D error at the span's end."
+        }
+      },
+      "required": [ "rms", "rms_rtn", "largest", "at_end" ],
+      "additionalProperties": false
+    },
+    "TleFitRecord": {
+      "type": "object",
+      "description": "How the elements were fitted, and how well they hold the ephemeris.",
+      "properties": {
+        "start": {
+          "type": "string",
+          "description": "The span's start (UTC)."
+        },
+        "end": {
+          "type": "string",
+          "description": "Its end (UTC)."
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "The ephemeris's samples."
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Gauss-Newton's iterations."
+        },
+        "converged": {
+          "type": "boolean",
+          "description": "Whether it converged."
+        },
+        "cut": {
+          "type": "boolean",
+          "description": "The span stops at a segment break (a burn)."
+        },
+        "bstar": {
+          "type": "string",
+          "description": "estimated or fixed."
+        },
+        "fitted": {
+          "$ref": "#/$defs/TleErrors",
+          "description": "The errors of the fitted elements (the OMM's)."
+        },
+        "rounded": {
+          "$ref": "#/$defs/TleErrors",
+          "description": "The errors of the elements as the TLE writes them."
+        }
+      },
+      "required": [ "start", "end", "samples", "iterations", "converged", "cut", "bstar", "fitted", "rounded" ],
+      "additionalProperties": false
+    },
+    "TleProductsRecord": {
+      "type": "object",
+      "description": "The products written.",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "The document."
+        },
+        "tle": {
+          "type": "string",
+          "description": "The TLE."
+        },
+        "omm": {
+          "type": "string",
+          "description": "The OMM."
+        },
+        "oem": {
+          "type": "string",
+          "description": "The continued prediction's OEM; empty: none."
+        }
+      },
+      "required": [ "document", "tle", "omm" ],
+      "additionalProperties": false
+    }
+  }
+}

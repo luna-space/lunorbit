@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../../../schema/model.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The slice model J2ThirdBody (spec 0001) with the constants of the slice's reference data
+# (oracle/independent/data/propagation_slice.json), over the scenarios' 10 days plus one: spec 0007 test 8.
+schema_version: 1
+ephemerides:
+  - ../../../../oracle/cache/de432s.bsp
+bodies:
+  - name: Earth
+    naif_id: 399
+    gm: 398600.43541979324 km^3/s^2
+    radius: 6378.1363 km
+    j2: 0.0010826264572317671
+  - name: Moon
+    naif_id: 301
+    gm: 4902.8000824665905 km^3/s^2
+  - name: Sun
+    naif_id: 10
+    gm: 132712440041.93938 km^3/s^2
+dynamics:
+  name: J2ThirdBody
+  center: Earth
+  span:
+    start: 2026-01-01T00:00:00 TDB
+    end: 2026-01-12T00:00:00 TDB
+  forces:
+    - type: point_mass
+      body: Earth
+    - type: zonal_j2
+      body: Earth
+    - type: third_body
+      body: Moon
+      indirect_oblateness: true
+    - type: third_body
+      body: Sun
+      indirect_oblateness: true

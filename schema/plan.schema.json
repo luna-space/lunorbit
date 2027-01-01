@@ -1,0 +1,663 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit manoeuvre plan",
+  "type": "object",
+  "description": "A manoeuvre plan (spec 0021): the model, the start, the window, the strategy that names the burns, the targets, the products.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "plan",
+      "description": "The document's kind; may be left out."
+    },
+    "name": {
+      "type": "string",
+      "description": "A name, in the plan document."
+    },
+    "model": {
+      "type": "string",
+      "description": "The model file (spec 0007); its relative paths resolve against its directory."
+    },
+    "start": {
+      "$ref": "#/$defs/PlanStart",
+      "description": "Where the plan starts."
+    },
+    "window": {
+      "$ref": "#/$defs/PlanWindow",
+      "description": "When the burns may be."
+    },
+    "elements": {
+      "type": "string",
+      "description": "The targets' mean elements: numerical (averaged over a nodal period) or analytical (Eckstein-Ustinov)."
+    },
+    "strategy": {
+      "type": "string",
+      "description": "along_track (one burn), along_track_pair (two, half a revolution apart; with the eccentricity vector, at a free argument of latitude), cross_track (one burn: at the node, or for the node target a quarter revolution on) or burns (as listed in `burns`)."
+    },
+    "place": {
+      "$ref": "#/$defs/PlanPlace",
+      "description": "The first burn's place; none: the first ascending node after the window's start."
+    },
+    "burns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PlanBurn"
+      },
+      "description": "The strategy burns: each burn's place and direction (spec 0021 revision 6)."
+    },
+    "optimise": {
+      "type": "boolean",
+      "description": "Minimise the sum of the burns' magnitudes from the least-norm plan (spec 0021 (14)); false: the least-norm plan."
+    },
+    "solver": {
+      "type": "string",
+      "description": "The optimiser: sqp (lunorbit's own) or ipopt (where lunorbit is built with it)."
+    },
+    "max_delta_v": {
+      "type": "string",
+      "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+      "examples": [ "1 km/s" ],
+      "description": "Each optimised burn's largest magnitude; absent: none. Unit: km/s or another unit of velocity."
+    },
+    "finite": {
+      "$ref": "#/$defs/PlanFinite",
+      "description": "The burns as finite burns of a thruster of the model's spacecraft block, centred on their places, their durations and directions optimised (spec 0027 increment 4; needs optimise: true)."
+    },
+    "targets": {
+      "$ref": "#/$defs/PlanTargets",
+      "description": "The targets."
+    },
+    "prediction": {
+      "$ref": "#/$defs/PlanPrediction",
+      "description": "The orbit with the burns, and the uncertainty's sources."
+    },
+    "products": {
+      "$ref": "#/$defs/PlanProducts",
+      "description": "The products."
+    }
+  },
+  "required": [ "schema_version", "model", "start", "window", "targets" ],
+  "additionalProperties": false,
+  "$defs": {
+    "State": {
+      "type": "object",
+      "description": "A state in ICRF: the position and the velocity.",
+      "properties": {
+        "x": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "Position, x. Unit: km or another unit of length."
+        },
+        "y": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "Position, y. Unit: km or another unit of length."
+        },
+        "z": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "Position, z. Unit: km or another unit of length."
+        },
+        "vx": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "Velocity, x. Unit: km/s or another unit of velocity."
+        },
+        "vy": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "Velocity, y. Unit: km/s or another unit of velocity."
+        },
+        "vz": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "Velocity, z. Unit: km/s or another unit of velocity."
+        }
+      },
+      "required": [ "x", "y", "z", "vx", "vy", "vz" ],
+      "additionalProperties": false
+    },
+    "PlanStart": {
+      "type": "object",
+      "description": "Where the plan starts: a run's result document (its OEM at the window's start, the covariance there, estimated parameters' values), or a state at the window's start (ICRF).",
+      "properties": {
+        "previous": {
+          "type": "string",
+          "description": "A run's result document; relative to the directory of the plan file."
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Estimated parameters whose values come from that run (the last segment's)."
+        },
+        "covariance": {
+          "type": "boolean",
+          "description": "The OEM's covariance nearest the start as the start's uncertainty."
+        },
+        "state": {
+          "$ref": "#/$defs/State",
+          "description": "The state at the window's start (ICRF), instead of `previous`."
+        },
+        "sigma": {
+          "$ref": "#/$defs/State",
+          "description": "Its standard deviations; none: none."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "PlanWindow": {
+      "type": "object",
+      "description": "When the burns may be: they are placed after `start` and before `end`.",
+      "properties": {
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The window's start (GPS); the plan's start."
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The window's end (GPS)."
+        }
+      },
+      "required": [ "start", "end" ],
+      "additionalProperties": false
+    },
+    "PlanPlace": {
+      "type": "object",
+      "description": "Where the first burn is on the orbit.",
+      "properties": {
+        "argument_of_latitude": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The argument of latitude. Unit: rad or another unit of angle."
+        }
+      },
+      "required": [ "argument_of_latitude" ],
+      "additionalProperties": false
+    },
+    "PlanBurn": {
+      "type": "object",
+      "description": "A burn of the strategy burns (spec 0021 revision 6).",
+      "properties": {
+        "place": {
+          "type": "string",
+          "description": "ascending_node (the first after the window's start or the burn before), argument_of_latitude (its first crossing) or half_revolution_later (half a turn after the burn before)."
+        },
+        "argument_of_latitude": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "For argument_of_latitude. Unit: rad or another unit of angle."
+        },
+        "free_latitude": {
+          "type": "boolean",
+          "description": "For argument_of_latitude: the latitude is an unknown, from that value."
+        },
+        "direction": {
+          "type": "string",
+          "description": "free (the three components; optimised, the stereographic direction) or one axis: radial, along_track, cross_track."
+        }
+      },
+      "required": [ "place" ],
+      "additionalProperties": false
+    },
+    "PlanFinite": {
+      "type": "object",
+      "description": "Finite burns of a thruster (spec 0027 increment 4): each burn centred on its place, its duration and direction optimised for the least propellant.",
+      "properties": {
+        "thruster": {
+          "type": "string",
+          "description": "The thruster of the model's spacecraft block."
+        },
+        "thrust": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kN" ],
+          "description": "The thrust; absent: the thruster's. Unit: kN or another unit of force."
+        },
+        "max_duration": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "Each burn's longest; absent: by max_delta_v, else a quarter of a revolution. Unit: s or another unit of time."
+        }
+      },
+      "required": [ "thruster" ],
+      "additionalProperties": false
+    },
+    "SemiMajorAxisTarget": {
+      "type": "object",
+      "description": "The mean semi-major axis after the burns: a value, or the present plus a change.",
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "The value; 0: none (then `delta`). Unit: km or another unit of length."
+        },
+        "delta": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "The change from the present mean value. Unit: km or another unit of length."
+        },
+        "tolerance": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "Met within this. Unit: km or another unit of length."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "EccentricityVectorTarget": {
+      "type": "object",
+      "description": "The mean eccentricity vector (e cos(omega), e sin(omega)) after the burns: values, or the present plus changes; a frozen orbit's values, for instance.",
+      "properties": {
+        "ex": {
+          "type": "number",
+          "description": "e cos(omega)."
+        },
+        "ey": {
+          "type": "number",
+          "description": "e sin(omega)."
+        },
+        "delta_ex": {
+          "type": "number",
+          "description": "The change of e cos(omega) from the present."
+        },
+        "delta_ey": {
+          "type": "number",
+          "description": "The change of e sin(omega) from the present."
+        },
+        "tolerance": {
+          "type": "number",
+          "description": "Each component met within this."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "AngleTarget": {
+      "type": "object",
+      "description": "An angle after the burns: the present one plus a change, or a value.",
+      "properties": {
+        "delta": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The change from the present value. Unit: rad or another unit of angle."
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The value, with absolute: true. Unit: rad or another unit of angle."
+        },
+        "absolute": {
+          "type": "boolean",
+          "description": "value rather than delta."
+        },
+        "tolerance": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "Met within this. Unit: rad or another unit of angle."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "EpochAngleTarget": {
+      "type": "object",
+      "description": "A mean angle at an epoch after the burns (ICRF): the present one plus a change, or a value.",
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The epoch (GPS)."
+        },
+        "delta": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The change from the value without the burns. Unit: rad or another unit of angle."
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The value, with absolute: true. Unit: rad or another unit of angle."
+        },
+        "absolute": {
+          "type": "boolean",
+          "description": "value rather than delta."
+        },
+        "tolerance": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "Met within this. Unit: rad or another unit of angle."
+        }
+      },
+      "required": [ "epoch" ],
+      "additionalProperties": false
+    },
+    "GroundTrackTarget": {
+      "type": "object",
+      "description": "The geographic longitude of an ascending node after the burns: the present one plus a change, or a value.",
+      "properties": {
+        "revolution": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Which ascending node after the burns."
+        },
+        "delta": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The change from the longitude without the burns. Unit: rad or another unit of angle."
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The longitude, with absolute: true. Unit: rad or another unit of angle."
+        },
+        "absolute": {
+          "type": "boolean",
+          "description": "value rather than delta."
+        },
+        "tolerance": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "Met within this. Unit: rad or another unit of angle."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "PlanTargets": {
+      "type": "object",
+      "description": "What the burns are to reach (spec 0021 (9)); at least one.",
+      "properties": {
+        "semi_major_axis": {
+          "$ref": "#/$defs/SemiMajorAxisTarget",
+          "description": "The mean semi-major axis."
+        },
+        "eccentricity_vector": {
+          "$ref": "#/$defs/EccentricityVectorTarget",
+          "description": "The mean eccentricity vector."
+        },
+        "inclination": {
+          "$ref": "#/$defs/AngleTarget",
+          "description": "The mean inclination (revision 5)."
+        },
+        "node": {
+          "$ref": "#/$defs/EpochAngleTarget",
+          "description": "The mean right ascension of the node at an epoch (revision 5)."
+        },
+        "phase": {
+          "$ref": "#/$defs/EpochAngleTarget",
+          "description": "The mean argument of latitude at an epoch (revision 5)."
+        },
+        "ground_track": {
+          "$ref": "#/$defs/GroundTrackTarget",
+          "description": "An ascending node's geographic longitude (revision 5)."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "NamedSigma": {
+      "type": "object",
+      "description": "A model parameter's standard deviation, by name, in its own unit.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The parameter."
+        },
+        "sigma": {
+          "type": "number",
+          "description": "Its standard deviation."
+        }
+      },
+      "required": [ "name", "sigma" ],
+      "additionalProperties": false
+    },
+    "RtnVelocity": {
+      "type": "object",
+      "description": "Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF (spec 0027), x, y and z instead.",
+      "properties": {
+        "radial": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "Radial. Unit: km/s or another unit of velocity."
+        },
+        "along_track": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "Along-track. Unit: km/s or another unit of velocity."
+        },
+        "cross_track": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "Cross-track. Unit: km/s or another unit of velocity."
+        },
+        "x": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "ICRF x. Unit: km/s or another unit of velocity."
+        },
+        "y": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "ICRF y. Unit: km/s or another unit of velocity."
+        },
+        "z": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "ICRF z. Unit: km/s or another unit of velocity."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ThrustVector": {
+      "type": "object",
+      "description": "A finite burn's thrust (spec 0027) in the orbit's radial, along-track and cross-track axes, or in ICRF (x, y, z), by the manoeuvre's frame.",
+      "properties": {
+        "radial": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kN" ],
+          "description": "Radial. Unit: kN or another unit of force."
+        },
+        "along_track": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kN" ],
+          "description": "Along-track. Unit: kN or another unit of force."
+        },
+        "cross_track": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kN" ],
+          "description": "Cross-track. Unit: kN or another unit of force."
+        },
+        "x": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kN" ],
+          "description": "ICRF x. Unit: kN or another unit of force."
+        },
+        "y": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kN" ],
+          "description": "ICRF y. Unit: kN or another unit of force."
+        },
+        "z": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kN" ],
+          "description": "ICRF z. Unit: kN or another unit of force."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "PlanPrediction": {
+      "type": "object",
+      "description": "The orbit with the plan's burns from the start (spec 0019 revision 3), and what its uncertainty comes from.",
+      "properties": {
+        "duration": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "How far past the start. Unit: s or another unit of time."
+        },
+        "consider": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NamedSigma"
+          },
+          "description": "Consider parameters: standard deviations (Cd, for instance)."
+        },
+        "burn_sigma": {
+          "$ref": "#/$defs/RtnVelocity",
+          "description": "Each burn's execution standard deviations in RTN; none: none."
+        },
+        "thrust_sigma": {
+          "$ref": "#/$defs/ThrustVector",
+          "description": "Finite burns (spec 0027 increment 4): each burn's thrust's execution standard deviations in RTN, in place of burn_sigma; none: none."
+        },
+        "covariance_scale": {
+          "type": "number",
+          "description": "k: the start's covariance times k squared."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "OemProduct": {
+      "type": "object",
+      "description": "The ephemeris as a CCSDS OEM (spec 0017, 'The product').",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The file, in the products' directory."
+        },
+        "object_name": {
+          "type": "string",
+          "description": "OBJECT_NAME."
+        },
+        "object_id": {
+          "type": "string",
+          "description": "OBJECT_ID, such as the international designator."
+        },
+        "originator": {
+          "type": "string",
+          "description": "ORIGINATOR."
+        },
+        "time_system": {
+          "type": "string",
+          "description": "UTC, TAI, TT, GPS or TDB."
+        },
+        "step": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "Time tags every step, on whole multiples of it. Unit: s or another unit of time."
+        },
+        "covariance_every": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "A covariance at every n-th tag; 0: none."
+        },
+        "frame": {
+          "type": "string",
+          "description": "GCRF or ITRF."
+        },
+        "covariance_frame": {
+          "type": "string",
+          "description": "RTN or REF_FRAME."
+        },
+        "interpolation_degree": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "LAGRANGE interpolation degree; 0: none."
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "First tag (GPS); none: the prediction's start, or the arc's."
+        },
+        "stop": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "Last tag (GPS); none: the prediction's end, or the arc's."
+        },
+        "start_before_end": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "The first tag this long before the arc's end, inside the arc, so that a consecutive run finds its t0; not with `start`. Unit: s or another unit of time."
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Comments in the metadata."
+        }
+      },
+      "required": [ "file", "object_name", "originator" ],
+      "additionalProperties": false
+    },
+    "PlanProducts": {
+      "type": "object",
+      "description": "The plan's products and where they go.",
+      "properties": {
+        "directory": {
+          "type": "string",
+          "description": "Relative to the directory of the plan file; created if missing."
+        },
+        "plan": {
+          "type": "string",
+          "description": "The plan document (JSON)."
+        },
+        "oem": {
+          "$ref": "#/$defs/OemProduct",
+          "description": "The orbit with the burns as an OEM; none: none."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

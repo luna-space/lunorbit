@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit ephemeris conversion",
+  "type": "object",
+  "description": "An ephemeris converted and a state of it as an OPM (spec 0025): at least one of `oem` and `opm`.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "ephemeris",
+      "description": "The document's kind; may be left out."
+    },
+    "name": {
+      "type": "string",
+      "description": "A name, in the document."
+    },
+    "orbit": {
+      "$ref": "#/$defs/ConversionOrbit",
+      "description": "The orbit."
+    },
+    "earth_orientation": {
+      "$ref": "#/$defs/EarthOrientation",
+      "description": "ITRF to ICRF (spec 0011): where a frame changes."
+    },
+    "originator": {
+      "type": "string",
+      "description": "ORIGINATOR of what is written; none: the ephemeris's."
+    },
+    "oem": {
+      "$ref": "#/$defs/ConvertedOem",
+      "description": "The ephemeris written again; none: none."
+    },
+    "opm": {
+      "$ref": "#/$defs/Opm",
+      "description": "A state as an OPM; none: none."
+    },
+    "products": {
+      "$ref": "#/$defs/EphemerisProducts",
+      "description": "The products."
+    }
+  },
+  "required": [ "schema_version", "orbit" ],
+  "additionalProperties": false,
+  "$defs": {
+    "EphemerisPiece": {
+      "type": "object",
+      "description": "One ephemeris of several joined (spec 0025, 'Several ephemerides'): the piece of it that is written.",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "A CCSDS OEM in GCRF or ITRF (spec 0017)."
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The piece's start; none: the ephemeris's first tag."
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The piece's end, not included; none: to the ephemeris's last tag."
+        }
+      },
+      "required": [ "file" ],
+      "additionalProperties": false
+    },
+    "ConversionOrbit": {
+      "type": "object",
+      "description": "The orbit: an ephemeris, or several joined.",
+      "properties": {
+        "ephemeris": {
+          "type": "string",
+          "description": "A CCSDS OEM in GCRF or ITRF (spec 0017)."
+        },
+        "ephemerides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EphemerisPiece"
+          },
+          "description": "Several ephemerides, each with the piece of it written, in time order: joined into one OEM."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "EarthOrientation": {
+      "type": "object",
+      "description": "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).",
+      "properties": {
+        "precession_nutation": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The IERS tables 5.2a, 5.2b and 5.2d (X, Y and s + XY/2 of IAU 2006/2000A), in this order."
+        },
+        "eop": {
+          "type": "string",
+          "description": "IERS finals2000A file (UT1 - UTC, pole coordinates, dX, dY)."
+        }
+      },
+      "required": [ "precession_nutation", "eop" ],
+      "additionalProperties": false
+    },
+    "PassesWindow": {
+      "type": "object",
+      "description": "A window narrower than the orbit.",
+      "properties": {
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The window's start (GPS)."
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The window's end (GPS)."
+        }
+      },
+      "required": [ "start", "end" ],
+      "additionalProperties": false
+    },
+    "ConvertedOem": {
+      "type": "object",
+      "description": "The ephemeris written again (spec 0025, 'The conversion'): its frame, its step, a window, its covariances.",
+      "properties": {
+        "frame": {
+          "type": "string",
+          "description": "GCRF or ITRF (eqs. (1), (2)); none: each segment's own."
+        },
+        "itrf_name": {
+          "type": "string",
+          "description": "REF_FRAME of a segment mapped to the Earth-fixed frame."
+        },
+        "step": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "Time tags on whole multiples of it; none: the ephemeris's own. Unit: s or another unit of time."
+        },
+        "covariance": {
+          "type": "boolean",
+          "description": "The covariances between the tags written (eqs. (3), (4)), or none."
+        },
+        "window": {
+          "$ref": "#/$defs/PassesWindow",
+          "description": "A window narrower than the ephemeris."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "OpmSpacecraft": {
+      "type": "object",
+      "description": "The OPM's spacecraft parameters: those given are written.",
+      "properties": {
+        "mass": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kg" ],
+          "description": "MASS. Unit: kg or another unit of mass."
+        },
+        "drag_area": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km^2" ],
+          "description": "DRAG_AREA. Unit: km^2 or another unit of area."
+        },
+        "drag_coefficient": {
+          "type": "number",
+          "description": "DRAG_COEFF."
+        },
+        "srp_area": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km^2" ],
+          "description": "SOLAR_RAD_AREA. Unit: km^2 or another unit of area."
+        },
+        "srp_coefficient": {
+          "type": "number",
+          "description": "SOLAR_RAD_COEFF."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "OpmManoeuvre": {
+      "type": "object",
+      "description": "An impulsive manoeuvre written into the OPM (MAN_DURATION 0, MAN_REF_FRAME RTN): the velocity change in the orbit's RTN axes and the mass change, which the standard wants of every manoeuvre.",
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "MAN_EPOCH_IGNITION."
+        },
+        "radial": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "MAN_DV_1. Unit: km/s or another unit of velocity."
+        },
+        "along_track": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "MAN_DV_2. Unit: km/s or another unit of velocity."
+        },
+        "cross_track": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km/s" ],
+          "description": "MAN_DV_3. Unit: km/s or another unit of velocity."
+        },
+        "delta_mass": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 kg" ],
+          "description": "MAN_DELTA_MASS: the mass change of the burn, negative. Unit: kg or another unit of mass."
+        }
+      },
+      "required": [ "epoch", "delta_mass" ],
+      "additionalProperties": false
+    },
+    "Opm": {
+      "type": "object",
+      "description": "A state of the ephemeris as a CCSDS Orbit Parameter Message (spec 0025, 'The OPM').",
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The state's epoch, inside the ephemeris."
+        },
+        "frame": {
+          "type": "string",
+          "description": "GCRF or ITRF (eqs. (1), (2)); none: the ephemeris's."
+        },
+        "itrf_name": {
+          "type": "string",
+          "description": "REF_FRAME of a state mapped to the Earth-fixed frame."
+        },
+        "gm": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km^3/s^2" ],
+          "description": "The centre's GM: the osculating Keplerian elements are written with it (eq. (5)). Unit: km^3/s^2 or another unit of gravitational parameter."
+        },
+        "covariance": {
+          "type": "boolean",
+          "description": "The covariance the ephemeris has at the epoch, if it has one."
+        },
+        "spacecraft": {
+          "$ref": "#/$defs/OpmSpacecraft",
+          "description": "The spacecraft parameters."
+        },
+        "manoeuvres": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OpmManoeuvre"
+          },
+          "description": "Impulsive manoeuvres as the OPM's manoeuvre parameters, their epochs increasing; with one, spacecraft.mass must be given."
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Comment lines of the OPM's header, after lunorbit's own."
+        }
+      },
+      "required": [ "epoch" ],
+      "additionalProperties": false
+    },
+    "EphemerisProducts": {
+      "type": "object",
+      "description": "The products and where they go.",
+      "properties": {
+        "directory": {
+          "type": "string",
+          "description": "Relative to the directory of the description; created if missing."
+        },
+        "document": {
+          "type": "string",
+          "description": "The document (JSON)."
+        },
+        "oem": {
+          "type": "string",
+          "description": "The ephemeris written (CCSDS OEM), with `oem`."
+        },
+        "opm": {
+          "type": "string",
+          "description": "The state (CCSDS OPM), with `opm`."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

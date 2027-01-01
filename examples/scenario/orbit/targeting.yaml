@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../../schema/trajectory.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The timeline behind docs/guide/problems.md: an impulse at the orbit's perigee whose size is free, and a coast to the
+# apogee after it.
+# [timeline]
+schema_version: 2
+kind: trajectory
+name: targeting
+spacecraft: sat
+timeline:
+  - name: injection
+    type: control
+    epoch: 2026-03-01T00:00:00 TDB
+    mass: 150 kg
+    orbit:
+      type: keplerian
+      center: Earth
+      frame: equator
+      semi_major_axis: 6878 km
+      eccentricity: 0.001
+      inclination: 97.4 deg
+      node: 30 deg
+      argument_of_perigee: 0 deg
+      true_anomaly: 0 deg
+  - name: kick
+    type: impulse
+    thruster: chemical
+    delta_v: 50 m/s in (0 m/s, 200 m/s) | 1 m/s
+    law: along_track
+  - name: transfer
+    dynamics: leo
+    end: apogee
+# [timeline]

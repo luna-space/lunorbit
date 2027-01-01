@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../schema/trajectory.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The trajectory behind docs/guide/scenarios.md: a coast on a polar orbit, a kick along-track, a coast after it.
+schema_version: 2
+kind: trajectory
+name: kick
+spacecraft: sat
+timeline:
+  # [coast]
+  - name: injection
+    type: control
+    epoch: 2026-01-02T00:00:00 TDB
+    mass: 500 kg
+    orbit:
+      type: keplerian
+      center: Earth
+      frame: date
+      semi_major_axis: 7000 km
+      eccentricity: 0.001
+      inclination: 98 deg
+      node: 0 deg
+      argument_of_perigee: 0 deg
+      true_anomaly: 0 deg
+  - name: coast
+    dynamics: j2
+    end: 2 h in (1 min, 3 h) | 1 min
+  # [coast]
+  # [kick]
+  - name: kick
+    type: impulse
+    thruster: hall
+    delta_v: 10 m/s in (0 m/s, 100 m/s) | 1 m/s
+    law: along_track
+  # [kick]
+  # [drift]
+  - name: drift
+    dynamics: j2
+    end: 1 h
+  # [drift]

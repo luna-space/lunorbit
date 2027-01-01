@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# A release to PyPI. The wheel is built where the toolchain is (tools/build_wheel.sh with LUNORBIT_WHEEL_MANYLINUX=1
+# and LUNORBIT_WHEEL_CUDA=13: GCC 16.2 and CUDA 13 in the manylinux image, the Python tests run on it there, on a
+# machine with a device) and attached to the GitHub release of the tag vX.Y.Z. When the release is published this
+# workflow takes that file, checks it as a new user's machine meets it (tools/check_wheel.sh, on a runner without
+# a GPU or a driver: the wheel must run on the host there, in CPython 3.12, 3.13 and 3.14: one file, built against
+# Python's stable ABI, serves them all), and publishes it to PyPI by trusted publishing (PyPI's
+# publisher for this workflow and the environment pypi: no token is stored). The wheels of the other kinds (+cpu,
+# +cuda12) may be attached beside it: they stay with the release. By hand (workflow_dispatch, with the tag): the
+# same check, nothing published.
+name: Release
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release's tag (vX.Y.Z); its wheel is checked, nothing is published
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.repository == 'luna-space/lunorbit' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - name: The release's wheel, waited for (a release is published before its files are attached)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The plain version's file alone: lunorbit-X.Y.Z-..., not lunorbit-X.Y.Z+cpu-...
+          for attempt in $(seq 1 30); do
+              if gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "lunorbit-${TAG#v}-*.whl" \
+                      --dir dist; then
+                  break
+              fi
+              rm -rf dist
+              sleep 30
+          done
+          ls -l dist
+          test "$(ls dist | wc -l)" = 1
+      - name: The wheel on a machine without a device
+        run: bash tools/check_wheel.sh dist/lunorbit-*.whl "${TAG#v}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: wheel
+          path: dist/*.whl
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release'
+    needs:
+      - check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/project/lunorbit/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: wheel
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3

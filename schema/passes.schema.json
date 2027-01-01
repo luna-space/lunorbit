@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit ground station passes",
+  "type": "object",
+  "description": "Ground station passes (spec 0022): the orbit, the light time, the stations, the sampling, the products.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "passes",
+      "description": "The document's kind; may be left out."
+    },
+    "name": {
+      "type": "string",
+      "description": "A name, in the passes document."
+    },
+    "orbit": {
+      "$ref": "#/$defs/PassesOrbit",
+      "description": "The orbit."
+    },
+    "light_time": {
+      "type": "string",
+      "description": "none (geometric), receive (a downlink) or transmit (an uplink)."
+    },
+    "earth_orientation": {
+      "$ref": "#/$defs/EarthOrientation",
+      "description": "ITRF to ICRF (spec 0011); none: the model's (with `previous`). Needed for an orbit in GCRF and for light time."
+    },
+    "stations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Station"
+      },
+      "description": "The stations."
+    },
+    "step": {
+      "type": "string",
+      "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+      "examples": [ "1 s" ],
+      "description": "The sampling step of the search (spec 0022, 'The method'). Unit: s or another unit of time."
+    },
+    "window": {
+      "$ref": "#/$defs/PassesWindow",
+      "description": "A window narrower than the orbit."
+    },
+    "pointing": {
+      "$ref": "#/$defs/Pointing",
+      "description": "The pointing table; none: none."
+    },
+    "products": {
+      "$ref": "#/$defs/PassesProducts",
+      "description": "The products."
+    }
+  },
+  "required": [ "schema_version", "orbit", "stations" ],
+  "additionalProperties": false,
+  "$defs": {
+    "PassesOrbit": {
+      "type": "object",
+      "description": "The orbit: an ephemeris (a CCSDS OEM), or a prediction from a run's result document with the model, written as an OEM beside the passes.",
+      "properties": {
+        "ephemeris": {
+          "type": "string",
+          "description": "An OEM; relative to the directory of the passes file."
+        },
+        "previous": {
+          "type": "string",
+          "description": "A run's result document: its prediction is continued for `duration`."
+        },
+        "model": {
+          "type": "string",
+          "description": "The run's model file, with `previous`."
+        },
+        "duration": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "With `previous`: how far from the run's prediction start, at most 7 days. Unit: s or another unit of time."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "EarthOrientation": {
+      "type": "object",
+      "description": "The Earth's orientation, ITRF to ICRF (IERS Conventions 2010, spec 0011).",
+      "properties": {
+        "precession_nutation": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The IERS tables 5.2a, 5.2b and 5.2d (X, Y and s + XY/2 of IAU 2006/2000A), in this order."
+        },
+        "eop": {
+          "type": "string",
+          "description": "IERS finals2000A file (UT1 - UTC, pole coordinates, dX, dY)."
+        }
+      },
+      "required": [ "precession_nutation", "eop" ],
+      "additionalProperties": false
+    },
+    "HorizonPoint": {
+      "type": "object",
+      "description": "A point of a station's horizon: the lowest elevation towards an azimuth.",
+      "properties": {
+        "azimuth": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "From north towards east. Unit: rad or another unit of angle."
+        },
+        "elevation": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The lowest elevation tracked there. Unit: rad or another unit of angle."
+        }
+      },
+      "required": [ "azimuth", "elevation" ],
+      "additionalProperties": false
+    },
+    "Station": {
+      "type": "object",
+      "description": "A ground station (spec 0022 (1), (6)): geodetic on WGS84, fixed in ITRF.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name, unique in the description."
+        },
+        "latitude": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "Geodetic latitude. Unit: rad or another unit of angle."
+        },
+        "longitude": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "Longitude, east of Greenwich. Unit: rad or another unit of angle."
+        },
+        "height": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 km" ],
+          "description": "Above the WGS84 ellipsoid. Unit: km or another unit of length."
+        },
+        "mask": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 rad" ],
+          "description": "The lowest elevation it tracks at. Unit: rad or another unit of angle."
+        },
+        "horizon": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HorizonPoint"
+          },
+          "description": "The mask by azimuth instead: straight lines between the points, round through north."
+        },
+        "downlink_frequency": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 Hz" ],
+          "description": "For the pointing table's Doppler; 0: none. Unit: Hz or another unit of frequency."
+        }
+      },
+      "required": [ "name", "latitude", "longitude", "height" ],
+      "additionalProperties": false
+    },
+    "PassesWindow": {
+      "type": "object",
+      "description": "A window narrower than the orbit.",
+      "properties": {
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The window's start (GPS)."
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The window's end (GPS)."
+        }
+      },
+      "required": [ "start", "end" ],
+      "additionalProperties": false
+    },
+    "Pointing": {
+      "type": "object",
+      "description": "The pointing table: within each pass, on a grid from its start.",
+      "properties": {
+        "step": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "The table's step. Unit: s or another unit of time."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "OemProduct": {
+      "type": "object",
+      "description": "The ephemeris as a CCSDS OEM (spec 0017, 'The product').",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The file, in the products' directory."
+        },
+        "object_name": {
+          "type": "string",
+          "description": "OBJECT_NAME."
+        },
+        "object_id": {
+          "type": "string",
+          "description": "OBJECT_ID, such as the international designator."
+        },
+        "originator": {
+          "type": "string",
+          "description": "ORIGINATOR."
+        },
+        "time_system": {
+          "type": "string",
+          "description": "UTC, TAI, TT, GPS or TDB."
+        },
+        "step": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "Time tags every step, on whole multiples of it. Unit: s or another unit of time."
+        },
+        "covariance_every": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "A covariance at every n-th tag; 0: none."
+        },
+        "frame": {
+          "type": "string",
+          "description": "GCRF or ITRF."
+        },
+        "covariance_frame": {
+          "type": "string",
+          "description": "RTN or REF_FRAME."
+        },
+        "interpolation_degree": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "LAGRANGE interpolation degree; 0: none."
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "First tag (GPS); none: the prediction's start, or the arc's."
+        },
+        "stop": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "Last tag (GPS); none: the prediction's end, or the arc's."
+        },
+        "start_before_end": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "The first tag this long before the arc's end, inside the arc, so that a consecutive run finds its t0; not with `start`. Unit: s or another unit of time."
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Comments in the metadata."
+        }
+      },
+      "required": [ "file", "object_name", "originator" ],
+      "additionalProperties": false
+    },
+    "PassesProducts": {
+      "type": "object",
+      "description": "The products and where they go.",
+      "properties": {
+        "directory": {
+          "type": "string",
+          "description": "Relative to the directory of the passes file; created if missing."
+        },
+        "passes": {
+          "type": "string",
+          "description": "The passes document (JSON)."
+        },
+        "pointing": {
+          "type": "string",
+          "description": "The pointing table (CSV), with `pointing`."
+        },
+        "oem": {
+          "$ref": "#/$defs/OemProduct",
+          "description": "The predicted orbit's OEM; none: orbit.oem in GCRF and UTC."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

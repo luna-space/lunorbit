@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schema/universe.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The universe behind docs/guide/orbits.md, sections 5 and 6: the Sun, the Earth and Mars from DE440, their gm from
+# its constants. DE440's short file holds Mars as its system's barycentre (NAIF id 4).
+# [universe]
+schema_version: 1
+kind: universe
+name: planets
+constants:
+  - ../../../oracle/cache/gm_de440.tpc
+ephemerides:
+  - ../../../oracle/cache/de440s.bsp
+bodies:
+  - Sun
+  - Earth
+  - name: Mars
+    naif_id: 4
+dynamics:
+  - name: heliocentric
+    center: Sun
+    forces:
+      - type: point_mass
+        body: Sun
+# [universe]

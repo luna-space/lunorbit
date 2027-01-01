@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit OD error",
+  "type": "object",
+  "description": "What a failed OD run leaves (spec 0018).",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "error",
+      "description": "The document's kind; may be left out."
+    },
+    "engine_version": {
+      "type": "string",
+      "description": "The library's version."
+    },
+    "name": {
+      "type": "string",
+      "description": "The run's name; absent when the description could not be read."
+    },
+    "created": {
+      "type": "string",
+      "description": "When it was written (UTC)."
+    },
+    "stage": {
+      "type": "string",
+      "description": "Where the run stopped: description, model, fixes, previous, estimation, prediction or products."
+    },
+    "component": {
+      "type": "string",
+      "description": "The component that reported the error."
+    },
+    "message": {
+      "type": "string",
+      "description": "What failed."
+    },
+    "path": {
+      "type": "string",
+      "description": "The description's entry, e.g. fixes.files[1]; absent: none."
+    },
+    "source": {
+      "type": "string",
+      "description": "Where that entry is in the run file, file:line:column."
+    },
+    "text": {
+      "type": "string",
+      "description": "The error as one line, as printed."
+    }
+  },
+  "required": [ "schema_version", "engine_version", "created", "stage", "component", "message", "text" ],
+  "additionalProperties": false,
+  "$defs": {}
+}

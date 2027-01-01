@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schema/problem.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The problem behind docs/guide/scenarios.md: the kick seen from Kiruna as early as it can be, raising the orbit.
+schema_version: 1
+kind: problem
+name: seen
+# [problem]
+objective:
+  goal: minimise
+  function: epoch
+  at: kick.start
+  scale: 1 min
+constraints:
+  seen: kiruna.above_mask >= 0 deg @ kick.start
+  raised: Earth.semi_major_axis = 7020 km @ kick.end | 1 m
+  high: Earth.height(itrf) >= 500 km over drift
+# [problem]

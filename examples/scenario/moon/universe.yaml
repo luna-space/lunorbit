@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=../../../schema/universe.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The universe behind docs/guide/scenarios.md sections 9 and 11: the Earth, the Moon and the Sun from DE440s with
+# DE440's gm and NAIF's radii, about the Moon, the Moon's field GL1800F to degree and order 8 in its principal axes (the
+# PDS table's first records, to degree 200, which CMake downloads beside EIGEN-5C); the Moon's orientation from DE440's
+# principal axes (a binary PCK file) and its mean Earth / polar axis frame through NAIF's frame kernel; a station near
+# the Moon's south pole, and one on the Earth (the Deep Space Network's DSS 34 near Canberra, DSN 810-005, 301, Table
+# 5) that turns with pck00011's rotation of the Earth.
+# [universe]
+schema_version: 1
+kind: universe
+name: moon
+constants:
+  - ../../../oracle/cache/gm_de440.tpc
+  - ../../../oracle/cache/pck00011.tpc
+  - ../../../oracle/cache/moon_de440_250416.tf
+ephemerides:
+  - ../../../oracle/cache/de440s.bsp
+orientations:
+  - ../../../oracle/cache/moon_pa_de440_200625.bpc
+bodies:
+  - name: Earth
+    shape:
+      equatorial_radius: 6378.1366 km
+      flattening: 0.0033528
+  - name: Moon
+    shape:
+      equatorial_radius: 1737.4 km
+  - Sun
+  - name: EMB
+    naif_id: 3
+spacecraft:
+  - name: probe
+axes:
+  - name: earth_moon
+    type: rotating
+    body: Earth
+    secondary: Moon
+  - name: moon_me
+    type: body_fixed
+    body: Moon
+    model: me
+  - name: earth_fixed
+    type: body_fixed
+    body: Earth
+    model: iau
+dynamics:
+  - name: ephemeris
+    center: Moon
+    forces:
+      - type: point_mass
+        body: Moon
+      - type: spherical_harmonics
+        body: Moon
+        field: ../../../oracle/cache/gl1800f_200_sha.tab
+        degree: 8
+        order: 8
+        model: pa
+      - type: third_body
+        body: Earth
+      - type: third_body
+        body: Sun
+stations:
+  - name: south
+    body: Moon
+    axes: moon_me
+    latitude: -89.45 deg
+    longitude: -137.31 deg
+    height: 1.5 km
+  - name: canberra
+    body: Earth
+    axes: earth_fixed
+    latitude: -35.398479 deg
+    longitude: 148.981964 deg
+    height: 692 m
+    mask: 10 deg
+# [universe]

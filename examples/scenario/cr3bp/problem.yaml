@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../../schema/problem.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The problem behind docs/guide/scenarios.md section 8: the symmetric orbit at a given Jacobi constant.
+# [problem]
+schema_version: 1
+kind: problem
+name: lyapunov
+constraints:
+  perpendicular: EMB.vx(earth_moon) = 0 km/s @ half.end
+  energy: jacobi(earth_moon) = 3.15001683280912 @ half.start
+# [problem]

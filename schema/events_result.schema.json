@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit orbit events result",
+  "type": "object",
+  "description": "What `lunorbit-events` found (spec 0024, 'The file contract').",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "events_result",
+      "description": "The document's kind; may be left out."
+    },
+    "engine_version": {
+      "type": "string",
+      "description": "The lunorbit that made it."
+    },
+    "name": {
+      "type": "string",
+      "description": "The description's name."
+    },
+    "created": {
+      "type": "string",
+      "description": "When (UTC)."
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Input"
+      },
+      "description": "The input files with their checksums."
+    },
+    "orbit": {
+      "$ref": "#/$defs/PassesOrbitRecord",
+      "description": "The orbit."
+    },
+    "step": {
+      "type": "number",
+      "description": "The sampling step [s]."
+    },
+    "eclipses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Eclipse"
+      },
+      "description": "The eclipses in time order."
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Node"
+      },
+      "description": "The node crossings in time order."
+    },
+    "orbits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Orbit"
+      },
+      "description": "The whole orbits, from ascending node to ascending node."
+    },
+    "ground_points": {
+      "type": "integer",
+      "minimum": -2147483648,
+      "maximum": 2147483647,
+      "description": "The rows of the ground track's table; 0: none."
+    },
+    "products": {
+      "$ref": "#/$defs/EventsProductsRecord",
+      "description": "The products."
+    },
+    "seconds": {
+      "type": "number",
+      "description": "Wall-clock time [s]."
+    }
+  },
+  "required": [ "schema_version", "engine_version", "created", "inputs", "orbit", "step", "eclipses", "nodes", "orbits", "ground_points", "products", "seconds" ],
+  "additionalProperties": false,
+  "$defs": {
+    "Input": {
+      "type": "object",
+      "description": "An input file with its checksum.",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "run, model, fixes, ephemeris, precession_nutation, eop, space_weather, field."
+        },
+        "path": {
+          "type": "string",
+          "description": "As resolved."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "SHA-256 of the file, hex."
+        }
+      },
+      "required": [ "role", "path", "sha256" ],
+      "additionalProperties": false
+    },
+    "PassesOrbitRecord": {
+      "type": "object",
+      "description": "The orbit the passes come from.",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "ephemeris or prediction."
+        },
+        "start": {
+          "type": "string",
+          "description": "Its start (UTC)."
+        },
+        "end": {
+          "type": "string",
+          "description": "Its end (UTC)."
+        },
+        "segments": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Its segments (a burn starts one)."
+        },
+        "position_sigma_end": {
+          "type": "number",
+          "description": "A prediction's position standard deviation at its end [km]."
+        }
+      },
+      "required": [ "source", "start", "end", "segments" ],
+      "additionalProperties": false
+    },
+    "Eclipse": {
+      "type": "object",
+      "description": "An eclipse by the Earth (spec 0024 (3)): its contacts in UTC, empty where it has none or is cut.",
+      "properties": {
+        "penumbra_start": {
+          "type": "string",
+          "description": "The penumbra's start; empty: the orbit starts inside it."
+        },
+        "umbra_start": {
+          "type": "string",
+          "description": "The umbra's start; empty: none, or before the orbit."
+        },
+        "umbra_end": {
+          "type": "string",
+          "description": "The umbra's end; empty: none, or after the orbit."
+        },
+        "penumbra_end": {
+          "type": "string",
+          "description": "The penumbra's end; empty: the orbit ends inside it."
+        },
+        "start": {
+          "type": "string",
+          "description": "Its first instant (UTC): the penumbra's start, or the orbit's."
+        },
+        "end": {
+          "type": "string",
+          "description": "Its last instant (UTC): the penumbra's end, or the orbit's."
+        },
+        "duration": {
+          "type": "number",
+          "description": "From start to end [s]."
+        },
+        "umbra_duration": {
+          "type": "number",
+          "description": "The time in the umbra inside it [s]."
+        },
+        "cut_start": {
+          "type": "boolean",
+          "description": "The orbit starts inside the eclipse."
+        },
+        "cut_end": {
+          "type": "boolean",
+          "description": "The orbit ends inside the eclipse."
+        }
+      },
+      "required": [ "start", "end", "duration", "umbra_duration", "cut_start", "cut_end" ],
+      "additionalProperties": false
+    },
+    "Node": {
+      "type": "object",
+      "description": "A crossing of the equator (spec 0024 (4)-(7)).",
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "description": "When (UTC)."
+        },
+        "ascending": {
+          "type": "boolean",
+          "description": "Northwards (true) or southwards."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "East of Greenwich [rad]."
+        },
+        "local_solar_time": {
+          "type": "number",
+          "description": "The local apparent solar time there [h]."
+        },
+        "beta": {
+          "type": "number",
+          "description": "The Sun's elevation above the orbit's plane [rad]."
+        },
+        "orbit": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "The number of the orbit it lies in; an ascending node begins one."
+        }
+      },
+      "required": [ "epoch", "ascending", "longitude", "local_solar_time", "beta", "orbit" ],
+      "additionalProperties": false
+    },
+    "Orbit": {
+      "type": "object",
+      "description": "An orbit from an ascending node to the next.",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Its number, counted from the first ascending node."
+        },
+        "start": {
+          "type": "string",
+          "description": "Its ascending node (UTC)."
+        },
+        "end": {
+          "type": "string",
+          "description": "The next ascending node (UTC)."
+        },
+        "period": {
+          "type": "number",
+          "description": "The nodal period [s]."
+        },
+        "eclipse": {
+          "type": "number",
+          "description": "The time in eclipse inside it, penumbra and umbra [s]."
+        },
+        "umbra": {
+          "type": "number",
+          "description": "The time in the umbra inside it [s]."
+        },
+        "sunlit_share": {
+          "type": "number",
+          "description": "1 - eclipse / period."
+        },
+        "beta": {
+          "type": "number",
+          "description": "The beta angle at its start [rad]."
+        }
+      },
+      "required": [ "number", "start", "end", "period", "eclipse", "umbra", "sunlit_share", "beta" ],
+      "additionalProperties": false
+    },
+    "EventsProductsRecord": {
+      "type": "object",
+      "description": "The products written.",
+      "properties": {
+        "events": {
+          "type": "string",
+          "description": "The events document."
+        },
+        "ground_track": {
+          "type": "string",
+          "description": "The ground track; empty: none."
+        },
+        "oem": {
+          "type": "string",
+          "description": "The predicted orbit's OEM; empty: none."
+        }
+      },
+      "required": [ "events" ],
+      "additionalProperties": false
+    }
+  }
+}

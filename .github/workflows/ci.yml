@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The continuous integration, on GitHub's hosted runners: the gate preset (GCC 16 at -O2 with assertions, the
+# hardened standard library and the field tables checked by reflection) built and its tests run, C++ and Python,
+# then the format, the layering, the guide's quoted code, the licence notices, the generated headers and the
+# documents' schemas (tools/check.sh ci). clang-tidy, the sanitizers, the device's code and the cross-build are
+# tools/check.sh's, run before each commit (CONTRIBUTING.md).
+#
+# A runner has four cores and 16 GB: tools/mem_launcher.py keeps the compiles within LUNORBIT_BUILD_MEMORY_GB by each
+# one's last measured peak. The peaks, the compiler's cache and the downloaded data files are kept between runs;
+# without them (the first run, or a cache that has expired) a compile whose peak is unknown is taken to need
+# LUNORBIT_BUILD_MEMORY_DEFAULT_GB, so they go one at a time and the build takes about two hours.
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    if: github.repository == 'luna-space/lunorbit' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    timeout-minutes: 240
+    env:
+      LUNORBIT_JOBS: "4"
+      LUNORBIT_LOOKAHEAD: "4"
+      LUNORBIT_BUILD_MEMORY_GB: "13"
+      LUNORBIT_BUILD_MEMORY_DEFAULT_GB: "9"
+      CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
+      CCACHE_MAXSIZE: 3G
+    steps:
+      - name: The tools (Ubuntu 26.04's GCC 16, CMake, Ninja, ccache, clang-format 22)
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+            ca-certificates git g++-16 cmake ninja-build make ccache clang-format-22 python3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - name: Python 3.12 with nanobind and NumPy (.venv-python, as the presets expect), and the schemas' validator
+        run: |
+          uv venv --python 3.12 .venv-python
+          uv pip install --python .venv-python/bin/python nanobind==3.1.0 numpy
+          uv venv --python 3.12 .venv-oracle
+          uv pip install --python .venv-oracle/bin/python jsonschema ruamel.yaml
+      - name: The data files the tests read (oracle/cache, downloaded at the first configure)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: oracle/cache
+          key: data-${{ hashFiles('cmake/LunorbitDependencies.cmake') }}
+      - name: The compiler's cache and the compiles' measured peaks
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            .cache/ccache
+            build/.mem/peaks.json
+            build/.mem/seconds.json
+          key: build-${{ github.sha }}
+          restore-keys: |
+            build-
+      - name: The gate
+        run: bash tools/check.sh ci

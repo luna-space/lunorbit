@@ -1,0 +1,465 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+// not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+#pragma once
+// Described types in Python (ADR-0011, spec 0007 "Files and API parity"): document trees <-> Python objects, and the
+// classes generated from the field tables (keyword constructors, fields, repr, to_dict / from_dict); shared by
+// module.cpp (models) and runs.cpp (OD runs).
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <cmath>
+#include <cstdint>
+#include <deque>
+#include <filesystem>
+#include <format>
+#include <functional>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+
+#include <nanobind/nanobind.h>
+
+#include "lunorbit/host/config/codec.hpp"
+#include "lunorbit/host/config/describe.hpp"
+#include "lunorbit/host/config/node.hpp"
+#include "lunorbit/host/config/scalars.hpp"
+#include "lunorbit/host/config/tables.hpp"
+#include "lunorbit/time_frames/host/config.hpp"
+
+#include "common.hpp"
+
+namespace lunorbit_python
+{
+
+namespace cfg = lunorbit::config;
+using namespace nanobind::literals;
+
+// Docstrings must outlive the module's types.
+inline const char* keep( std::string text )
+{
+    static std::deque< std::string > store;
+    return store.emplace_back( std::move( text ) ).c_str();
+}
+
+// ---- document trees <-> Python objects (dictionaries, lists, str, int, float, bool, None) -------------------
+
+// Recursive over the tree (as deep as the description).
+inline nb::object to_python( const cfg::Node& n ) // NOLINT(misc-no-recursion)
+{
+    switch ( n.kind )
+    {
+    case cfg::NodeKind::Null:
+        return nb::none();
+    case cfg::NodeKind::Scalar:
+    {
+        if ( n.quoted )
+        {
+            return nb::str( n.scalar.c_str() );
+        }
+        if ( n.scalar == "true" || n.scalar == "false" )
+        {
+            return nb::bool_( n.scalar == "true" );
+        }
+        std::int64_t i = 0;
+        const auto [end, ec] = std::from_chars( n.scalar.data(), n.scalar.data() + n.scalar.size(), i );
+        if ( ec == std::errc{} && end == n.scalar.data() + n.scalar.size() )
+        {
+            return nb::int_( i );
+        }
+        return nb::float_( cfg::Scalar< double >::read( n.scalar ).value_or( 0.0 ) );
+    }
+    case cfg::NodeKind::Map:
+    {
+        nb::dict d;
+        for ( const cfg::Entry& e : n.entries )
+        {
+            d[e.key.c_str()] = to_python( e.value );
+        }
+        return d;
+    }
+    case cfg::NodeKind::Seq:
+    {
+        nb::list l;
+        for ( const cfg::Node& item : n.items )
+        {
+            l.append( to_python( item ) );
+        }
+        return l;
+    }
+    }
+    return nb::none();
+}
+
+// Recursive over nested dictionaries and lists.
+inline cfg::Node from_python( nb::handle h ) // NOLINT(misc-no-recursion)
+{
+    if ( h.is_none() )
+    {
+        return cfg::Node{};
+    }
+    if ( nb::isinstance< nb::bool_ >( h ) )
+    {
+        return cfg::plain( nb::cast< bool >( h ) ? "true" : "false" );
+    }
+    if ( nb::isinstance< nb::int_ >( h ) )
+    {
+        return cfg::plain( nb::cast< std::string >( nb::str( h ) ) );
+    }
+    if ( nb::isinstance< nb::float_ >( h ) )
+    {
+        return cfg::plain( cfg::format_double( nb::cast< double >( h ) ) );
+    }
+    if ( nb::isinstance< nb::str >( h ) )
+    {
+        return cfg::quoted( nb::cast< std::string >( h ) );
+    }
+    if ( nb::isinstance< PyEpoch >( h ) )
+    {
+        return cfg::quoted( epoch_text( nb::cast< PyEpoch >( h ) ) ); // in its own scale: the field's reader checks it
+    }
+    if ( nb::isinstance< nb::dict >( h ) )
+    {
+        cfg::Node m = cfg::map();
+        for ( auto [key, value] : nb::borrow< nb::dict >( h ) )
+        {
+            cfg::add( m, nb::cast< std::string >( nb::str( key ) ), from_python( value ) );
+        }
+        return m;
+    }
+    if ( nb::isinstance< nb::list >( h ) || nb::isinstance< nb::tuple >( h ) )
+    {
+        cfg::Node s = cfg::seq();
+        for ( const nb::handle item : h )
+        {
+            s.items.push_back( from_python( item ) );
+        }
+        return s;
+    }
+    throw nb::type_error(
+        std::format( "cannot convert {} to a description value", nb::cast< std::string >( nb::str( h.type() ) ) )
+            .c_str() );
+}
+
+// ---- description classes from the field tables ----------------------------------------------------------------
+
+// A field's name in Python (spec 0042 section 4.5, part 3): its key, with an underscore after it where the key is a
+// keyword of Python (a prediction's `from`), which can be neither an attribute nor a keyword argument. to_dict and
+// from_dict keep the document's key.
+inline std::string python_name( std::string_view key )
+{
+    static constexpr std::array< std::string_view, 35 > keywords{
+        "False", "None",     "True",  "and",    "as",   "assert", "async",  "await",    "break",
+        "class", "continue", "def",   "del",    "elif", "else",   "except", "finally",  "for",
+        "from",  "global",   "if",    "import", "in",   "is",     "lambda", "nonlocal", "not",
+        "or",    "pass",     "raise", "return", "try",  "while",  "with",   "yield"
+    };
+    std::string name{ key };
+    if ( std::ranges::find( keywords, key ) != keywords.end() )
+    {
+        name += '_';
+    }
+    return name;
+}
+
+template< class T >
+std::string repr( const T& v, std::string_view name )
+{
+    std::string out = std::format( "{}(", name );
+    bool first = true;
+    const nb::object self = nb::cast( v );
+    cfg::for_each_field< T >(
+        [&]( const auto& f )
+        {
+            const std::string field = python_name( f.key );
+            out += std::format(
+                "{}{}={}", first ? "" : ", ", field,
+                nb::cast< std::string >( nb::repr( self.attr( field.c_str() ) ) ) );
+            first = false;
+        } );
+    return out + ")";
+}
+
+// A keyword argument's value as the field's type: a choice by its name (an unknown name is a TypeError with the
+// choices and the nearest), anything else by its caster (a TypeError naming the field where it does not convert).
+template< class M >
+M field_value( std::string_view type, std::string_view key, nb::handle value )
+{
+    if constexpr ( cfg::Chosen< M > )
+    {
+        if ( nb::isinstance< nb::str >( value ) )
+        {
+            const auto e = cfg::Scalar< M >::read( nb::cast< std::string >( value ) );
+            if ( !e )
+            {
+                throw nb::type_error( std::format( "{}: {}: {}", type, key, e.error() ).c_str() );
+            }
+            return *e;
+        }
+    }
+    else if constexpr ( cfg::is_variant_v< M > )
+    {
+        // One of several types by its name alone, as a file takes it (a thrust's `law="along_track"`): the types
+        // whose fields may all be left out; an unknown name is a TypeError with the names and the nearest.
+        if ( nb::isinstance< nb::str >( value ) )
+        {
+            M out{};
+            cfg::ReadContext context{};
+            if ( auto r = cfg::read( from_python( value ), std::string{ key }, out, context ); !r )
+            {
+                throw nb::type_error( std::format( "{}: {}: {}", type, key, r.error().message ).c_str() );
+            }
+            return out;
+        }
+    }
+    else if constexpr ( cfg::is_optional_v< M > )
+    {
+        // An optional choice (a universe axes' `model`): its choices named as a choice's are; so an optional one of
+        // several types.
+        if constexpr ( cfg::Chosen< typename M::value_type > || cfg::is_variant_v< typename M::value_type > )
+        {
+            if ( nb::isinstance< nb::str >( value ) )
+            {
+                return M{ field_value< typename M::value_type >( type, key, value ) };
+            }
+        }
+    }
+    M out{};
+    if ( !nb::try_cast< M >( value, out ) )
+    {
+        throw nb::type_error(
+            std::format( "{}: {}: cannot take {}", type, key, nb::cast< std::string >( nb::repr( value ) ) ).c_str() );
+    }
+    return out;
+}
+
+// What every class with a field table has: == (bitwise), copy, to_dict and from_dict (the file's mapping). The
+// averaged design's classes (transfers.cpp) take these alone, beside their own constructors (spec 0032 section 6.7).
+template< class T >
+nb::class_< T >& bind_table_methods( nb::class_< T >& c )
+{
+    c.def( "__eq__", []( const T& a, const T& b ) { return cfg::same( a, b ); } );
+    c.def( "copy", []( const T& v ) { return T{ v }; } );
+    c.def(
+        "to_dict", []( const T& v ) { return to_python( cfg::write( v ) ); },
+        "The fields as a dictionary, as in a file (values with units as text; defaults left out)." );
+    c.def_static(
+        "from_dict",
+        []( nb::handle d )
+        {
+            T out{};
+            cfg::ReadContext context{};
+            if ( auto r = cfg::read( from_python( d ), "", out, context ); !r )
+            {
+                raise( r.error() );
+            }
+            return out;
+        },
+        "d"_a, "From a dictionary with the fields of a file (values with units as text)." );
+    c.def_static(
+        "table", []() { return to_python( cfg::tables< T >() ); },
+        "The field table as data (spec 0032 section 8.1): this type's and every type it reaches." );
+    return c;
+}
+
+// ---- the generated constructors' signatures (spec 0032 section 8.2) -------------------------------------------
+
+// The constructors waiting for their signatures: defined once every class is bound (finish_described), so that a
+// field's type names the class bound for it wherever in the module that is.
+inline std::vector< std::function< void() > >& pending_constructors()
+{
+    static std::vector< std::function< void() > > pending;
+    return pending;
+}
+
+template< class M >
+std::string annotation();
+
+template< class... A >
+std::string alternatives( std::type_identity< std::variant< A... > > /*type*/ )
+{
+    // By its name alone too, where a type's fields may all be left out (field_value).
+    std::string out = ( cfg::by_tag_alone< A >() || ... ) ? "str" : "";
+    ( ( out += ( out.empty() ? "" : " | " ) + annotation< A >() ), ... );
+    return out;
+}
+
+// A member type's Python annotation, as a keyword argument takes it: the class bound for it, else the value it is
+// cast from (a choice and a reference by name).
+template< class M >
+std::string annotation()
+{
+    if constexpr ( cfg::is_optional_v< M > )
+    {
+        return annotation< typename M::value_type >() + " | None";
+    }
+    else
+    {
+        const nb::handle bound = nb::type< M >();
+        const std::string name = bound.is_valid() ? nb::cast< std::string >( nb::type_name( bound ) ) : std::string{};
+        if constexpr ( cfg::is_vector_v< M > )
+        {
+            const std::string items =
+                std::format( "collections.abc.Sequence[{}]", annotation< typename M::value_type >() );
+            return name.empty() ? items : std::format( "{} | {}", name, items );
+        }
+        else if constexpr ( cfg::is_variant_v< M > )
+        {
+            return alternatives( std::type_identity< M >{} );
+        }
+        else if constexpr ( cfg::FixedMatrix< M > )
+        {
+            return "numpy.typing.ArrayLike";
+        }
+        else if constexpr ( std::same_as< M, double > )
+        {
+            return "float";
+        }
+        else if constexpr ( std::same_as< M, bool > )
+        {
+            return "bool";
+        }
+        else if constexpr ( std::integral< M > )
+        {
+            return "int";
+        }
+        else if constexpr ( std::same_as< M, std::string > || cfg::is_ref_v< M > )
+        {
+            return "str";
+        }
+        else if constexpr ( std::same_as< M, std::filesystem::path > )
+        {
+            return "str | os.PathLike";
+        }
+        else if constexpr ( cfg::Chosen< M > )
+        {
+            return name.empty() ? std::string{ "str" } : std::format( "str | {}", name );
+        }
+        else
+        {
+            return name.empty() ? std::string{ "object" } : name;
+        }
+    }
+}
+
+// A field's default in the signature: the value of a number, a flag, a text, a choice (its name) or an absent
+// optional, else `...`.
+template< class M >
+std::string default_text( const M& v )
+{
+    if constexpr ( cfg::is_optional_v< M > )
+    {
+        if ( !v )
+        {
+            return "None";
+        }
+        return "...";
+    }
+    else if constexpr (
+        std::same_as< M, double > || std::same_as< M, bool > || std::same_as< M, std::string > ||
+        (std::integral< M > && !std::same_as< M, bool >))
+    {
+        if constexpr ( std::same_as< M, double > )
+        {
+            if ( !std::isfinite( v ) )
+            {
+                return "...";
+            }
+        }
+        return nb::cast< std::string >( nb::repr( nb::cast( v ) ) );
+    }
+    else if constexpr ( cfg::Chosen< M > )
+    {
+        return nb::cast< std::string >( nb::repr( nb::str( cfg::Scalar< M >::write( v ).scalar.c_str() ) ) );
+    }
+    else
+    {
+        return "...";
+    }
+}
+
+// def __init__(self, *, key: type = default, ...) -> None, from the table.
+template< class T >
+std::string constructor_signature()
+{
+    std::string out = "def __init__(self, *";
+    const T defaults{};
+    cfg::for_each_field< T >(
+        [&]( const auto& f )
+        {
+            using M = std::remove_cvref_t< decltype( f ) >::member_type;
+            out += std::format(
+                ", {}: {} = {}", python_name( f.key ), annotation< M >(), default_text( defaults.*( f.member ) ) );
+        } );
+    return out + ") -> None";
+}
+
+// Defines the constructors waiting for their signatures; module init calls it after every class is bound.
+inline void finish_described()
+{
+    for ( const auto& define : pending_constructors() )
+    {
+        define();
+    }
+    pending_constructors().clear();
+}
+
+// The generated constructor: every field a keyword argument (a choice by its name, anything else by its caster),
+// omitted ones at their defaults; its signature from the table.
+template< class T >
+void define_constructor( nb::class_< T >& c )
+{
+    c.def(
+        "__init__",
+        []( T* self, const nb::kwargs& kwargs )
+        {
+            new ( self ) T{};
+            for ( auto [key, value] : kwargs )
+            {
+                const auto k = nb::cast< std::string >( key );
+                bool known = false;
+                cfg::for_each_field< T >(
+                    [&]( const auto& f )
+                    {
+                        using M = std::remove_cvref_t< decltype( f ) >::member_type;
+                        if ( python_name( f.key ) == k )
+                        {
+                            self->*( f.member ) = field_value< M >( cfg::Describe< T >::name, k, value );
+                            known = true;
+                        }
+                    } );
+                if ( !known )
+                {
+                    throw nb::type_error(
+                        std::format( "{}: unknown field '{}'", cfg::Describe< T >::name, k ).c_str() );
+                }
+            }
+        },
+        nb::sig( keep( constructor_signature< T >() ) ) );
+}
+
+template< class T, class... Options >
+nb::class_< T > bind_described( nb::module_& m, const char* name, const Options&... options )
+{
+    // `options`: nanobind's own for the class (nb::dynamic_attr() for the universe's kept models).
+    nb::class_< T > c( m, name, keep( std::string{ cfg::Describe< T >::doc } ), options... );
+    // Name( field=value, ... ): every field is a keyword argument; omitted ones keep their defaults. Defined by
+    // finish_described, with its signature from the table.
+    pending_constructors().emplace_back( [c]() mutable { define_constructor< T >( c ); } );
+    cfg::for_each_field< T >(
+        [&]( const auto& f )
+        {
+            const std::string doc =
+                f.unit.none() ? std::string{ f.doc } : std::format( "{} [{}]", f.doc, f.unit.symbol );
+            c.def_rw( keep( python_name( f.key ) ), f.member, keep( doc ) );
+        } );
+    c.def( "__repr__", [name]( const T& v ) { return repr( v, name ); } );
+    bind_table_methods( c );
+    return c;
+}
+
+} // namespace lunorbit_python

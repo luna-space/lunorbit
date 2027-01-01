@@ -1,0 +1,12 @@
+oracle/cache/
+__pycache__/
+build/
+.venv-python
+.venv-oracle
+.cache/
+CMakeUserPresets.json
+compile_commands.json
+dist/
+examples/products/
+leo_llo_out/
+guess_out/

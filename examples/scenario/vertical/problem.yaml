@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../../schema/problem.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# [problem]
+schema_version: 1
+kind: problem
+name: revolution
+constraints:
+  closes_x: EMB.x(earth_moon) = 0 km @ part2.end since start | 4e-5 m
+  closes_y: EMB.y(earth_moon) = 0 km @ part2.end since start | 4e-5 m
+  closes_z: EMB.z(earth_moon) = 0 km @ part2.end since start | 4e-5 m
+  closes_vx: EMB.vx(earth_moon) = 0 m/s @ part2.end since start | 1e-10 m/s
+  closes_vy: EMB.vy(earth_moon) = 0 m/s @ part2.end since start | 1e-10 m/s
+matching:
+  elements: cartesian
+  position: 4e-5 m
+  velocity: 1e-10 m/s
+solver:
+  max_iterations: 50
+# [problem]

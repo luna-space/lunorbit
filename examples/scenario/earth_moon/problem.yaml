@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../schema/problem.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The problem behind docs/guide/scenarios.md section 7: the axis crossed at a right angle.
+# [problem]
+schema_version: 1
+kind: problem
+name: symmetric
+constraints:
+  perpendicular: EMB.vx(earth_moon) = 0 km/s @ half.end
+# [problem]

@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../../schema/trajectory.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# [trajectory]
+# A first guess by transfer_guess, to review and to solve. A value with bounds or a scale is free.
+# Lambert's conic to the place 170 deg on: 988.0 + 924.3 m/s in 60.0 min.
+schema_version: 2
+kind: trajectory
+name: two-circles
+spacecraft: tug
+timeline:
+  # The lower circle, at the departure.
+  - name: start
+    type: control
+    epoch: 2026-01-02T11:00:00 TDB
+    mass: 1000 kg
+    orbit:
+      type: keplerian
+      center: Earth
+      frame: icrf
+      semi_major_axis: 7000 km
+      eccentricity: 0
+      inclination: 0 deg
+      node: 0 deg
+      argument_of_perigee: 0 deg
+      true_anomaly: 0 deg
+  # The burn that leaves it.
+  - name: kick1
+    type: impulse
+    delta_v: 988.016847 m/s in (0 m/s, ) | 1 m/s
+    law:
+      type: spherical
+      frame: tnw
+      in_plane: 78.056308 deg | 0.01 rad
+      out_of_plane: 0 deg
+    thruster: main
+  # The way up. Its duration is free: the problem asks for the arrival's epoch.
+  - name: transfer
+    dynamics: kepler
+    end: 3600 s in (0 s, ) | 60 s
+  # The burn that enters the upper circle.
+  - name: kick2
+    type: impulse
+    delta_v: 924.341385 m/s in (0 m/s, ) | 1 m/s
+    law:
+      type: spherical
+      frame: tnw
+      in_plane: 79.972407 deg | 0.01 rad
+      out_of_plane: 0 deg
+    thruster: main
+# [trajectory]

@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit ephemeris conversion result",
+  "type": "object",
+  "description": "What `lunorbit-ephemeris` wrote (spec 0025, 'The file contract').",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "ephemeris_result",
+      "description": "The document's kind; may be left out."
+    },
+    "engine_version": {
+      "type": "string",
+      "description": "The lunorbit that made it."
+    },
+    "name": {
+      "type": "string",
+      "description": "The description's name."
+    },
+    "created": {
+      "type": "string",
+      "description": "When (UTC)."
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Input"
+      },
+      "description": "The input files with their checksums."
+    },
+    "orbit": {
+      "$ref": "#/$defs/PassesOrbitRecord",
+      "description": "The orbit."
+    },
+    "oem": {
+      "$ref": "#/$defs/ConvertedOemRecord",
+      "description": "The ephemeris written; none: none asked for."
+    },
+    "opm": {
+      "$ref": "#/$defs/OpmRecord",
+      "description": "The OPM written; none: none asked for."
+    },
+    "products": {
+      "$ref": "#/$defs/EphemerisProductsRecord",
+      "description": "The products."
+    },
+    "seconds": {
+      "type": "number",
+      "description": "Wall-clock time [s]."
+    }
+  },
+  "required": [ "schema_version", "engine_version", "created", "inputs", "orbit", "products", "seconds" ],
+  "additionalProperties": false,
+  "$defs": {
+    "Input": {
+      "type": "object",
+      "description": "An input file with its checksum.",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "run, model, fixes, ephemeris, precession_nutation, eop, space_weather, field."
+        },
+        "path": {
+          "type": "string",
+          "description": "As resolved."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "SHA-256 of the file, hex."
+        }
+      },
+      "required": [ "role", "path", "sha256" ],
+      "additionalProperties": false
+    },
+    "PassesOrbitRecord": {
+      "type": "object",
+      "description": "The orbit the passes come from.",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "ephemeris or prediction."
+        },
+        "start": {
+          "type": "string",
+          "description": "Its start (UTC)."
+        },
+        "end": {
+          "type": "string",
+          "description": "Its end (UTC)."
+        },
+        "segments": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Its segments (a burn starts one)."
+        },
+        "position_sigma_end": {
+          "type": "number",
+          "description": "A prediction's position standard deviation at its end [km]."
+        }
+      },
+      "required": [ "source", "start", "end", "segments" ],
+      "additionalProperties": false
+    },
+    "ConvertedOemRecord": {
+      "type": "object",
+      "description": "The ephemeris written.",
+      "properties": {
+        "frame": {
+          "type": "string",
+          "description": "REF_FRAME of its first segment."
+        },
+        "step": {
+          "type": "number",
+          "description": "The step asked for [s]; 0: the ephemeris's own time tags."
+        },
+        "segments": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Its segments."
+        },
+        "states": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Its states."
+        },
+        "covariances": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Its covariances."
+        },
+        "start": {
+          "type": "string",
+          "description": "Its first time tag (UTC)."
+        },
+        "end": {
+          "type": "string",
+          "description": "Its last time tag (UTC)."
+        }
+      },
+      "required": [ "frame", "step", "segments", "states", "covariances", "start", "end" ],
+      "additionalProperties": false
+    },
+    "OpmRecord": {
+      "type": "object",
+      "description": "The OPM written.",
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "description": "The state's epoch (UTC)."
+        },
+        "frame": {
+          "type": "string",
+          "description": "REF_FRAME."
+        },
+        "elements": {
+          "type": "boolean",
+          "description": "Whether it has the osculating Keplerian elements."
+        },
+        "covariance": {
+          "type": "boolean",
+          "description": "Whether it has a covariance: the ephemeris has one at the epoch."
+        },
+        "manoeuvres": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "The manoeuvres it gives."
+        }
+      },
+      "required": [ "epoch", "frame", "elements", "covariance" ],
+      "additionalProperties": false
+    },
+    "EphemerisProductsRecord": {
+      "type": "object",
+      "description": "The products written.",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "The document."
+        },
+        "oem": {
+          "type": "string",
+          "description": "The ephemeris; empty: none."
+        },
+        "opm": {
+          "type": "string",
+          "description": "The OPM; empty: none."
+        }
+      },
+      "required": [ "document" ],
+      "additionalProperties": false
+    }
+  }
+}

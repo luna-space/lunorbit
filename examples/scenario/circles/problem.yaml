@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../../schema/problem.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# [problem]
+schema_version: 1
+kind: problem
+name: two-circles
+objective: maximise mass @ kick2.end
+constraints:
+  arrived: epoch = 2026-01-02T12:00:00 TDB @ kick2.end | 0.001 s
+  radius: Earth.radius = 8000 km @ kick2.end | 0.01 m
+  speed: Earth.speed = 7.0586865084801715 km/s @ kick2.end | 1e-5 m/s
+  level: Earth.radial_velocity = 0 m/s @ kick2.end | 1e-5 m/s
+# [problem]

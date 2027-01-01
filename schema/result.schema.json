@@ -1,0 +1,705 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit OD result",
+  "type": "object",
+  "description": "The result of an OD run (spec 0018).",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "result",
+      "description": "The document's kind; may be left out."
+    },
+    "engine_version": {
+      "type": "string",
+      "description": "The library's version."
+    },
+    "name": {
+      "type": "string",
+      "description": "The run's name."
+    },
+    "created": {
+      "type": "string",
+      "description": "When it was written (UTC)."
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Input"
+      },
+      "description": "The input files with their checksums."
+    },
+    "arc": {
+      "$ref": "#/$defs/ArcRecord",
+      "description": "The arc."
+    },
+    "fixes": {
+      "$ref": "#/$defs/FixesRecord",
+      "description": "The fixes."
+    },
+    "estimate": {
+      "$ref": "#/$defs/Estimate",
+      "description": "The estimates."
+    },
+    "statistics": {
+      "$ref": "#/$defs/Statistics",
+      "description": "The statistics."
+    },
+    "prediction": {
+      "$ref": "#/$defs/PredictionRecord",
+      "description": "The prediction, when asked for."
+    },
+    "manoeuvres": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ManoeuvreRecord"
+      },
+      "description": "The manoeuvres as estimated or applied (spec 0019)."
+    },
+    "burns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FiniteBurnRecord"
+      },
+      "description": "The finite burns as estimated, applied or planned (spec 0027)."
+    },
+    "previous": {
+      "$ref": "#/$defs/PreviousRecord",
+      "description": "What was taken from the previous run, when given."
+    },
+    "products": {
+      "$ref": "#/$defs/ProductsRecord",
+      "description": "The products."
+    },
+    "seconds": {
+      "type": "number",
+      "description": "Wall time of the run."
+    }
+  },
+  "required": [ "schema_version", "engine_version", "created", "inputs", "arc", "fixes", "estimate", "statistics", "products", "seconds" ],
+  "additionalProperties": false,
+  "$defs": {
+    "Input": {
+      "type": "object",
+      "description": "An input file with its checksum.",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "run, model, fixes, ephemeris, precession_nutation, eop, space_weather, field."
+        },
+        "path": {
+          "type": "string",
+          "description": "As resolved."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "SHA-256 of the file, hex."
+        }
+      },
+      "required": [ "role", "path", "sha256" ],
+      "additionalProperties": false
+    },
+    "ArcRecord": {
+      "type": "object",
+      "description": "The arc as run.",
+      "properties": {
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "GPS."
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "GPS."
+        },
+        "t0": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "TDB."
+        },
+        "t1": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "TDB."
+        },
+        "boundaries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$"
+          },
+          "description": "Interior segment boundaries (TDB)."
+        },
+        "segments": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Number of segments."
+        }
+      },
+      "required": [ "start", "end", "t0", "t1", "segments" ],
+      "additionalProperties": false
+    },
+    "FixesRecord": {
+      "type": "object",
+      "description": "The fixes as used.",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "In the arc, after sampling."
+        },
+        "used": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Fitted."
+        },
+        "edited": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Edited out."
+        },
+        "sigma_r": {
+          "type": "number",
+          "description": "[km]"
+        },
+        "sigma_v": {
+          "type": "number",
+          "description": "[km/s]"
+        },
+        "use_velocities": {
+          "type": "boolean",
+          "description": "Velocities fitted."
+        },
+        "first": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The first fix (GPS)."
+        },
+        "last": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) GPS$",
+          "description": "The last fix (GPS)."
+        },
+        "largest_gap": {
+          "type": "number",
+          "description": "The largest interval between consecutive fixes [s]."
+        }
+      },
+      "required": [ "count", "used", "edited", "sigma_r", "sigma_v", "use_velocities", "first", "last", "largest_gap" ],
+      "additionalProperties": false
+    },
+    "ParameterRecord": {
+      "type": "object",
+      "description": "An estimated parameter: one value, or one per segment, or one per step of its own.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The parameter."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Its values."
+        },
+        "first_segment": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "description": "For a parameter with steps of its own (spec 0015 (4a)): the first segment of each value."
+        }
+      },
+      "required": [ "name", "values" ],
+      "additionalProperties": false
+    },
+    "AntennaRecord": {
+      "type": "object",
+      "description": "The fixes' offset in RTN [km], estimated or known.",
+      "properties": {
+        "radial": {
+          "type": "number",
+          "description": "[km]"
+        },
+        "along_track": {
+          "type": "number",
+          "description": "[km]"
+        },
+        "cross_track": {
+          "type": "number",
+          "description": "[km]"
+        },
+        "estimated": {
+          "type": "string",
+          "description": "The components estimated, as letters of RTN."
+        }
+      },
+      "required": [ "radial", "along_track", "cross_track" ],
+      "additionalProperties": false
+    },
+    "Estimate": {
+      "type": "object",
+      "description": "The estimates (spec 0015): q with its covariance.",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The names of the columns of q."
+        },
+        "q": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "The estimates."
+        },
+        "sigma": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Their formal standard deviations."
+        },
+        "covariance": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "description": "The formal covariance of q, by rows."
+        },
+        "x0": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "The state at t0 in ICRF [km, km/s]."
+        },
+        "x0_initial": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "The initial and a priori state at t0 [km, km/s]."
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParameterRecord"
+          },
+          "description": "The estimated parameters by name."
+        },
+        "antenna": {
+          "$ref": "#/$defs/AntennaRecord",
+          "description": "The fixes' offset."
+        }
+      },
+      "required": [ "columns", "q", "sigma", "covariance", "x0", "x0_initial", "antenna" ],
+      "additionalProperties": false
+    },
+    "Iteration": {
+      "type": "object",
+      "description": "One Gauss-Newton iteration.",
+      "properties": {
+        "rms": {
+          "type": "number",
+          "description": "Weighted RMS at its linearisation point."
+        },
+        "edited": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Fixes edited there."
+        },
+        "step": {
+          "type": "number",
+          "description": "Its largest step in formal standard deviations."
+        }
+      },
+      "required": [ "rms", "edited", "step" ],
+      "additionalProperties": false
+    },
+    "SegmentRecord": {
+      "type": "object",
+      "description": "The position residuals of the fixes used in one segment, RTN [km].",
+      "properties": {
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "TDB."
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "TDB."
+        },
+        "fixes": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Fixes used in the segment."
+        },
+        "residual_rms_rtn": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "RMS [km]."
+        },
+        "residual_mean_rtn": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Mean [km]."
+        }
+      },
+      "required": [ "start", "end", "fixes", "residual_rms_rtn", "residual_mean_rtn" ],
+      "additionalProperties": false
+    },
+    "Statistics": {
+      "type": "object",
+      "description": "The fit's statistics (spec 0015).",
+      "properties": {
+        "rms": {
+          "type": "number",
+          "description": "Weighted RMS of the fitted components (1: as their sigma)."
+        },
+        "variance_factor": {
+          "type": "number",
+          "description": "J( q ) / ( m - n + n_a ); none when undefined."
+        },
+        "measurements": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Fitted components."
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Gauss-Newton steps."
+        },
+        "converged": {
+          "type": "boolean",
+          "description": "Whether eq. (7) held; false: the last of max_iterations is the result (spec 0015 revision 8)."
+        },
+        "edit_threshold": {
+          "type": "number",
+          "description": "The editing threshold of the last iteration; none without editing."
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Iteration"
+          },
+          "description": "The iterations."
+        },
+        "residual_rms_rtn": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "RMS of the position residuals of the fixes used, RTN [km]."
+        },
+        "residual_mean_rtn": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Their mean [km]."
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SegmentRecord"
+          },
+          "description": "The same per segment (spec 0019, 'Detection')."
+        }
+      },
+      "required": [ "rms", "measurements", "iterations", "residual_rms_rtn", "residual_mean_rtn" ],
+      "additionalProperties": false
+    },
+    "NamedValue": {
+      "type": "object",
+      "description": "A model parameter's value, by name, in the parameter's own unit.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The parameter."
+        },
+        "value": {
+          "type": "number",
+          "description": "Its value."
+        }
+      },
+      "required": [ "name", "value" ],
+      "additionalProperties": false
+    },
+    "NamedSigma": {
+      "type": "object",
+      "description": "A model parameter's standard deviation, by name, in its own unit.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The parameter."
+        },
+        "sigma": {
+          "type": "number",
+          "description": "Its standard deviation."
+        }
+      },
+      "required": [ "name", "sigma" ],
+      "additionalProperties": false
+    },
+    "PredictionRecord": {
+      "type": "object",
+      "description": "The prediction as computed (spec 0017).",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "TDB."
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "TDB."
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NamedValue"
+          },
+          "description": "The prediction's parameter values."
+        },
+        "covariance_scale": {
+          "type": "number",
+          "description": "k."
+        },
+        "consider": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NamedSigma"
+          },
+          "description": "The consider parameters' standard deviations."
+        },
+        "mass_end": {
+          "type": "number",
+          "description": "The mass at `to` [kg], where the run models it (spec 0027)."
+        }
+      },
+      "required": [ "from", "to", "covariance_scale" ],
+      "additionalProperties": false
+    },
+    "ManoeuvreRecord": {
+      "type": "object",
+      "description": "A manoeuvre as estimated or applied (spec 0019).",
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "TDB."
+        },
+        "frame": {
+          "type": "string",
+          "description": "rtn (the default) or icrf: the axes of delta_v (spec 0027)."
+        },
+        "delta_v": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "In the frame's axes [km/s]."
+        },
+        "sigma": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Formal standard deviations [km/s]; 0 when applied as given."
+        },
+        "significance": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "|delta_v| / sigma per component."
+        },
+        "estimated": {
+          "type": "boolean",
+          "description": "Estimated, or applied as given."
+        },
+        "planned": {
+          "type": "boolean",
+          "description": "After the arc's end: applied in the prediction, with the sigma given as its uncertainty."
+        },
+        "delta_mass": {
+          "type": "number",
+          "description": "The mass change of the burn [kg], where the run models a mass change (spec 0019 (3), (4))."
+        },
+        "mass": {
+          "type": "number",
+          "description": "The mass after the burn [kg], where the run models a mass change."
+        }
+      },
+      "required": [ "epoch", "delta_v", "sigma", "significance", "estimated" ],
+      "additionalProperties": false
+    },
+    "FiniteBurnRecord": {
+      "type": "object",
+      "description": "A finite burn as estimated, applied or planned (spec 0027).",
+      "properties": {
+        "start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "TDB: the burn's start, as described."
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "TDB: its end, as described."
+        },
+        "thruster": {
+          "type": "string",
+          "description": "The spacecraft's thruster."
+        },
+        "frame": {
+          "type": "string",
+          "description": "rtn or icrf: the thrust's axes."
+        },
+        "thrust": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "The thrust at level 1 [kN]."
+        },
+        "sigma": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Formal standard deviations [kN]; 0 when applied as given."
+        },
+        "significance": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "|thrust| / sigma per component."
+        },
+        "estimated": {
+          "type": "boolean",
+          "description": "Estimated, or applied as given."
+        },
+        "planned": {
+          "type": "boolean",
+          "description": "After the arc's end: applied in the prediction."
+        },
+        "mass_before": {
+          "type": "number",
+          "description": "The mass at the burn's start [kg]."
+        },
+        "mass_after": {
+          "type": "number",
+          "description": "The mass at its end [kg]."
+        },
+        "propellant": {
+          "type": "number",
+          "description": "The propellant it spent [kg]."
+        },
+        "delta_v": {
+          "type": "number",
+          "description": "Its velocity change by the rocket equation [km/s]."
+        },
+        "part_start": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "TDB: where the part of the burn this run holds starts (the arc's start for a burn across it; spec 0027 (8)). The masses, the propellant and the velocity change are of that part."
+        },
+        "part_end": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
+          "description": "TDB: where that part ends (the arc's end for a burn across it without a prediction, the prediction's end for one across that)."
+        },
+        "continued": {
+          "type": "boolean",
+          "description": "Its part after the arc's end predicted with the thrust the arc determined (spec 0027 (9))."
+        }
+      },
+      "required": [ "start", "end", "thruster", "frame", "thrust", "sigma", "significance", "estimated", "mass_before", "mass_after", "propellant", "delta_v" ],
+      "additionalProperties": false
+    },
+    "PreviousRecord": {
+      "type": "object",
+      "description": "What was taken from the previous run.",
+      "properties": {
+        "result": {
+          "type": "string",
+          "description": "Its result document."
+        },
+        "oem": {
+          "type": "string",
+          "description": "Its OEM."
+        },
+        "x0": {
+          "type": "boolean",
+          "description": "x0 taken from the OEM."
+        },
+        "covariance": {
+          "type": "boolean",
+          "description": "The a priori covariance taken from the OEM."
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Parameters whose values were taken."
+        },
+        "antenna": {
+          "type": "boolean",
+          "description": "The offset's values taken."
+        }
+      },
+      "required": [ "result", "oem", "x0", "covariance", "antenna" ],
+      "additionalProperties": false
+    },
+    "ProductsRecord": {
+      "type": "object",
+      "description": "The products as written.",
+      "properties": {
+        "result": {
+          "type": "string",
+          "description": "This document."
+        },
+        "residuals": {
+          "type": "string",
+          "description": "The residuals table; empty: none."
+        },
+        "oem": {
+          "type": "string",
+          "description": "The OEM; empty: none."
+        }
+      },
+      "required": [ "result" ],
+      "additionalProperties": false
+    }
+  }
+}

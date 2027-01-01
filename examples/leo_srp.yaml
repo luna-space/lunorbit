@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../schema/model.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The radiation-pressure model of docs/guide/propagation.md, section 10: read by examples/propagation.cpp, which sets
+# the ephemeris file from its command line.
+# [srp-file]
+schema_version: 1
+ephemerides:
+  - de432s.bsp
+bodies:
+  - name: Earth
+    naif_id: 399
+    gm: 398600.4415 km^3/s^2
+    radius: 6378.1363 km
+    j2: 1.0826359e-3
+    shape:
+      equatorial_radius: 6378.137 km
+      flattening: 0.0033528106647474805
+  - name: Moon
+    naif_id: 301
+    gm: 4902.800066 km^3/s^2
+    shape:
+      equatorial_radius: 1737.4 km
+      flattening: 0
+  - name: Sun
+    naif_id: 10
+    gm: 132712440041.93938 km^3/s^2
+    shape:
+      equatorial_radius: 695700 km
+      flattening: 0
+parameters:
+  - name: Cr
+    value: 1.3
+dynamics:
+  name: leo_srp
+  center: Earth
+  span:
+    start: 2026-01-01T00:00:00 TDB
+    end: 2026-01-02T00:00:00 TDB
+  forces:
+    - type: point_mass
+      body: Earth
+    - type: zonal_j2
+      body: Earth
+    - type: solar_radiation_pressure
+      body: Sun
+      scale: Cr
+      area: 1 m^2
+      mass: 100 kg
+      cr: 1
+      occulters:
+        - Earth
+        - Moon
+# [srp-file]

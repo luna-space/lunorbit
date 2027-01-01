@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../../schema/universe.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The universe behind docs/guide/scenarios.md section 7: the Earth and the Moon from DE440s, their gm and the
+# Earth-Moon barycentre's from DE440's constants, the axes that turn with them, and a dynamics about the Earth with
+# the Moon's pull.
+# [universe]
+schema_version: 1
+kind: universe
+name: earth-moon
+constants:
+  - ../../../oracle/cache/gm_de440.tpc
+ephemerides:
+  - ../../../oracle/cache/de440s.bsp
+bodies:
+  - Earth
+  - Moon
+  - name: EMB
+    naif_id: 3
+spacecraft:
+  - name: probe
+axes:
+  - name: earth_moon
+    type: rotating
+    body: Earth
+    secondary: Moon
+dynamics:
+  - name: lunar
+    center: Earth
+    span:
+      start: 2026-01-01T00:00:00 TDB
+      end: 2026-01-15T00:00:00 TDB
+    forces:
+      - type: point_mass
+        body: Earth
+      - type: third_body
+        body: Moon
+# [universe]

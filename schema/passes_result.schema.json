@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lunorbit ground station passes result",
+  "type": "object",
+  "description": "What `lunorbit-passes` found (spec 0022, 'The file contract').",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Version of the file format."
+    },
+    "kind": {
+      "const": "passes_result",
+      "description": "The document's kind; may be left out."
+    },
+    "engine_version": {
+      "type": "string",
+      "description": "The lunorbit that made it."
+    },
+    "name": {
+      "type": "string",
+      "description": "The description's name."
+    },
+    "created": {
+      "type": "string",
+      "description": "When (UTC)."
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Input"
+      },
+      "description": "The input files with their checksums."
+    },
+    "orbit": {
+      "$ref": "#/$defs/PassesOrbitRecord",
+      "description": "The orbit."
+    },
+    "light_time": {
+      "type": "string",
+      "description": "none, receive or transmit."
+    },
+    "step": {
+      "type": "number",
+      "description": "The sampling step [s]."
+    },
+    "stations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StationPasses"
+      },
+      "description": "Each station's passes."
+    },
+    "products": {
+      "$ref": "#/$defs/PassesProductsRecord",
+      "description": "The products."
+    },
+    "seconds": {
+      "type": "number",
+      "description": "Wall-clock time [s]."
+    }
+  },
+  "required": [ "schema_version", "engine_version", "created", "inputs", "orbit", "light_time", "step", "stations", "products", "seconds" ],
+  "additionalProperties": false,
+  "$defs": {
+    "Input": {
+      "type": "object",
+      "description": "An input file with its checksum.",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "run, model, fixes, ephemeris, precession_nutation, eop, space_weather, field."
+        },
+        "path": {
+          "type": "string",
+          "description": "As resolved."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "SHA-256 of the file, hex."
+        }
+      },
+      "required": [ "role", "path", "sha256" ],
+      "additionalProperties": false
+    },
+    "PassesOrbitRecord": {
+      "type": "object",
+      "description": "The orbit the passes come from.",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "ephemeris or prediction."
+        },
+        "start": {
+          "type": "string",
+          "description": "Its start (UTC)."
+        },
+        "end": {
+          "type": "string",
+          "description": "Its end (UTC)."
+        },
+        "segments": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Its segments (a burn starts one)."
+        },
+        "position_sigma_end": {
+          "type": "number",
+          "description": "A prediction's position standard deviation at its end [km]."
+        }
+      },
+      "required": [ "source", "start", "end", "segments" ],
+      "additionalProperties": false
+    },
+    "Pass": {
+      "type": "object",
+      "description": "A pass: AOS, TCA and LOS in UTC, what the station sees then.",
+      "properties": {
+        "aos": {
+          "type": "string",
+          "description": "Acquisition of signal (UTC); empty: the orbit starts inside the pass."
+        },
+        "tca": {
+          "type": "string",
+          "description": "The highest elevation (UTC)."
+        },
+        "los": {
+          "type": "string",
+          "description": "Loss of signal (UTC); empty: the orbit ends inside the pass."
+        },
+        "start": {
+          "type": "string",
+          "description": "The first instant in view (UTC): the AOS, or the orbit's start."
+        },
+        "end": {
+          "type": "string",
+          "description": "The last instant in view (UTC): the LOS, or the orbit's end."
+        },
+        "start_azimuth": {
+          "type": "number",
+          "description": "The azimuth at the start [rad]."
+        },
+        "tca_azimuth": {
+          "type": "number",
+          "description": "The azimuth at the TCA [rad]."
+        },
+        "end_azimuth": {
+          "type": "number",
+          "description": "The azimuth at the end [rad]."
+        },
+        "max_elevation": {
+          "type": "number",
+          "description": "The highest elevation [rad]."
+        },
+        "min_range": {
+          "type": "number",
+          "description": "The least range [km]."
+        },
+        "duration": {
+          "type": "number",
+          "description": "From start to end [s]."
+        },
+        "cut_start": {
+          "type": "boolean",
+          "description": "The orbit starts inside the pass."
+        },
+        "cut_end": {
+          "type": "boolean",
+          "description": "The orbit ends inside the pass."
+        }
+      },
+      "required": [ "tca", "start", "end", "start_azimuth", "tca_azimuth", "end_azimuth", "max_elevation", "min_range", "duration", "cut_start", "cut_end" ],
+      "additionalProperties": false
+    },
+    "StationPasses": {
+      "type": "object",
+      "description": "A station's passes in time order.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The station."
+        },
+        "passes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pass"
+          },
+          "description": "Its passes."
+        }
+      },
+      "required": [ "name", "passes" ],
+      "additionalProperties": false
+    },
+    "PassesProductsRecord": {
+      "type": "object",
+      "description": "The products written.",
+      "properties": {
+        "passes": {
+          "type": "string",
+          "description": "The passes document."
+        },
+        "pointing": {
+          "type": "string",
+          "description": "The pointing table; empty: none."
+        },
+        "oem": {
+          "type": "string",
+          "description": "The predicted orbit's OEM; empty: none."
+        }
+      },
+      "required": [ "passes" ],
+      "additionalProperties": false
+    }
+  }
+}

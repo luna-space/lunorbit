@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+// not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// An orbit ephemeris message's orbit in a universe, for lunorbit.products' passes, pointing and TLE fit (spec 0042
+// section 4.5, part 4): the model whose Earth orientation it takes, from what the universe's Python object keeps,
+// and the engine's orbit, which refers to the message and the model.
+#pragma once
+
+#include <memory>
+#include <utility>
+
+#include "lunorbit/dynamics/host/model.hpp"
+#include "lunorbit/dynamics/host/trajectory_flight.hpp"
+#include "lunorbit/host/error.hpp"
+#include "lunorbit/products/host/orbit.hpp"
+#include "lunorbit/products/host/universe.hpp"
+#include "lunorbit/time_frames/host/oem.hpp"
+
+#include "common.hpp"
+#include "universe.hpp"
+
+namespace lunorbit_python
+{
+
+struct UniverseOrbit
+{
+    std::shared_ptr< const lunorbit::dynamics::Model > model;
+    lunorbit::products::Orbit orbit;
+};
+
+// The message must outlive what is returned. The model is the one the universe's axes are read in through its first
+// dynamics (any of them has the universe's Earth orientation).
+[[nodiscard]] inline UniverseOrbit universe_orbit( const UniverseArg& universe, const lunorbit::time_frames::Oem& oem )
+{
+    if ( ( *universe ).dynamics.empty() )
+    {
+        raise(
+            lunorbit::Error{ .component = "products.universe",
+                             .message = "the universe has no dynamics to read its Earth orientation through",
+                             .path = "dynamics" } );
+    }
+    auto model =
+        unwrap( lunorbit::dynamics::axes_model( *universe, ( *universe ).dynamics.front().name, universe.kept ) );
+    auto orbit = unwrap( lunorbit::products::universe_orbit( oem, *model ) );
+    return UniverseOrbit{ .model = std::move( model ), .orbit = std::move( orbit ) };
+}
+
+} // namespace lunorbit_python

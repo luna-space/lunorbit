@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../../schema/universe.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The universe behind docs/guide/scenarios.md section 8: the circular restricted three-body problem of the Earth and the
+# Moon in the units of JPL's Three-Body Periodic Orbits catalogue (ssd-api.jpl.nasa.gov/periodic_orbits.api, Earth-Moon:
+# 389 703.264829278 km and 382 981.289129055 s, mass ratio 1.215058560962404e-02), so that its states are the model's.
+# [universe]
+schema_version: 1
+kind: universe
+name: earth-moon-cr3bp
+bodies:
+  - name: Earth
+    gm: 398600.4328969395 km^3/s^2
+  - name: Moon
+    gm: 4902.800582147767 km^3/s^2
+  - name: EMB
+    naif_id: 3
+spacecraft:
+  - name: probe
+axes:
+  - name: earth_moon
+    type: rotating
+    body: Earth
+    secondary: Moon
+dynamics:
+  - name: lunar
+    center: EMB
+    forces:
+      - type: cr3bp
+        body: Earth
+        secondary: Moon
+        distance: 389703.264829278 km
+        epoch: 2026-01-01T00:00:00 TDB
+# [universe]

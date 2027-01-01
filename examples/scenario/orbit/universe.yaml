@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=../../../schema/universe.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The universe behind docs/guide/flights.md: the Earth with its gravity field to degree 8 and an atmosphere, the Sun
+# and the Moon from DE440, a spacecraft with two thrusters, the axes the page names and two ground stations.
+# [universe]
+schema_version: 1
+kind: universe
+name: low-earth-orbit
+constants:
+  - ../../../oracle/cache/gm_de440.tpc
+  - ../../../oracle/cache/pck00011.tpc
+ephemerides:
+  - ../../../oracle/cache/de440s.bsp
+earth_orientation:
+  precession_nutation:
+    - ../../../oracle/cache/tab5.2a.txt
+    - ../../../oracle/cache/tab5.2b.txt
+    - ../../../oracle/cache/tab5.2d.txt
+  eop: ../../../oracle/independent/data/finals2000A_2026.txt
+bodies:
+  - name: Earth
+    shape:
+      equatorial_radius: 6378.137 km
+      flattening: 0.0033528106647474805
+  - name: Moon
+  - name: Sun
+spacecraft:
+  - name: sat
+    thrusters:
+      - name: chemical
+        thrust: 22 N
+        specific_impulse: 290 s
+      - name: hall
+        thrust: 80 mN
+        specific_impulse: 1600 s
+axes:
+  - name: equator
+    type: equator
+    body: Earth
+  - name: itrf
+    type: body_fixed
+    body: Earth
+dynamics:
+  - name: leo
+    center: Earth
+    span:
+      start: 2026-02-27T00:00:00 TDB
+      end: 2026-03-08T00:00:00 TDB
+    parameters:
+      - name: Cd
+        value: 2.2
+    forces:
+      - type: point_mass
+        body: Earth
+      - type: spherical_harmonics
+        body: Earth
+        field: ../../../oracle/cache/EIGEN-5C.gfc
+        degree: 8
+        order: 8
+      - type: third_body
+        body: Moon
+      - type: third_body
+        body: Sun
+      - type: drag
+        body: Earth
+        scale: Cd
+        area: 1 m^2
+        cd: 1
+        atmosphere:
+          type: exponential
+          reference_height: 400 km
+          reference_density: 3.725e-12 kg/m^3
+          scale_height: 58.515 km
+stations:
+  - name: kiruna
+    body: Earth
+    axes: itrf
+    latitude: 67.857 deg
+    longitude: 20.964 deg
+    height: 402 m
+    mask: 5 deg
+  - name: perth
+    body: Earth
+    axes: itrf
+    latitude: -31.802 deg
+    longitude: 115.885 deg
+    height: 22 m
+    mask: 5 deg
+# [universe]

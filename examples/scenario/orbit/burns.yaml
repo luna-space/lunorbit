@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../../schema/trajectory.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The timeline behind docs/guide/flights.md, section 6: a coast, an impulse of the chemical thruster at the first
+# apogee, a coast, two hours under the Hall thruster along the track, a coast.
+# [timeline]
+schema_version: 2
+kind: trajectory
+name: burns
+spacecraft: sat
+timeline:
+  - name: injection
+    type: control
+    epoch: 2026-03-01T00:00:00 TDB
+    mass: 150 kg
+    orbit:
+      type: keplerian
+      center: Earth
+      frame: equator
+      semi_major_axis: 6878 km
+      eccentricity: 0.001
+      inclination: 97.4 deg
+      node: 30 deg
+      argument_of_perigee: 0 deg
+      true_anomaly: 0 deg
+  - name: coast
+    dynamics: leo
+    end: apogee
+  - name: kick
+    type: impulse
+    thruster: chemical
+    delta_v: 15 m/s
+    law: along_track
+  - name: drift
+    dynamics: leo
+    end: 3 h
+  - name: raise
+    dynamics: leo
+    end: 2 h
+    thrust:
+      thruster: hall
+      law: along_track
+  - name: after
+    dynamics: leo
+    end: 1 h
+# [timeline]

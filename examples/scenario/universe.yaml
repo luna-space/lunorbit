@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../../schema/universe.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The universe behind docs/guide/scenarios.md: the Earth with its shape and orientation, a spacecraft, the axes the
+# documents name, a J2 dynamics and a ground station.
+schema_version: 1
+kind: universe
+name: earth
+# [orientation]
+earth_orientation:
+  precession_nutation:
+    - ../../oracle/cache/tab5.2a.txt
+    - ../../oracle/cache/tab5.2b.txt
+    - ../../oracle/cache/tab5.2d.txt
+  eop: ../../oracle/independent/data/finals2000A_2026.txt
+# [orientation]
+# [bodies]
+bodies:
+  - name: Earth
+    gm: 398600.4415 km^3/s^2
+    radius: 6378.1363 km
+    j2: 1.0826359e-3
+    shape:
+      equatorial_radius: 6378.137 km
+      flattening: 0.0033528106647474805
+spacecraft:
+  - name: sat
+    thrusters:
+      - name: hall
+        thrust: 50 mN
+        specific_impulse: 1500 s
+# [bodies]
+# [axes]
+axes:
+  - name: date
+    type: equator
+    body: Earth
+  - name: itrf
+    type: body_fixed
+    body: Earth
+# [axes]
+# [dynamics]
+dynamics:
+  - name: j2
+    center: Earth
+    span:
+      start: 2026-01-01T00:00:00 TDB
+      end: 2026-01-08T00:00:00 TDB
+    forces:
+      - type: point_mass
+        body: Earth
+      - type: zonal_j2
+        body: Earth
+# [dynamics]
+# [stations]
+stations:
+  - name: kiruna
+    body: Earth
+    axes: itrf
+    latitude: 67.857 deg
+    longitude: 20.964 deg
+    height: 402 m
+    mask: 5 deg
+# [stations]

@@ -1,0 +1,73 @@
+# Changelog
+
+Versions follow the tags `vX.Y.Z`. Until 1.0.0 a release may change a public name of the Python interface (the
+names of `python/public_api.yaml`), and its section here says so; from 1.0.0 on a name leaves only through a release
+that warns first. The C++ headers may change between releases.
+
+## 0.86.0 (2027-01-01)
+
+The first public release, under the Mozilla Public License 2.0: Luna Space's flight dynamics engine (C++26) with its
+Python interface, its documents and its commands. `import lunorbit as lo`; the guide is in
+[docs/guide](docs/guide/README.md).
+
+- **Time** (`lunorbit.time`; `lo.Epoch`, `lo.DAY`, `lo.HOUR`, `lo.MINUTE`): one `Epoch`, held exactly in the scale
+  it was written in (UTC, TAI, TT, TDB, GPS), read from and written as text; the conversions between the scales,
+  grids of epochs.
+- **The universe** (`lunorbit.universe`; `lo.Universe`): bodies on SPK ephemerides with their constants from NAIF's
+  text kernels, gravity fields, the Earth's orientation (IAU 2006/2000A with the IERS's parameters), the Moon's
+  principal-axes and mean-Earth frames from binary PCK files, axes of a body, of its equator or turning with two
+  bodies, ground stations with their masks, spacecraft with their thrusters, and named dynamics. `state`, `rotation`
+  and `transform` at one epoch or at many.
+- **Dynamics**: point masses and third bodies, spherical harmonics, solid tides (IERS 2010), drag in an exponential
+  atmosphere or NRLMSISE-00 with space weather, solar radiation pressure with conical shadows of up to four
+  occulters, empirical accelerations constant or once per revolution, thrust; the circular restricted three-body
+  problem and the bicircular model.
+- **Orbits** (`lunorbit.orbits`): Keplerian, equinoctial and circular elements to and from states, in rows; the
+  anomalies; mean elements, averaged and analytical; Lambert's problem with every solution, and porkchop tables; a
+  patched conic.
+- **Flights** (`lunorbit.trajectory`; `lo.propagate`, `lo.Trajectory`): a trajectory of arcs, impulses and finite
+  burns between control points, flown by DOP853 with dense output, the shadow's contacts ending steps. A flight gives
+  its state, its mass and any function of them by name at one epoch or at many, a function's crossings and the
+  intervals over which a condition holds, and its partials to the start, to a parameter or to an epoch
+  (`flight.partials( of, to )`: forward-mode automatic differentiation by [lunad](https://github.com/luna-space/lunad),
+  a second pass over the first one's steps, on threads).
+- **Events** (`lunorbit.events`): eclipses and a station's contacts as sets of intervals (`Intervals`) with their
+  algebra.
+- **Problems** (`lunorbit.problem`; `lo.Problem`, `lo.solve`): a trajectory's free values with bounds and scales,
+  constraints at points and along arcs, an objective, solved by
+  [LUNOPT](https://github.com/luna-space/lunopt)'s sparse SQP on the flights' exact first derivatives; scans over a
+  value; first guesses as documents to review, burns from impulses.
+- **Periodic orbits** (`lunorbit.three_body`, `lunorbit.manifolds`): the libration points, Lyapunov and halo orbits
+  corrected and continued in families with their stability, a catalogue of Earth-Moon families as seeds, the orbits
+  taken to the ephemeris model; invariant manifolds, their sections and the free connections between planar orbits.
+- **Orbit determination** (`lunorbit.od`): batch least squares in square-root information form on GNSS navigation
+  fixes (CSV or SP3), with drag and empirical accelerations per segment, the antenna's offset, impulsive manoeuvres
+  and finite burns estimated, arcs chained on the previous one's covariance; the prediction with its covariance.
+- **Manoeuvre plans** (`lunorbit.plan`): burns placed on an orbit against targets in the mean elements, the phase
+  and the ground track, impulsive or finite, at the least delta-v.
+- **Products** (`lunorbit.products`): orbit files (CCSDS OEM with covariance; converted between the inertial and the
+  Earth-fixed frame, joined), a state as an OPM, a station's passes and pointing with the Doppler shift, a TLE or an
+  OMM fitted to an orbit (SGP4), orbit events (eclipses, node crossings, the ground track).
+- **Low-thrust transfer design** (`lunorbit.transfer`): averaged dynamics under a costate law with J2, J3, drag, the
+  Sun and the Moon; the fastest transfer or the least propellant for a given arrival, by collocation with exact
+  Hessians; thrust arcs and coasts, eclipses, path constraints, phases; the attitude along the transfer within a
+  body's rate and acceleration limits; the law flown in the full dynamics and solved again there by multiple
+  shooting; many samples of a commanded law flown at once. About the Earth or the Moon.
+- **Documents** (`lunorbit.config`): everything described reads from YAML text or a file and writes itself back
+  (`read`, `load`, `write`, `save`), with units in the values and the text as read kept; a wrong document's errors
+  come all at once, each at its key, with the nearest name suggested. JSON Schemas for each kind in `schema/`, a
+  reference page for each in [docs/reference](docs/reference/README.md), and tables of your own declared in Python.
+- **The engine's model** (`lunorbit.model`): the built model under a universe's dynamics, its propagation with
+  derivatives and in segments, for work below the flights.
+- **Data** (`lunorbit.data`): the public data files a universe names (ephemerides, constants, the Earth's
+  orientation, gravity fields, the Moon's frames, space weather), fetched from their publishers into a directory you
+  name and checked against their checksums. The wheel carries none of them.
+- **The commands**: `lunorbit-od`, `lunorbit-plan`, `lunorbit-passes`, `lunorbit-tle`, `lunorbit-events` and
+  `lunorbit-ephemeris`, each a run described by a YAML file with a result document, and `lunorbit-data`.
+- **On a GPU**: the partials' second pass, the collocation's points, the attitude's blocks and the samples' flights
+  on a CUDA device, in the wheels built with CUDA (`lo.cuda`, `lo.cuda_devices`).
+- **The guide** ([docs/guide](docs/guide/README.md)): getting started, a page per area, "Coming from GODOT-1" and
+  the commands. Its code is the programs of [examples/](examples), which the tests build, run and check;
+  `tools/check_docs.py` keeps the quoted code equal to them.
+- **The wheels**: Linux on x86-64 (manylinux_2_34), CPython 3.12 or later; NumPy the one dependency. The third parties'
+  notices and licences in `THIRD_PARTY_NOTICES.md` and `licenses/`.

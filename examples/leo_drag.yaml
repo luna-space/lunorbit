@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../schema/model.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The drag model of docs/guide/propagation.md, section 9: read by examples/propagation.cpp. The Earth-orientation
+# files are the IERS tables the build downloads into oracle/cache and an excerpt of finals2000A.
+# [drag-file]
+schema_version: 1
+bodies:
+  - name: Earth
+    naif_id: 399
+    gm: 398600.4415 km^3/s^2
+    radius: 6378.1363 km
+    j2: 1.0826359e-3
+    shape:
+      equatorial_radius: 6378.137 km
+      flattening: 0.0033528106647474805
+parameters:
+  - name: Cd
+    value: 2.2
+earth_orientation:
+  precession_nutation:
+    - ../oracle/cache/tab5.2a.txt
+    - ../oracle/cache/tab5.2b.txt
+    - ../oracle/cache/tab5.2d.txt
+  eop: ../oracle/independent/data/finals2000A_2026.txt
+dynamics:
+  name: leo_drag
+  center: Earth
+  span:
+    start: 2026-01-01T00:00:00 TDB
+    end: 2026-01-02T00:00:00 TDB
+  forces:
+    - type: point_mass
+      body: Earth
+    - type: zonal_j2
+      body: Earth
+    - type: drag
+      body: Earth
+      scale: Cd
+      area: 1 m^2
+      mass: 100 kg
+      cd: 1
+      atmosphere:
+        type: exponential
+        reference_height: 400 km
+        reference_density: 3.725e-12 kg/m^3
+        scale_height: 58.515 km
+# [drag-file]

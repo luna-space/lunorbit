@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../schema/run.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The OD run of docs/guide/orbit-determination.md, section 9, as a run file (spec 0018): the drag model of the guide
+# fitted to leo_fixes.csv, the fixes the guide simulates (its truth: Cd 2.6 in a denser atmosphere; 12 hours every
+# 30 s, 2 m of noise per axis, 1 % of them 100 m off, seed 42), with the state, Cd and empirical accelerations per
+# 90 minutes estimated; then 6 hours of prediction with a consider sigma on Cd, and the products.
+# [run-file]
+schema_version: 1
+name: leo_od
+model: leo_empirical.yaml
+arc:
+  start: 2026-01-01T00:00:00 GPS
+  end: 2026-01-01T12:00:00 GPS
+segments:
+  length: 90 min
+fixes:
+  files:
+    - leo_fixes.csv
+  sigma_r: 2 m
+estimated:
+  - name: Cd
+  - name: aR
+    per_segment: true
+    sigma: 1e-8
+  - name: aT
+    per_segment: true
+    sigma: 1e-8
+  - name: aN
+    per_segment: true
+    sigma: 1e-8
+prediction:
+  duration: 6 h
+  values:
+    - name: aR
+      value: 0
+    - name: aT
+      value: 0
+    - name: aN
+      value: 0
+  consider:
+    - name: Cd
+      sigma: 0.3
+products:
+  directory: products
+  oem:
+    file: leo_od.oem
+    object_name: EXAMPLE
+    originator: LUNORBIT
+# [run-file]

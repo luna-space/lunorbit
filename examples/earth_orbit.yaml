@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../schema/model.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The model of docs/guide/propagation.md, section 5: read by examples/propagation.cpp.
+# [model-file]
+schema_version: 1
+ephemerides:
+  - de432s.bsp
+bodies:
+  - name: Earth
+    naif_id: 399
+    gm: 398600.4415 km^3/s^2
+    radius: 6378.1363 km
+    j2: 1.0826359e-3
+  - name: Moon
+    naif_id: 301
+    gm: 4902.800066 km^3/s^2
+  - name: Sun
+    naif_id: 10
+    gm: 132712440041.93938 km^3/s^2
+dynamics:
+  name: earth_orbit
+  center: Earth
+  span:
+    start: 2026-01-01T00:00:00 TDB
+    end: 2026-01-02T00:00:00 TDB
+  forces:
+    - type: point_mass
+      body: Earth
+    - type: zonal_j2
+      body: Earth
+    - type: third_body
+      body: Moon
+      indirect_oblateness: true
+    - type: third_body
+      body: Sun
+      indirect_oblateness: true
+# [model-file]

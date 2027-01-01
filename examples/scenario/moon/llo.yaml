@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../../schema/trajectory.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The trajectory behind docs/guide/scenarios.md section 11: a polar orbit 100 km above the Moon on the day of the total
+# lunar eclipse of 2026-03-03, flown for a day in section 9's universe.
+# [trajectory]
+schema_version: 2
+kind: trajectory
+name: llo
+spacecraft: probe
+timeline:
+  - name: start
+    type: control
+    epoch: 2026-03-03T00:00:00 TDB
+    mass: 500 kg
+    orbit:
+      type: keplerian
+      center: Moon
+      frame: icrf
+      semi_major_axis: 1837.4 km
+      eccentricity: 0.001
+      inclination: 90 deg
+      node: 0 deg
+      argument_of_perigee: 0 deg
+      true_anomaly: 0 deg
+  - name: day
+    dynamics: ephemeris
+    end: 24 h
+# [trajectory]
