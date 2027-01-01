@@ -130,3 +130,15 @@ The image's container has a memory cap of its own (`LUNORBIT_WHEEL_MEMORY`, 64 G
 machine. nvcc compiles a file once for each of the wheel's six or seven device architectures, 2 to 7 GB each, so they
 go two at a time (`LUNORBIT_NVCC_THREADS`) and eight files side by side (`CMAKE_BUILD_PARALLEL_LEVEL`). Build the
 wheels on their own, not beside a gate.
+
+The container compiles through ccache (the image's, from EPEL), its directory kept on the host between the builds and
+shared by the three kinds: `LUNORBIT_WHEEL_CCACHE`, by default `lunorbit-wheel-ccache` in the user's cache directory,
+of `LUNORBIT_WHEEL_CCACHE_SIZE` at most (20 GB; the three kinds of one version take 0.2). The sources are at the same
+path in every container, and so are the build's requirements, which `tools/manylinux/build.sh` installs into an
+environment at a fixed path in the place of pip's isolated one (its directory has a new name each time, and nanobind's
+headers and sources with it: the binding's 28 units would never come from the cache). A unit that did not change is
+then not compiled again, whichever kind compiled it: the host's units are the same in the three kinds (all but
+three), the device's are each CUDA's own. Measured on 0.86.0, whose wheel with CUDA 13 is 194 units and the one
+without 127: from an empty cache the CUDA 13 build takes 23 minutes, the other two kinds after it 3 and 15, and with
+nothing changed the three take 28, 18 and 34 seconds, so that a wheel with its checks is four and a half minutes, most
+of it the longest regression class. For a build from nothing, point `LUNORBIT_WHEEL_CCACHE` at an empty directory.

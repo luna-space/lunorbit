@@ -12,6 +12,16 @@ mkdir -p /tmp/work
 tar -C /src --exclude=./build --exclude=./dist --exclude=./oracle/cache --exclude=./.cache -cf - . | tar -C /tmp/work -xf -
 cd /tmp/work
 export CMAKE_ARGS="-DCMAKE_TOOLCHAIN_FILE=/tmp/work/cmake/toolchains/gcc16.cmake -DCMAKE_MAKE_PROGRAM=/usr/bin/ninja-build -G Ninja"
+# The compiler's cache, where tools/build_wheel.sh mounted its directory at /ccache: the sources are at the same path
+# in every container and CCACHE_BASEDIR makes the paths under it relative, so a unit compiled once with the same
+# options is not compiled again, by a later build or by another kind's (the kinds' build directories are as deep).
+# The copies above are seconds old, which ccache would take for files still being written.
+if command -v ccache > /dev/null && [[ -d /ccache && -w /ccache ]]; then
+    export CCACHE_DIR=/ccache CCACHE_BASEDIR=/tmp/work CCACHE_MAXSIZE="${LUNORBIT_WHEEL_CCACHE_SIZE:-20G}"
+    export CCACHE_SLOPPINESS=include_file_ctime,include_file_mtime
+    CMAKE_ARGS+=" -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_CUDA_COMPILER_LAUNCHER=ccache"
+    ccache --zero-stats > /dev/null
+fi
 # GCC's unwinder the system's libgcc_s (LUNORBIT_SHARED_LIBGCC): -lgcc_s finds this linker script first, as RHEL's own GCC
 # and gcc-toolset find theirs: the system's libgcc_s.so.1 (GCC 11's, its symbol versions to GCC_7.0.0, which
 # manylinux_2_34 allows), and what it lacks (GCC 16's libgcc_s has GCC_12.0.0 to 14.0.0) from GCC 16's libgcc.a.
@@ -36,9 +46,23 @@ case "${LUNORBIT_WHEEL_CUDA:-0}" in
         ;;
 esac
 export CMAKE_BUILD_PARALLEL_LEVEL="${JOBS:-8}"
-/opt/python/cp312-cp312/bin/python -m pip wheel --no-deps -w /tmp/dist .
+# The build's requirements (pyproject.toml's) in an environment at a fixed path, and the build without pip's isolation:
+# pip would put them in a directory of a new name each time, and nanobind's headers and sources with them, so that the
+# binding's units (28 of 194) would never come from the cache. The container is the isolation.
+/opt/python/cp312-cp312/bin/python -m venv /tmp/build-env
+/tmp/build-env/bin/python - > /tmp/build-requirements.txt <<'PYTHON'
+import tomllib
+
+with open("pyproject.toml", "rb") as file:
+    print("\n".join(tomllib.load(file)["build-system"]["requires"]))
+PYTHON
+/tmp/build-env/bin/python -m pip install --quiet --disable-pip-version-check -r /tmp/build-requirements.txt
+/tmp/build-env/bin/python -m pip wheel --disable-pip-version-check --no-deps --no-build-isolation -w /tmp/dist .
 auditwheel repair --plat manylinux_2_34_x86_64 -w /out /tmp/dist/lunorbit-*.whl
 ls -la /out
+if [[ -n "${CCACHE_DIR:-}" ]]; then
+    ccache --show-stats | grep -E 'Hits|Misses|Uncacheable|Cache size' || true
+fi
 if [[ -r /sys/fs/cgroup/memory.peak ]]; then
     echo "the container's memory peak: $(($(cat /sys/fs/cgroup/memory.peak) / 1000000)) MB"
 fi

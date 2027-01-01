@@ -36,3 +36,7 @@ ENV LUNORBIT_GCC_ROOT=/opt/gcc-16.2
 
 # After GCC's layer, so that adding it did not rebuild GCC.
 RUN dnf install -y cuda-nvcc-12-9 cuda-cudart-devel-12-9 && dnf clean all
+
+# The compiler's cache (EPEL's ccache; tools/manylinux/build.sh uses it where tools/build_wheel.sh mounted a
+# directory for it). After the other layers, so that adding it rebuilt none of them.
+RUN dnf install -y ccache && dnf clean all

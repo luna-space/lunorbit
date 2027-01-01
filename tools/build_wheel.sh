@@ -33,6 +33,9 @@
 # The image's container has a memory cap of its own, LUNORBIT_WHEEL_MEMORY (64g, no swap), and 8 jobs
 # (CMAKE_BUILD_PARALLEL_LEVEL): a systemd scope around this script does not reach the container's processes. Over the
 # cap the build fails, not the machine. Not beside a gate: their memory adds up.
+# The container's compiles go through ccache, its directory kept on this machine between the builds and shared by
+# the three kinds (LUNORBIT_WHEEL_CCACHE, by default lunorbit-wheel-ccache in the user's cache directory; 20 GB at
+# most, LUNORBIT_WHEEL_CCACHE_SIZE): what did not change since the last build is not compiled again.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -84,9 +87,12 @@ if [[ "${LUNORBIT_WHEEL_MANYLINUX:-0}" == 1 ]]; then
     fi
     mkdir -p "${out}"
     memory=${LUNORBIT_WHEEL_MEMORY:-64g}
+    ccache=${LUNORBIT_WHEEL_CCACHE:-${XDG_CACHE_HOME:-${HOME}/.cache}/lunorbit-wheel-ccache}
+    mkdir -p "${ccache}"
     docker run --rm --cpuset-cpus "${LUNORBIT_WHEEL_CPUS:-0-24}" --memory "${memory}" --memory-swap "${memory}" \
         --user "$(id -u):$(id -g)" -e HOME=/tmp -e LUNORBIT_WHEEL_CUDA -e LUNORBIT_NVCC_THREADS -e JOBS="${CMAKE_BUILD_PARALLEL_LEVEL:-8}" \
-        -v "${PWD}:/src:ro" -v "${PWD}/${out}:/out" "${image}" bash /src/tools/manylinux/build.sh
+        -e LUNORBIT_WHEEL_CCACHE_SIZE -v "${PWD}:/src:ro" -v "${PWD}/${out}:/out" -v "${ccache}:/ccache" "${image}" \
+        bash /src/tools/manylinux/build.sh
 else
     uv build --wheel --python "${python_version}" --out-dir "${out}" .
 fi
