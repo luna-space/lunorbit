@@ -58,6 +58,8 @@ class OemHeader:
     @creation_date.setter
     def creation_date(self, arg: str, /) -> None: ...
 
+    def __repr__(self) -> str: ...
+
 class OemMetadata:
     """The metadata of an OEM segment (table 5-3)."""
 
@@ -147,6 +149,8 @@ class OemMetadata:
     @useable_stop_time.setter
     def useable_stop_time(self, arg: str | None, /) -> None: ...
 
+    def __repr__(self) -> str: ...
+
 class OemSegment:
     """
     A metadata block, its ephemeris data and its covariance data; states in REF_FRAME.
@@ -213,6 +217,8 @@ class OemSegment:
 
     def state(self, t: lunorbit._lunorbit.Epoch | str) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """The state at an Epoch (TDB) by the segment's Lagrange interpolation."""
+
+    def __repr__(self) -> str: ...
 
 class OemSegmentList:
     @overload
@@ -415,6 +421,11 @@ def _passes(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, station: s
 def _pointing(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, station: str, epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, light_time: str = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 5), order='C')]:
     """
     What a station sees of an orbit ephemeris message's orbit at epochs (spec 0022 (4)): a row an epoch of azimuth, elevation [rad], range [km], range rate [km/s] and light time [s]; see lunorbit.products.pointing.
+    """
+
+def _itrf_states(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, epochs: Sequence[lunorbit._lunorbit.Epoch | str] | None = ...) -> tuple[list[lunorbit._lunorbit.Epoch], Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')]]:
+    """
+    An orbit ephemeris message's orbit in ITRF, at its own time tags or at `epochs`: the epochs and the states, a row each [km, km/s]; see lunorbit.od.fixes_of.
     """
 
 def passes_schema() -> str:

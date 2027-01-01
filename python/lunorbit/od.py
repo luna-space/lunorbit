@@ -27,6 +27,7 @@ a state the estimate gives, flown by `trajectory.propagate`, is the estimate's o
 `earth_orientation` (the fixes are in ITRF). Units are the engine's: km, km/s, s, kg.
 
 The fixes: `FixSet` (`load` and `save` its file; `within`), `Sp3File` and `Sp3Satellite` (SP3-c and SP3-d),
+`fixes_of` (an orbit's, a flight's or an ephemeris message's: an operator's ephemeris fitted as a receiver's data are),
 `simulate_fixes` (an orbit's fixes with noise and outliers), `initial_state` (a state from the fixes alone).
 
 The estimate: `estimate`, `Estimated` (a parameter per arc, per segment or per step, with an a priori sigma),
@@ -46,6 +47,7 @@ command line reads it.
 files' users, until the model has its place in the interface.
 """
 
+from ._lunorbit import _products as _native
 from ._lunorbit._od import (
     Antenna,
     Consider,
@@ -90,6 +92,9 @@ from ._lunorbit._od import (
     segment_boundaries,
     simulate_fixes,
 )
+from ._lunorbit._products import Oem
+from ._lunorbit.trajectory import Flight
+from .products import _earth, _itrf_axes
 
 __all__ = [
     "Antenna",
@@ -127,6 +132,7 @@ __all__ = [
     "ThrustVector",
     "error_schema",
     "estimate",
+    "fixes_of",
     "initial_state",
     "read_error",
     "read_result",
@@ -135,3 +141,32 @@ __all__ = [
     "segment_boundaries",
     "simulate_fixes",
 ]
+
+
+def fixes_of(
+    orbit: Flight | Oem,
+    epochs=None,
+    *,
+    universe=None,
+    sigma_r: float = 0.0,
+    sigma_v: float = 0.0,
+    velocities: bool = False,
+) -> FixSet:
+    """The fixes an orbit gives (spec 0042 section 4.10 (5)): its positions in ITRF, with `velocities` its velocities
+    too, with the standard deviations per axis given [km, km/s], so that an operator's ephemeris is fitted as a
+    receiver's data are. `orbit` an `Oem` with its `universe`, in GCRF, EME2000 or ITRF, at its own time tags or at
+    `epochs` (interpolated as it says); or a flight at `epochs` (a list or a grid). The states as they are: no noise is
+    added (`simulate_fixes` adds it). The universe needs its `earth_orientation`."""
+    if isinstance(orbit, Oem):
+        if universe is None:
+            raise TypeError("an orbit ephemeris message needs `universe`: the Earth's orientation is its")
+        epochs, states = _native._itrf_states(orbit, universe, epochs)
+    elif isinstance(orbit, Flight):
+        if universe is not None:
+            raise TypeError("a flight brings its universe: leave `universe` out")
+        if epochs is None:
+            raise TypeError("a flight's fixes need `epochs`: a list, or a grid (lunorbit.time.grid)")
+        states = orbit.state(epochs, center=_earth(orbit.universe), axes=_itrf_axes(orbit.universe))
+    else:
+        raise TypeError(f"the orbit is a Flight or an Oem, not {type(orbit).__name__}")
+    return FixSet(epochs, states[:, :3], states[:, 3:] if velocities else None, sigma_r=sigma_r, sigma_v=sigma_v)

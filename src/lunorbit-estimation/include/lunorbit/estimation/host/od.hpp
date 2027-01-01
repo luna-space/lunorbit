@@ -839,7 +839,11 @@ inline void merge_manoeuvres( const OdProblem& p, Prepared& out )
         const Tdb tau = tdb_of( f.epochs[i] );
         if ( tau < p.t0 || p.t1 < tau )
         {
-            return std::unexpected{ error( std::format( "fix {} at {} is outside the arc", i, f.epochs[i] ) ) };
+            return std::unexpected{ error(
+                std::format(
+                    "fix {} at {} is outside the arc, {} to {}; keep those inside it (fixes_within; in Python, "
+                    "fixes.within( start, end ))",
+                    i, f.epochs[i], p.t0, p.t1 ) ) };
         }
         auto map = itrf_map( table, tau );
         if ( !map )

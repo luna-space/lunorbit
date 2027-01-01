@@ -250,5 +250,6 @@ void bind_scenario( nb::module_& m );
 
 // tables.cpp: each document kind's table document, for lunorbit.config (spec 0032 section 8.2).
 void bind_tables( nb::module_& m );
+void bind_printed( const nb::module_& m );
 
 } // namespace lunorbit_python

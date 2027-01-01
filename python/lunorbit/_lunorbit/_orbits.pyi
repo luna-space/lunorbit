@@ -79,7 +79,7 @@ def _lambert_rows(r1: Annotated[NDArray[numpy.float64], dict(shape=(None, 3), or
 class KeplerianOrbit:
     """An orbit by its Keplerian elements about a body."""
 
-    def __init__(self, *, center: str = ..., frame: str = ..., semi_major_axis: lunorbit._lunorbit.trajectory.Adjustable | None = None, periapsis_radius: lunorbit._lunorbit.trajectory.Adjustable | None = None, eccentricity: lunorbit._lunorbit.trajectory.Adjustable = ..., inclination: lunorbit._lunorbit.trajectory.Adjustable = ..., node: lunorbit._lunorbit.trajectory.Adjustable = ..., argument_of_perigee: lunorbit._lunorbit.trajectory.Adjustable = ..., true_anomaly: lunorbit._lunorbit.trajectory.Adjustable = ...) -> None: ...
+    def __init__(self, *, center: str = ..., frame: str = ..., semi_major_axis: lunorbit._lunorbit.trajectory.Adjustable | str | dict | None = None, periapsis_radius: lunorbit._lunorbit.trajectory.Adjustable | str | dict | None = None, eccentricity: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., inclination: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., node: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., argument_of_perigee: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., true_anomaly: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ...) -> None: ...
 
     @property
     def center(self) -> str:
@@ -100,7 +100,7 @@ class KeplerianOrbit:
         """Semi-major axis, negative beyond e = 1; or 'periapsis_radius'. [km]"""
 
     @semi_major_axis.setter
-    def semi_major_axis(self, arg: lunorbit._lunorbit.trajectory.Adjustable | None, /) -> None: ...
+    def semi_major_axis(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict | None, /) -> None: ...
 
     @property
     def periapsis_radius(self) -> lunorbit._lunorbit.trajectory.Adjustable | None:
@@ -109,42 +109,42 @@ class KeplerianOrbit:
         """
 
     @periapsis_radius.setter
-    def periapsis_radius(self, arg: lunorbit._lunorbit.trajectory.Adjustable | None, /) -> None: ...
+    def periapsis_radius(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict | None, /) -> None: ...
 
     @property
     def eccentricity(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """Eccentricity, 0 or more (not 1 with a semi-major axis). [1]"""
 
     @eccentricity.setter
-    def eccentricity(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def eccentricity(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def inclination(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """Inclination, 0 to 180 deg. [rad]"""
 
     @inclination.setter
-    def inclination(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def inclination(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def node(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """Right ascension of the ascending node. [rad]"""
 
     @node.setter
-    def node(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def node(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def argument_of_perigee(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """Argument of perigee. [rad]"""
 
     @argument_of_perigee.setter
-    def argument_of_perigee(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def argument_of_perigee(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def true_anomaly(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """True anomaly, inside the asymptotes beyond e = 1. [rad]"""
 
     @true_anomaly.setter
-    def true_anomaly(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def true_anomaly(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -197,7 +197,7 @@ class CartesianOrbit:
     A Cartesian state about a body (spec 0032 section 10.1): the position in its axes and the velocity relative to them (the transport term where the axes turn; axes fixed at an epoch, and ICRF's, give inertial components).
     """
 
-    def __init__(self, *, center: str = ..., frame: str = ..., x: lunorbit._lunorbit.trajectory.Adjustable = ..., y: lunorbit._lunorbit.trajectory.Adjustable = ..., z: lunorbit._lunorbit.trajectory.Adjustable = ..., vx: lunorbit._lunorbit.trajectory.Adjustable = ..., vy: lunorbit._lunorbit.trajectory.Adjustable = ..., vz: lunorbit._lunorbit.trajectory.Adjustable = ...) -> None: ...
+    def __init__(self, *, center: str = ..., frame: str = ..., x: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., y: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., z: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., vx: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., vy: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., vz: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ...) -> None: ...
 
     @property
     def center(self) -> str:
@@ -218,42 +218,42 @@ class CartesianOrbit:
         """The position's x. [km]"""
 
     @x.setter
-    def x(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def x(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def y(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """The position's y. [km]"""
 
     @y.setter
-    def y(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def y(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def z(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """The position's z. [km]"""
 
     @z.setter
-    def z(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def z(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def vx(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """The velocity's x, relative to the axes. [km/s]"""
 
     @vx.setter
-    def vx(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def vx(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def vy(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """The velocity's y, relative to the axes. [km/s]"""
 
     @vy.setter
-    def vy(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def vy(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def vz(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """The velocity's z, relative to the axes. [km/s]"""
 
     @vz.setter
-    def vz(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def vz(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -306,7 +306,7 @@ class AsymptoteOrbit:
     A hyperbola about a body by its asymptote (spec 0036 section 2.2): the periapsis radius, the speed at infinity, the asymptote's direction in the frame's axes, the angle of B in the B-plane from T (along S x z) towards R, and the true anomaly.
     """
 
-    def __init__(self, *, center: str = ..., frame: str = ..., direction: str = 'incoming', periapsis_radius: lunorbit._lunorbit.trajectory.Adjustable = ..., v_infinity: lunorbit._lunorbit.trajectory.Adjustable = ..., right_ascension: lunorbit._lunorbit.trajectory.Adjustable = ..., declination: lunorbit._lunorbit.trajectory.Adjustable = ..., b_plane_angle: lunorbit._lunorbit.trajectory.Adjustable = ..., true_anomaly: lunorbit._lunorbit.trajectory.Adjustable = ...) -> None: ...
+    def __init__(self, *, center: str = ..., frame: str = ..., direction: str = 'incoming', periapsis_radius: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., v_infinity: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., right_ascension: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., declination: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., b_plane_angle: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., true_anomaly: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ...) -> None: ...
 
     @property
     def center(self) -> str:
@@ -336,42 +336,42 @@ class AsymptoteOrbit:
         """Periapsis radius. [km]"""
 
     @periapsis_radius.setter
-    def periapsis_radius(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def periapsis_radius(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def v_infinity(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """Speed at infinity. [km/s]"""
 
     @v_infinity.setter
-    def v_infinity(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def v_infinity(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def right_ascension(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """The asymptote's right ascension. [rad]"""
 
     @right_ascension.setter
-    def right_ascension(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def right_ascension(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def declination(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """The asymptote's declination, -90 to 90 deg. [rad]"""
 
     @declination.setter
-    def declination(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def declination(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def b_plane_angle(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """The angle of B from T towards R. [rad]"""
 
     @b_plane_angle.setter
-    def b_plane_angle(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def b_plane_angle(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def true_anomaly(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """True anomaly, 0 at the periapsis. [rad]"""
 
     @true_anomaly.setter
-    def true_anomaly(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def true_anomaly(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     def __repr__(self) -> str: ...
 

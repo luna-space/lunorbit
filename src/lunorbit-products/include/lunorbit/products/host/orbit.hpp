@@ -3,9 +3,9 @@
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #pragma once
 // The orbit products are computed from (spec 0022, "The satellite" and "Light time"): an OEM's segments, each with its
-// span in TDB and its frame (GCRF or ITRF), interpolated with its own Lagrange degree (spec 0017) and never across a
-// segment break (a burn, spec 0019); the state in ICRF or ITRF through the Earth orientation table (spec 0011) when
-// one is given; the line of sight from a station, geometric or with the light time solved, eqs. (2), (8), (9).
+// span in TDB and its frame (GCRF, EME2000 or ITRF), interpolated with its own Lagrange degree (spec 0017) and never
+// across a segment break (a burn, spec 0019); the state in ICRF or ITRF through the Earth orientation table (spec 0011)
+// when one is given; the line of sight from a station, geometric or with the light time solved, eqs. (2), (8), (9).
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -22,6 +22,7 @@
 #include "lunorbit/time_frames/axes.hpp"
 #include "lunorbit/time_frames/duration.hpp"
 #include "lunorbit/time_frames/earth_orientation.hpp"
+#include "lunorbit/time_frames/eme2000.hpp"
 #include "lunorbit/time_frames/epoch.hpp"
 #include "lunorbit/time_frames/host/format.hpp"
 #include "lunorbit/time_frames/host/oem.hpp"
@@ -83,6 +84,7 @@ struct OrbitSegment
     Tdb start{};
     Tdb stop{};
     bool itrf{ false };
+    bool eme2000{ false }; // else the GCRF's axes, which ICRF's are
 };
 
 // The line of sight from a station to the satellite (spec 0022 (2), (9)): rho and its rate in ITRF [km, km/s], the
@@ -120,8 +122,8 @@ inline const Duration slack = Duration::from_microseconds( 1 );
 class Orbit
 {
 public:
-    // The segments in time order; each in GCRF or ITRF (with the table, both work; without one, only ITRF and only
-    // geometric sights).
+    // The segments in time order; each in GCRF, EME2000 or ITRF (with the table, each works; without one, only ITRF and
+    // only geometric sights).
     // A temporary OEM would not outlive the orbit.
     static std::expected< Orbit, Error > of(
         const time_frames::Oem&& oem,
@@ -139,7 +141,8 @@ public:
             const bool itrf = frame.starts_with( "ITRF" );
             if ( !itrf && frame != "GCRF" && frame != "ICRF" && frame != "EME2000" )
             {
-                return std::unexpected{ error( std::format( "the frame '{}': GCRF or ITRF", s.metadata.ref_frame ) ) };
+                return std::unexpected{ error(
+                    std::format( "the frame '{}': GCRF, EME2000 or ITRF", s.metadata.ref_frame ) ) };
             }
             if ( !itrf && !table )
             {
@@ -165,7 +168,9 @@ public:
             {
                 return std::unexpected{ error( "the segments are not in time order" ) };
             }
-            out.segments_.push_back( OrbitSegment{ .oem = &s, .start = *start, .stop = *stop, .itrf = itrf } );
+            out.segments_.push_back(
+                OrbitSegment{
+                    .oem = &s, .start = *start, .stop = *stop, .itrf = itrf, .eme2000 = frame == "EME2000" } );
         }
         if ( out.segments_.empty() )
         {
@@ -228,7 +233,7 @@ public:
         return *r;
     }
 
-    // The state in the segment's own frame at t.
+    // The state at t in the segment's frame: ITRF, or ICRF (one in EME2000 turned by the frame bias).
     [[nodiscard]] std::expected< Vec6d, Error > own( std::size_t k, const Tdb& t ) const
     {
         const OrbitSegment& s = segments_[k];
@@ -237,7 +242,15 @@ public:
         {
             return std::unexpected{ tag.error() };
         }
-        return time_frames::interpolate( *s.oem, *tag );
+        auto x = time_frames::interpolate( *s.oem, *tag );
+        if ( x && s.eme2000 )
+        {
+            const Mat3d bias = time_frames::gcrf_to_eme2000();
+            Vec6d turned;
+            turned << bias.transpose() * x->head< 3 >(), bias.transpose() * x->tail< 3 >();
+            *x = turned;
+        }
+        return x;
     }
 
     [[nodiscard]] std::expected< Vec6d, Error > icrf( std::size_t k, const Tdb& t ) const

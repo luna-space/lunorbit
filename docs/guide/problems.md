@@ -213,4 +213,10 @@ another, `solution.scenario.save("answer.yaml")`.
 - A universe keeps what its files are read into, and a solution's universe shares it: many solves and flights in one
   universe read its files once. The answer has a universe of its own because a universe has free values too (a
   thruster's thrust).
+- Any field takes what its key holds in a document: `entry.delta_v = "10 m/s in (0 m/s, 100 m/s) | 1 m/s"`,
+  `KeplerianOrbit( ..., semi_major_axis="7000 km" )`, `pb.Problem( objective="minimise epoch @ kick.start",
+  constraints={ "up": "Earth.radius = 7000 km @ after.end" } )`. A number is in the internal unit; a constraint's own
+  values (`constraint.equal`) are numbers alone, in its function's unit.
+- `solution.fly()` flies the answer, `scenario.fly()` a scenario as it stands. With nothing free a solve flies and reads
+  its rows: `"converged"` where they are met, `"infeasible"` where one is not.
 - A value read from an answer is in internal units; written to a document it is in the units it was read in.

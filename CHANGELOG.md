@@ -4,6 +4,23 @@ Versions follow the tags `vX.Y.Z`. Until 1.0.0 a release may change a public nam
 names of `python/public_api.yaml`), and its section here says so; from 1.0.0 on a name leaves only through a release
 that warns first. The C++ headers may change between releases.
 
+## 0.89.0 (2027-01-01)
+
+- **A field takes what its key holds in a document**: `semi_major_axis="7000 km"`, `entry.delta_v = "10 m/s in (0 m/s,
+  100 m/s) | 1 m/s"`, `Problem( objective="minimise epoch @ kick.start", constraints={ "up": "Earth.radius = 7000 km @
+  after.end" } )`; `Control` and `Impulse` too. A number stays the internal unit's; a text that does not read is a
+  `ValueError` with the field and the reason.
+- **An operator's ephemeris fitted**: `od.fixes_of( message, universe=..., sigma_r=... )` gives the fixes of an orbit
+  ephemeris message, or of a flight. `od.estimate`'s `end` and `predict`'s `until` may be a length from the start,
+  `"12 h"` or seconds.
+- `propagate( ..., "6 h" )` ends where `21600.0` does, at the start's epoch plus six hours. It counted in TDB, 4
+  microseconds less from a start in UTC, and the flight refused its state at `START + 6 h`.
+- **`solution.fly()` and `scenario.fly()`**, and `problem.constraints["up"]` by name.
+- **Every public class has a printed form**: 51 printed as an object at an address.
+- A solve with nothing free whose rows are not met stops as `"infeasible"`, not `"converged"`.
+- A message in EME2000 was read as one in the GCRF by the passes, the pointing, the TLE fit and the events: its states
+  are now turned by the frame bias (23 mas: 0.8 m at 7000 km, 4.7 m at the geostationary radius).
+
 ## 0.88.0 (2027-01-01)
 
 What an ordinary day's scripts asked for, and did not get:

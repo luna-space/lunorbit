@@ -212,6 +212,7 @@ lunorbit.od:
   ThrustVector: od
   error_schema: od
   estimate: od
+  fixes_of: od
   initial_state: od
   read_error: od
   read_result: od

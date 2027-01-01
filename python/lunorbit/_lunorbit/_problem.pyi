@@ -62,6 +62,8 @@ class SqpIteration:
 
     def __str__(self) -> str: ...
 
+    def __repr__(self) -> str: ...
+
 def sqp_heading() -> str:
     """The heading of the SQP's log, above str( SqpIteration )'s lines."""
 
@@ -82,6 +84,8 @@ class SqpConstraintReport:
     @property
     def price(self) -> float: ...
 
+    def __repr__(self) -> str: ...
+
 class SqpUnknownReport:
     """
     An unknown in the diagnosis: name, value, residual (its stationarity residual, relative; at a bound the bound's multiplier), bound ('lower', 'upper' or '').
@@ -98,6 +102,8 @@ class SqpUnknownReport:
 
     @property
     def bound(self) -> str: ...
+
+    def __repr__(self) -> str: ...
 
 class SqpConstraintFamily:
     """
@@ -122,6 +128,8 @@ class SqpConstraintFamily:
     @property
     def priciest(self) -> str: ...
 
+    def __repr__(self) -> str: ...
+
 class SqpUnknownFamily:
     """
     A family of unknowns: count, at_bounds, the largest stationarity residual (relative) and which.
@@ -141,6 +149,8 @@ class SqpUnknownFamily:
 
     @property
     def unsettled(self) -> str: ...
+
+    def __repr__(self) -> str: ...
 
 class SqpDiagnosis:
     """
@@ -181,6 +191,8 @@ class SqpDiagnosis:
     def unused(self) -> list[str]: ...
 
     def __str__(self) -> str: ...
+
+    def __repr__(self) -> str: ...
 
 class ArcPoint:
     """
@@ -296,7 +308,7 @@ class Constraint:
     A constraint: a function at a point or over an arc within its relation, its values in the function's unit (spec 0032 sections 1.3, 7.4, 7.5).
     """
 
-    def __init__(self, *, name: str = '', function: str = 'semi_major_axis', body: str | None = None, station: str | None = None, axes: str | None = None, mean: bool = False, equal: float | None = None, min: float | None = None, max: float | None = None, at: ArcPoint | None = None, since: ArcPoint | None = None, over: str | None = None, tolerance: float | None = None, places: float | None = None) -> None: ...
+    def __init__(self, *, name: str = '', function: str = 'semi_major_axis', body: str | None = None, station: str | None = None, axes: str | None = None, mean: bool = False, equal: float | None = None, min: float | None = None, max: float | None = None, at: ArcPoint | str | dict | None = None, since: ArcPoint | str | dict | None = None, over: str | None = None, tolerance: float | None = None, places: float | None = None) -> None: ...
 
     @property
     def name(self) -> str:
@@ -368,7 +380,7 @@ class Constraint:
         """The point at which it holds."""
 
     @at.setter
-    def at(self, arg: ArcPoint | None, /) -> None: ...
+    def at(self, arg: ArcPoint | str | dict | None, /) -> None: ...
 
     @property
     def since(self) -> ArcPoint | None:
@@ -377,7 +389,7 @@ class Constraint:
         """
 
     @since.setter
-    def since(self, arg: ArcPoint | None, /) -> None: ...
+    def since(self, arg: ArcPoint | str | dict | None, /) -> None: ...
 
     @property
     def over(self) -> str | None:
@@ -468,6 +480,10 @@ class ConstraintList:
     @overload
     def __getitem__(self, arg: slice, /) -> ConstraintList: ...
 
+    @overload
+    def __getitem__(self, name: str) -> Constraint:
+        """The entry of that name."""
+
     def clear(self) -> None:
         """Remove all items from list."""
 
@@ -495,12 +511,21 @@ class ConstraintList:
     @overload
     def __delitem__(self, arg: slice, /) -> None: ...
 
+    @overload
+    def __contains__(self, name: str) -> bool: ...
+
+    @overload
+    def __contains__(self, other: object) -> bool: ...
+
+    def names(self) -> list[str]:
+        """The entries' names, in their order."""
+
 class Matching:
     """
     The tolerances of the rows that hold a meeting's two sides together (spec 0032 section 7.2).
     """
 
-    def __init__(self, *, at: str | None = None, elements: str = 'cartesian', position: float | None = None, velocity: float | None = None, tolerance: float | None = None, mass: float = 0.001, epoch: float = 0.001) -> None: ...
+    def __init__(self, *, at: str | None = None, elements: str = 'cartesian', position: float | str | None = None, velocity: float | str | None = None, tolerance: float | str | None = None, mass: float | str = 0.001, epoch: float | str = 0.001) -> None: ...
 
     @property
     def at(self) -> str | None:
@@ -523,14 +548,14 @@ class Matching:
         """Cartesian: the position's tolerance. [km]"""
 
     @position.setter
-    def position(self, arg: float | None, /) -> None: ...
+    def position(self, arg: float | str | None, /) -> None: ...
 
     @property
     def velocity(self) -> float | None:
         """Cartesian: the velocity's tolerance. [km/s]"""
 
     @velocity.setter
-    def velocity(self, arg: float | None, /) -> None: ...
+    def velocity(self, arg: float | str | None, /) -> None: ...
 
     @property
     def tolerance(self) -> float | None:
@@ -539,21 +564,21 @@ class Matching:
         """
 
     @tolerance.setter
-    def tolerance(self, arg: float | None, /) -> None: ...
+    def tolerance(self, arg: float | str | None, /) -> None: ...
 
     @property
     def mass(self) -> float:
         """The mass's tolerance; none: 1 g. [kg]"""
 
     @mass.setter
-    def mass(self, arg: float, /) -> None: ...
+    def mass(self, arg: float | str, /) -> None: ...
 
     @property
     def epoch(self) -> float:
         """The epoch's tolerance; none: 1 ms. [s]"""
 
     @epoch.setter
-    def epoch(self, arg: float, /) -> None: ...
+    def epoch(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -644,7 +669,7 @@ class MatchingList:
 class Solver:
     """LUNOPT's settings (spec 0032 section 7.5)."""
 
-    def __init__(self, *, max_iterations: int = 200, max_seconds: float | None = None, optimality: float = 1e-06, step_tolerance: float = 1e-09, objective_scale: float = 0.0, fallback: bool = True, update: str = 'limited_bfgs', memory: int = 6, threads: int = 0, place_rounds: int = 2, feasible_first: bool = False, arrival_margin: float = 0.0) -> None: ...
+    def __init__(self, *, max_iterations: int = 200, max_seconds: float | str | None = None, optimality: float = 1e-06, step_tolerance: float = 1e-09, objective_scale: float = 0.0, fallback: bool = True, update: str = 'limited_bfgs', memory: int = 6, threads: int = 0, place_rounds: int = 2, feasible_first: bool = False, arrival_margin: float | str = 0.0) -> None: ...
 
     @property
     def max_iterations(self) -> int:
@@ -658,7 +683,7 @@ class Solver:
         """The time limit; none: no limit. [s]"""
 
     @max_seconds.setter
-    def max_seconds(self, arg: float | None, /) -> None: ...
+    def max_seconds(self, arg: float | str | None, /) -> None: ...
 
     @property
     def optimality(self) -> float:
@@ -736,7 +761,7 @@ class Solver:
         """
 
     @arrival_margin.setter
-    def arrival_margin(self, arg: float, /) -> None: ...
+    def arrival_margin(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -774,7 +799,7 @@ class Problem:
     A lunorbit problem: the objective, the constraints at a trajectory's points and over its arcs, the matching of its meetings and the solver's settings (spec 0032 section 7.5). Its unknowns are the trajectory's free values.
     """
 
-    def __init__(self, *, name: str = '', objective: Objective | None = None, constraints: ConstraintList | Sequence[Constraint] = ..., matching: Matching | None = None, matches: MatchingList | Sequence[Matching] = ..., solver: Solver = ...) -> None: ...
+    def __init__(self, *, name: str = '', objective: Objective | str | dict | None = None, constraints: ConstraintList | Sequence[Constraint] | dict[str, str | dict] = ..., matching: Matching | dict | None = None, matches: MatchingList | Sequence[Matching] | Sequence[str | dict] = ..., solver: Solver | dict = ...) -> None: ...
 
     @property
     def name(self) -> str:
@@ -790,7 +815,7 @@ class Problem:
         """
 
     @objective.setter
-    def objective(self, arg: Objective | None, /) -> None: ...
+    def objective(self, arg: Objective | str | dict | None, /) -> None: ...
 
     @property
     def constraints(self) -> ConstraintList:
@@ -799,28 +824,28 @@ class Problem:
         """
 
     @constraints.setter
-    def constraints(self, arg: ConstraintList, /) -> None: ...
+    def constraints(self, arg: ConstraintList | dict[str, str | dict], /) -> None: ...
 
     @property
     def matching(self) -> Matching | None:
         """The matching of the trajectory's meetings; required where it has one."""
 
     @matching.setter
-    def matching(self, arg: Matching | None, /) -> None: ...
+    def matching(self, arg: Matching | dict | None, /) -> None: ...
 
     @property
     def matches(self) -> MatchingList:
         """The matching at one meeting each, in place of 'matching' there."""
 
     @matches.setter
-    def matches(self, arg: MatchingList, /) -> None: ...
+    def matches(self, arg: MatchingList | Sequence[str | dict], /) -> None: ...
 
     @property
     def solver(self) -> Solver:
         """LUNOPT's settings; none: its defaults."""
 
     @solver.setter
-    def solver(self, arg: Solver, /) -> None: ...
+    def solver(self, arg: Solver | dict, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -984,10 +1009,17 @@ class PlaceExcursion:
     @property
     def excess(self) -> float: ...
 
+    def __repr__(self) -> str: ...
+
 class Solution:
     """
     A solved scenario: the descriptions at the answer, its variables there, why the solver stopped, the iterations and the history over the rounds, the objective's function at its point, each row by name (the linear rows last), the rows' Jacobian by the variables there (`jacobian`, a row each of `rows`, a column each of `variables`, internal units), the rounds that added places and the largest excursion left between the places; `scenario` the answer with the solved scenario's problem and texts, to write. The answer's universe shares what the solved one keeps of its files, so a flight of the answer reads none again.
     """
+
+    def fly(self, *, rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., partials: bool = ..., nodes: int = ..., device: str = ..., dense: bool = ...) -> lunorbit._lunorbit.trajectory.Flight:
+        """
+        The answer's trajectory flown in its universe: its Flight. Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or until its event (spec 0032 section 6.4); the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each end's and each meeting's partials by the variables (section 6.5): `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's files are read into is kept by the universe for the next call (spec 0042 section 4.2).
+        """
 
     @property
     def universe(self, /) -> lunorbit._lunorbit.universe.Universe: ...
@@ -1115,6 +1147,11 @@ class Scenario:
     def __setstate__(self, arg: tuple, /) -> None: ...
 
     def __repr__(self) -> str: ...
+
+    def fly(self, *, rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., partials: bool = ..., nodes: int = ..., device: str = ..., dense: bool = ...) -> lunorbit._lunorbit.trajectory.Flight:
+        """
+        Its trajectory flown in its universe, its problem left aside: its Flight. Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or until its event (spec 0032 section 6.4); the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each end's and each meeting's partials by the variables (section 6.5): `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's files are read into is kept by the universe for the next call (spec 0042 section 4.2).
+        """
 
 def solve(universe: lunorbit._lunorbit.universe.Universe, trajectory: lunorbit._lunorbit.trajectory.Trajectory, problem: Problem | None = ..., *, rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., nodes: int = ..., device: str = ..., progress: Callable | None = ..., linear: Sequence[LinearRow] = ...) -> Solution:
     """

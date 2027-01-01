@@ -21,6 +21,7 @@
 #include "lunorbit/math/dual.hpp"
 #include "lunorbit/math/eigen.hpp"
 #include "lunorbit/time_frames/axes.hpp"
+#include "lunorbit/time_frames/eme2000.hpp"
 #include "lunorbit/time_frames/host/text_kernel.hpp"
 #include "lunorbit/time_frames/spk.hpp"
 #include "lunorbit/time_frames/spk_chain.hpp"
@@ -204,6 +205,20 @@ TEST_CASE( "Axes: rates and epoch partials (spec 0008 test 4)", "[axes]" )
             }
         }
     }
+}
+
+// Against US Naval Observatory Circular 179 (Kaplan 2005), eq. (3.4): the matrix to the second order in the offsets.
+TEST_CASE( "Axes: EME2000 against the GCRF, the frame bias (spec 0042 4.10)", "[axes]" )
+{
+    const Mat3d b = tf::gcrf_to_eme2000();
+    const double a = -14.6 / 206'264'806.247; // the circular's milliarcseconds in a radian
+    const double x = -16.6170 / 206'264'806.247;
+    const double e = -6.8192 / 206'264'806.247;
+    const Mat3d published{ { 1.0 - 0.5 * ( a * a + x * x ), a, -x },
+                           { -a - e * x, 1.0 - 0.5 * ( a * a + e * e ), -e },
+                           { x - e * a, e + x * a, 1.0 - 0.5 * ( e * e + x * x ) } };
+    CHECK( ( b - published ).cwiseAbs().maxCoeff() < 1e-15 );
+    CHECK( ( b * b.transpose() - Mat3d::Identity() ).cwiseAbs().maxCoeff() < 1e-15 );
 }
 
 TEST_CASE( "Text kernels: syntax and errors (spec 0008 test 5)", "[axes][kernel]" )

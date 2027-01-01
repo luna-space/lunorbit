@@ -20,7 +20,8 @@ spacecraft with a chemical and a Hall thruster, the Earth's equator and its body
 stations. Its one dynamics, `leo`, has the field, the two third bodies and the drag. How to write a universe is
 [the scenario documents' page](scenarios.md), section 1; the design of what follows is spec 0042, section 4.3.
 
-Values are in the internal units throughout: km, km/s, kg, s and rad.
+Values are in the internal units throughout: km, km/s, kg, s and rad. A text with a unit is taken as a document's is
+(`semi_major_axis="7000 km"`).
 
 ## 1. An orbit flown from its elements
 
@@ -50,8 +51,9 @@ the epoch an `Epoch` of any scale or its text ([the time page](time.md)). The dy
 `dynamics=` names another, and so the spacecraft. The mass is needed where it acts, here for the drag; where nothing
 depends on it, it can be left out, and the universe needs no spacecraft.
 
-A number of seconds for `until` ends the flight at `epoch + seconds`, counted in the epoch's own scale: three days
-after a UTC midnight is a UTC midnight. The dynamics run in TDB, so the flight above is printed in TDB.
+A length for `until`, in seconds or as a text with its unit (`"3 d"`), ends the flight at `epoch + seconds`, counted
+in the epoch's own scale: three days after a UTC midnight is a UTC midnight. The dynamics run in TDB, so the flight
+above is printed in TDB.
 
 ## 2. Where the spacecraft is
 
@@ -152,11 +154,10 @@ print(f"to the next ascending node {minutes:.2f} min; an hour back: {back.start.
 to the next ascending node 94.54 min; an hour back: 2026-02-28T23:00:00 UTC
 ```
 
-`until` is an epoch, a number of seconds, or an arc's end as a trajectory writes it: a time with its unit (`"3 d"`),
-or an event (`"apogee"`, `"ascending_node(equator)"`, `"Moon.radial_velocity = 0 km/s rising"`: any function
-reaching a value). An epoch before the start, a negative number of seconds or `backward=True` flies back from the
-state; the flight's `start` is always its earliest end and `end` its latest, and the control point of a flight flown
-backward is named `end`.
+`until` is an epoch, a length (seconds or a text, `"3 d"`), or an event as a trajectory writes an arc's end
+(`"apogee"`, `"ascending_node(equator)"`, `"Moon.radial_velocity = 0 km/s rising"`: any function reaching a value). An
+epoch before the start, a negative number of seconds or `backward=True` flies back from the state; the flight's `start`
+is always its earliest end and `end` its latest, and the control point of a flight flown backward is named `end`.
 
 <!-- example: examples/orbit.py#document -->
 ```python

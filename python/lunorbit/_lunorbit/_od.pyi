@@ -65,6 +65,8 @@ class Prediction:
         The prediction over [start, stop] as an OEM of one segment (spec 0017, 'The product'): time tags every `step` seconds (a whole number) of `time_system` (UTC, TAI, TT, GPS or TDB), states in GCRF or ITRF (REF_FRAME `itrf_name`), a covariance at every `covariance_every`-th tag in RTN or REF_FRAME, LAGRANGE interpolation of the degree (0: none); creation_date (UTC, text) defaults to now.
         """
 
+    def __repr__(self) -> str: ...
+
 class Sp3Satellite:
     """The records of one satellite of an SP3 file."""
 
@@ -89,6 +91,8 @@ class Sp3Satellite:
         """
         The records as fixes in ITRF (the file's frame taken as ITRF), with standard deviations [km, km/s].
         """
+
+    def __repr__(self) -> str: ...
 
 class Sp3File:
     """An SP3-c or SP3-d file: header fields and satellites."""
@@ -121,6 +125,8 @@ class Sp3File:
     def satellites(self) -> list[Sp3Satellite]: ...
 
     def satellite(self, id: str) -> Sp3Satellite: ...
+
+    def __repr__(self) -> str: ...
 
 class FixSet:
     """
@@ -168,6 +174,8 @@ class FixSet:
 
     def save(self, path: str | os.PathLike) -> None:
         """The fixes written as a fixes file (spec 0018), which load reads back."""
+
+    def __repr__(self) -> str: ...
 
 @overload
 def simulate_fixes(universe: lunorbit._lunorbit.universe.Universe, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit, epoch: lunorbit._lunorbit.Epoch | str, epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., sigma_r: float = ..., sigma_v: float = ..., velocities: bool = ..., outlier_fraction: float = ..., outlier_size: float = ..., antenna: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., seed: int = ...) -> FixSet:
@@ -262,6 +270,8 @@ class Manoeuvre:
     def specific_impulse(self) -> float:
         """s; 0: none."""
 
+    def __repr__(self) -> str: ...
+
 class ManoeuvreResult:
     """A manoeuvre as estimated or applied (spec 0019)."""
 
@@ -291,6 +301,8 @@ class ManoeuvreResult:
     def mass(self) -> float:
         """The mass after the burn [kg]; 0 where the arc models no change."""
 
+    def __repr__(self) -> str: ...
+
 class SegmentStatistics:
     """The position residuals of the fixes used in one segment, in RTN [km]."""
 
@@ -309,6 +321,8 @@ class SegmentStatistics:
     @property
     def residual_mean_rtn(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
 
+    def __repr__(self) -> str: ...
+
 class Iteration:
     """One Gauss-Newton iteration."""
 
@@ -323,6 +337,8 @@ class Iteration:
     @property
     def step(self) -> float:
         """Its largest step in formal standard deviations."""
+
+    def __repr__(self) -> str: ...
 
 class OdResult:
     """
@@ -441,19 +457,21 @@ class OdResult:
     @overload
     def state(self, epoch: Sequence[lunorbit._lunorbit.Epoch | str]) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')]: ...
 
-    def predict(self, until: lunorbit._lunorbit.Epoch | str, *, start: lunorbit._lunorbit.Epoch | str | None = ..., values: Mapping[str, float] = ..., consider: Mapping[str, float] = ..., consider_relative: Mapping[str, float] = ..., mean_hours: float = ..., covariance_scale: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> Prediction:
+    def predict(self, until: lunorbit._lunorbit.Epoch | str | float, *, start: lunorbit._lunorbit.Epoch | str | None = ..., values: Mapping[str, float] = ..., consider: Mapping[str, float] = ..., consider_relative: Mapping[str, float] = ..., mean_hours: float = ..., covariance_scale: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> Prediction:
         """
-        The estimated orbit predicted from `start` (default: the arc's end) to `until`, in the dynamics it was estimated in (spec 0017 (2) to (4)): parameters in `values` as given, the others from the estimate (one per segment: the mean over the segments of the last `mean_hours` before `start`) or nominal; `consider`: standard deviations of consider parameters by name, `consider_relative`: as shares of their predicted values; the estimate's covariance scaled by `covariance_scale` squared. method, step, order, rtol and atol as estimate's.
+        The estimated orbit predicted from `start` (default: the arc's end) to `until`, an epoch or a duration from there (seconds, or a text with its unit: '6 h'), in the dynamics it was estimated in (spec 0017 (2) to (4)): parameters in `values` as given, the others from the estimate (one per segment: the mean over the segments of the last `mean_hours` before `start`) or nominal; `consider`: standard deviations of consider parameters by name, `consider_relative`: as shares of their predicted values; the estimate's covariance scaled by `covariance_scale` squared. method, step, order, rtol and atol as estimate's.
         """
 
+    def __repr__(self) -> str: ...
+
 @overload
-def estimate(universe: lunorbit._lunorbit.universe.Universe, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str, fixes: FixSet, *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_sigma: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_covariance: Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')] | None = ..., estimated: Sequence[Estimated | str] = ..., boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., manoeuvres: Sequence[Manoeuvre] = ..., segment_length: float | None = ..., use_velocities: bool = ..., edit: float = ..., max_iterations: int = ..., epsilon: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., antenna: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimate_antenna: str = ..., antenna_sigma: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., edit_iterations: int = ..., edit_cap: float = ...) -> OdResult:
+def estimate(universe: lunorbit._lunorbit.universe.Universe, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str | float, fixes: FixSet, *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_sigma: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_covariance: Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')] | None = ..., estimated: Sequence[Estimated | str] = ..., boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., manoeuvres: Sequence[Manoeuvre] = ..., segment_length: float | None = ..., use_velocities: bool = ..., edit: float = ..., max_iterations: int = ..., epsilon: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., antenna: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimate_antenna: str = ..., antenna_sigma: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., edit_iterations: int = ..., edit_cap: float = ...) -> OdResult:
     """
-    Batch least-squares orbit determination from the fixes over [start, end] in one of the universe's dynamics (spec 0015; spec 0042 section 4.5): `dynamics` and `spacecraft` the universe's first where none is named, `mass` [kg] at `start`, needed where a term of the dynamics has one (drag, radiation pressure); the model is the one a flight of the universe flies in, and the universe needs earth_orientation. Estimated: x0, the state at `start` about the dynamics' centre in ICRF (default: from the fixes, initial_state), and the `estimated` parameters of the dynamics (names or Estimated; `mass` where a term has one), in segments split at `boundaries` or every `segment_length` seconds (x0_sigma: diagonal a priori sigmas, or x0_covariance: a full 6x6 a priori covariance, spec 0018 (1)); positions only unless use_velocities; fixes edited beyond `edit` times the median-scaled normalised residual (0: no editing), decided in the first `edit_iterations` linearisations after the first and then frozen, at most `edit_cap` of the fixes (spec 0015 revision 8); after max_iterations the last iterate is the result with `converged` false. method ('dop853' or 'stormer_cowell'), step, order, rtol and atol: the integrator. `antenna`: the fixes' offset from the centre of mass in the orbit's RTN axes [km], known; the letters of `estimate_antenna` ("RN": radial and cross-track) estimated from it, with `antenna_sigma` as a priori sigmas (the along-track component is barely observable: known, or with a sigma). `manoeuvres`: impulsive manoeuvres (Manoeuvre) at epochs inside the arc, applied as given or estimated (spec 0019).
+    Batch least-squares orbit determination from the fixes over [start, end] in one of the universe's dynamics (spec 0015; spec 0042 section 4.5), `end` an epoch or a duration from `start` (seconds, or a text with its unit: '12 h'): `dynamics` and `spacecraft` the universe's first where none is named, `mass` [kg] at `start`, needed where a term of the dynamics has one (drag, radiation pressure); the model is the one a flight of the universe flies in, and the universe needs earth_orientation. Estimated: x0, the state at `start` about the dynamics' centre in ICRF (default: from the fixes, initial_state), and the `estimated` parameters of the dynamics (names or Estimated; `mass` where a term has one), in segments split at `boundaries` or every `segment_length` seconds (x0_sigma: diagonal a priori sigmas, or x0_covariance: a full 6x6 a priori covariance, spec 0018 (1)); positions only unless use_velocities; fixes edited beyond `edit` times the median-scaled normalised residual (0: no editing), decided in the first `edit_iterations` linearisations after the first and then frozen, at most `edit_cap` of the fixes (spec 0015 revision 8); after max_iterations the last iterate is the result with `converged` false. method ('dop853' or 'stormer_cowell'), step, order, rtol and atol: the integrator. `antenna`: the fixes' offset from the centre of mass in the orbit's RTN axes [km], known; the letters of `estimate_antenna` ("RN": radial and cross-track) estimated from it, with `antenna_sigma` as a priori sigmas (the along-track component is barely observable: known, or with a sigma). `manoeuvres`: impulsive manoeuvres (Manoeuvre) at epochs inside the arc, applied as given or estimated (spec 0019).
     """
 
 @overload
-def estimate(model: lunorbit._lunorbit.model.Model, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str, fixes: FixSet, *, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_sigma: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_covariance: Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')] | None = ..., estimated: Sequence[Estimated | str] = ..., boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., manoeuvres: Sequence[Manoeuvre] = ..., segment_length: float | None = ..., use_velocities: bool = ..., edit: float = ..., max_iterations: int = ..., epsilon: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., antenna: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimate_antenna: str = ..., antenna_sigma: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., edit_iterations: int = ..., edit_cap: float = ...) -> OdResult:
+def estimate(model: lunorbit._lunorbit.model.Model, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str | float, fixes: FixSet, *, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_sigma: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_covariance: Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')] | None = ..., estimated: Sequence[Estimated | str] = ..., boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., manoeuvres: Sequence[Manoeuvre] = ..., segment_length: float | None = ..., use_velocities: bool = ..., edit: float = ..., max_iterations: int = ..., epsilon: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., antenna: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimate_antenna: str = ..., antenna_sigma: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., edit_iterations: int = ..., edit_cap: float = ...) -> OdResult:
     """
     In a built model (lunorbit.model): the estimated parameters are the model's.
     """
@@ -461,49 +479,49 @@ def estimate(model: lunorbit._lunorbit.model.Model, start: lunorbit._lunorbit.Ep
 class State:
     """A state in ICRF: the position and the velocity."""
 
-    def __init__(self, *, x: float = 0.0, y: float = 0.0, z: float = 0.0, vx: float = 0.0, vy: float = 0.0, vz: float = 0.0) -> None: ...
+    def __init__(self, *, x: float | str = 0.0, y: float | str = 0.0, z: float | str = 0.0, vx: float | str = 0.0, vy: float | str = 0.0, vz: float | str = 0.0) -> None: ...
 
     @property
     def x(self) -> float:
         """Position, x. [km]"""
 
     @x.setter
-    def x(self, arg: float, /) -> None: ...
+    def x(self, arg: float | str, /) -> None: ...
 
     @property
     def y(self) -> float:
         """Position, y. [km]"""
 
     @y.setter
-    def y(self, arg: float, /) -> None: ...
+    def y(self, arg: float | str, /) -> None: ...
 
     @property
     def z(self) -> float:
         """Position, z. [km]"""
 
     @z.setter
-    def z(self, arg: float, /) -> None: ...
+    def z(self, arg: float | str, /) -> None: ...
 
     @property
     def vx(self) -> float:
         """Velocity, x. [km/s]"""
 
     @vx.setter
-    def vx(self, arg: float, /) -> None: ...
+    def vx(self, arg: float | str, /) -> None: ...
 
     @property
     def vy(self) -> float:
         """Velocity, y. [km/s]"""
 
     @vy.setter
-    def vy(self, arg: float, /) -> None: ...
+    def vy(self, arg: float | str, /) -> None: ...
 
     @property
     def vz(self) -> float:
         """Velocity, z. [km/s]"""
 
     @vz.setter
-    def vz(self, arg: float, /) -> None: ...
+    def vz(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -591,14 +609,14 @@ class Segments:
     The arc's segments (spec 0014): by a length from the start (a last segment shorter than half the length joins the one before it), or by boundaries.
     """
 
-    def __init__(self, *, length: float = 0.0, boundaries: Sequence[object] = ..., min_fixes: int = 1) -> None: ...
+    def __init__(self, *, length: float | str = 0.0, boundaries: Sequence[object] = ..., min_fixes: int = 1) -> None: ...
 
     @property
     def length(self) -> float:
         """Segment length; 0: boundaries. [s]"""
 
     @length.setter
-    def length(self, arg: float, /) -> None: ...
+    def length(self, arg: float | str, /) -> None: ...
 
     @property
     def boundaries(self) -> list[lunorbit._lunorbit.Epoch]:
@@ -650,7 +668,7 @@ class Segments:
 class Fixes:
     """The navigation fixes: files, sampling and weighting."""
 
-    def __init__(self, *, files: lunorbit._lunorbit.universe.PathList | Sequence[str | os.PathLike] = ..., satellite: str = '', step: float = 0.0, sigma_r: float = 0.0, sigma_v: float = 0.0, use_velocities: bool = False) -> None: ...
+    def __init__(self, *, files: lunorbit._lunorbit.universe.PathList | Sequence[str | os.PathLike] = ..., satellite: str = '', step: float | str = 0.0, sigma_r: float | str = 0.0, sigma_v: float | str = 0.0, use_velocities: bool = False) -> None: ...
 
     @property
     def files(self) -> lunorbit._lunorbit.universe.PathList:
@@ -675,14 +693,14 @@ class Fixes:
         """
 
     @step.setter
-    def step(self, arg: float, /) -> None: ...
+    def step(self, arg: float | str, /) -> None: ...
 
     @property
     def sigma_r(self) -> float:
         """Standard deviation of the positions, per axis. [km]"""
 
     @sigma_r.setter
-    def sigma_r(self, arg: float, /) -> None: ...
+    def sigma_r(self, arg: float | str, /) -> None: ...
 
     @property
     def sigma_v(self) -> float:
@@ -691,7 +709,7 @@ class Fixes:
         """
 
     @sigma_v.setter
-    def sigma_v(self, arg: float, /) -> None: ...
+    def sigma_v(self, arg: float | str, /) -> None: ...
 
     @property
     def use_velocities(self) -> bool:
@@ -734,28 +752,28 @@ class Fixes:
 class Rtn:
     """Three lengths in the orbit's radial, along-track and cross-track axes."""
 
-    def __init__(self, *, radial: float = 0.0, along_track: float = 0.0, cross_track: float = 0.0) -> None: ...
+    def __init__(self, *, radial: float | str = 0.0, along_track: float | str = 0.0, cross_track: float | str = 0.0) -> None: ...
 
     @property
     def radial(self) -> float:
         """Radial. [km]"""
 
     @radial.setter
-    def radial(self, arg: float, /) -> None: ...
+    def radial(self, arg: float | str, /) -> None: ...
 
     @property
     def along_track(self) -> float:
         """Along-track. [km]"""
 
     @along_track.setter
-    def along_track(self, arg: float, /) -> None: ...
+    def along_track(self, arg: float | str, /) -> None: ...
 
     @property
     def cross_track(self) -> float:
         """Cross-track. [km]"""
 
     @cross_track.setter
-    def cross_track(self, arg: float, /) -> None: ...
+    def cross_track(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -793,28 +811,28 @@ class Antenna:
     The fixes' offset from the centre of mass in the orbit's RTN axes (spec 0015 (2a)): known, or estimated from these values as the initial and a priori values.
     """
 
-    def __init__(self, *, radial: float = 0.0, along_track: float = 0.0, cross_track: float = 0.0, estimated: str = '', sigma: Rtn | None = None) -> None: ...
+    def __init__(self, *, radial: float | str = 0.0, along_track: float | str = 0.0, cross_track: float | str = 0.0, estimated: str = '', sigma: Rtn | dict | None = None) -> None: ...
 
     @property
     def radial(self) -> float:
         """Radial offset. [km]"""
 
     @radial.setter
-    def radial(self, arg: float, /) -> None: ...
+    def radial(self, arg: float | str, /) -> None: ...
 
     @property
     def along_track(self) -> float:
         """Along-track offset (barely observable: known, or with a sigma). [km]"""
 
     @along_track.setter
-    def along_track(self, arg: float, /) -> None: ...
+    def along_track(self, arg: float | str, /) -> None: ...
 
     @property
     def cross_track(self) -> float:
         """Cross-track offset. [km]"""
 
     @cross_track.setter
-    def cross_track(self, arg: float, /) -> None: ...
+    def cross_track(self, arg: float | str, /) -> None: ...
 
     @property
     def estimated(self) -> str:
@@ -828,7 +846,7 @@ class Antenna:
         """A priori standard deviations of the estimated components; 0: none."""
 
     @sigma.setter
-    def sigma(self, arg: Rtn | None, /) -> None: ...
+    def sigma(self, arg: Rtn | dict | None, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -914,14 +932,14 @@ class Dop853:
 class StormerCowell:
     """Stormer-Cowell at a fixed step (spec 0013)."""
 
-    def __init__(self, *, step: float = 0.0, order: int = 10) -> None: ...
+    def __init__(self, *, step: float | str = 0.0, order: int = 10) -> None: ...
 
     @property
     def step(self) -> float:
         """The step; 0: the step rule. [s]"""
 
     @step.setter
-    def step(self, arg: float, /) -> None: ...
+    def step(self, arg: float | str, /) -> None: ...
 
     @property
     def order(self) -> int:
@@ -964,14 +982,14 @@ class StormerCowell:
 class Settings:
     """The estimator's settings (spec 0015)."""
 
-    def __init__(self, *, integrator: str | Dop853 | StormerCowell = ..., max_iterations: int = 10, epsilon: float = 0.01, edit: float = 4.0, edit_iterations: int = 3, edit_cap: float = 0.1) -> None: ...
+    def __init__(self, *, integrator: str | Dop853 | StormerCowell | dict = ..., max_iterations: int = 10, epsilon: float = 0.01, edit: float = 4.0, edit_iterations: int = 3, edit_cap: float = 0.1) -> None: ...
 
     @property
     def integrator(self) -> Dop853 | StormerCowell:
         """The integrator."""
 
     @integrator.setter
-    def integrator(self, arg: Dop853 | StormerCowell, /) -> None: ...
+    def integrator(self, arg: Dop853 | StormerCowell | dict, /) -> None: ...
 
     @property
     def max_iterations(self) -> int:
@@ -1209,14 +1227,14 @@ class Consider:
 class PredictionDescription:
     """The prediction past the arc and its covariance (spec 0017)."""
 
-    def __init__(self, *, duration: float = 0.0, from_: object | None = None, values: Sequence[NamedValue] = ..., consider: Sequence[Consider] = ..., mean_over: float = 21600.0, covariance_scale: float = 1.0) -> None: ...
+    def __init__(self, *, duration: float | str = 0.0, from_: object | None = None, values: Sequence[NamedValue] | Sequence[str | dict] = ..., consider: Sequence[Consider] | Sequence[str | dict] = ..., mean_over: float | str = 21600.0, covariance_scale: float = 1.0) -> None: ...
 
     @property
     def duration(self) -> float:
         """How far past `from` the prediction runs. [s]"""
 
     @duration.setter
-    def duration(self, arg: float, /) -> None: ...
+    def duration(self, arg: float | str, /) -> None: ...
 
     @property
     def from_(self) -> lunorbit._lunorbit.Epoch | None:
@@ -1230,7 +1248,7 @@ class PredictionDescription:
         """Parameters given for the prediction (spec 0017 (3))."""
 
     @values.setter
-    def values(self, arg: Sequence[NamedValue], /) -> None: ...
+    def values(self, arg: Sequence[NamedValue] | Sequence[str | dict], /) -> None: ...
 
     @property
     def consider(self) -> list[Consider]:
@@ -1239,7 +1257,7 @@ class PredictionDescription:
         """
 
     @consider.setter
-    def consider(self, arg: Sequence[Consider], /) -> None: ...
+    def consider(self, arg: Sequence[Consider] | Sequence[str | dict], /) -> None: ...
 
     @property
     def mean_over(self) -> float:
@@ -1248,7 +1266,7 @@ class PredictionDescription:
         """
 
     @mean_over.setter
-    def mean_over(self, arg: float, /) -> None: ...
+    def mean_over(self, arg: float | str, /) -> None: ...
 
     @property
     def covariance_scale(self) -> float:
@@ -1291,7 +1309,7 @@ class PredictionDescription:
 class OemProduct:
     """The ephemeris as a CCSDS OEM (spec 0017, 'The product')."""
 
-    def __init__(self, *, file: str | os.PathLike = ..., object_name: str = '', object_id: str = 'UNKNOWN', originator: str = '', time_system: str = 'UTC', step: float = 60.0, covariance_every: int = 5, frame: str = 'GCRF', covariance_frame: str = 'RTN', interpolation_degree: int = 8, start: object | None = None, stop: object | None = None, start_before_end: float = 0.0, comments: Sequence[str] = ...) -> None: ...
+    def __init__(self, *, file: str | os.PathLike = ..., object_name: str = '', object_id: str = 'UNKNOWN', originator: str = '', time_system: str = 'UTC', step: float | str = 60.0, covariance_every: int = 5, frame: str = 'GCRF', covariance_frame: str = 'RTN', interpolation_degree: int = 8, start: object | None = None, stop: object | None = None, start_before_end: float | str = 0.0, comments: Sequence[str] = ...) -> None: ...
 
     @property
     def file(self) -> pathlib.Path:
@@ -1333,7 +1351,7 @@ class OemProduct:
         """Time tags every step, on whole multiples of it. [s]"""
 
     @step.setter
-    def step(self, arg: float, /) -> None: ...
+    def step(self, arg: float | str, /) -> None: ...
 
     @property
     def covariance_every(self) -> int:
@@ -1384,7 +1402,7 @@ class OemProduct:
         """
 
     @start_before_end.setter
-    def start_before_end(self, arg: float, /) -> None: ...
+    def start_before_end(self, arg: float | str, /) -> None: ...
 
     @property
     def comments(self) -> list[str]:
@@ -1506,49 +1524,49 @@ class RtnVelocity:
     Three velocities in the orbit's radial, along-track and cross-track axes; for a manoeuvre in ICRF (spec 0027), x, y and z instead.
     """
 
-    def __init__(self, *, radial: float = 0.0, along_track: float = 0.0, cross_track: float = 0.0, x: float = 0.0, y: float = 0.0, z: float = 0.0) -> None: ...
+    def __init__(self, *, radial: float | str = 0.0, along_track: float | str = 0.0, cross_track: float | str = 0.0, x: float | str = 0.0, y: float | str = 0.0, z: float | str = 0.0) -> None: ...
 
     @property
     def radial(self) -> float:
         """Radial. [km/s]"""
 
     @radial.setter
-    def radial(self, arg: float, /) -> None: ...
+    def radial(self, arg: float | str, /) -> None: ...
 
     @property
     def along_track(self) -> float:
         """Along-track. [km/s]"""
 
     @along_track.setter
-    def along_track(self, arg: float, /) -> None: ...
+    def along_track(self, arg: float | str, /) -> None: ...
 
     @property
     def cross_track(self) -> float:
         """Cross-track. [km/s]"""
 
     @cross_track.setter
-    def cross_track(self, arg: float, /) -> None: ...
+    def cross_track(self, arg: float | str, /) -> None: ...
 
     @property
     def x(self) -> float:
         """ICRF x. [km/s]"""
 
     @x.setter
-    def x(self, arg: float, /) -> None: ...
+    def x(self, arg: float | str, /) -> None: ...
 
     @property
     def y(self) -> float:
         """ICRF y. [km/s]"""
 
     @y.setter
-    def y(self, arg: float, /) -> None: ...
+    def y(self, arg: float | str, /) -> None: ...
 
     @property
     def z(self) -> float:
         """ICRF z. [km/s]"""
 
     @z.setter
-    def z(self, arg: float, /) -> None: ...
+    def z(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -1586,49 +1604,49 @@ class ThrustVector:
     A finite burn's thrust (spec 0027) in the orbit's radial, along-track and cross-track axes, or in ICRF (x, y, z), by the manoeuvre's frame.
     """
 
-    def __init__(self, *, radial: float = 0.0, along_track: float = 0.0, cross_track: float = 0.0, x: float = 0.0, y: float = 0.0, z: float = 0.0) -> None: ...
+    def __init__(self, *, radial: float | str = 0.0, along_track: float | str = 0.0, cross_track: float | str = 0.0, x: float | str = 0.0, y: float | str = 0.0, z: float | str = 0.0) -> None: ...
 
     @property
     def radial(self) -> float:
         """Radial. [kN]"""
 
     @radial.setter
-    def radial(self, arg: float, /) -> None: ...
+    def radial(self, arg: float | str, /) -> None: ...
 
     @property
     def along_track(self) -> float:
         """Along-track. [kN]"""
 
     @along_track.setter
-    def along_track(self, arg: float, /) -> None: ...
+    def along_track(self, arg: float | str, /) -> None: ...
 
     @property
     def cross_track(self) -> float:
         """Cross-track. [kN]"""
 
     @cross_track.setter
-    def cross_track(self, arg: float, /) -> None: ...
+    def cross_track(self, arg: float | str, /) -> None: ...
 
     @property
     def x(self) -> float:
         """ICRF x. [kN]"""
 
     @x.setter
-    def x(self, arg: float, /) -> None: ...
+    def x(self, arg: float | str, /) -> None: ...
 
     @property
     def y(self) -> float:
         """ICRF y. [kN]"""
 
     @y.setter
-    def y(self, arg: float, /) -> None: ...
+    def y(self, arg: float | str, /) -> None: ...
 
     @property
     def z(self) -> float:
         """ICRF z. [kN]"""
 
     @z.setter
-    def z(self, arg: float, /) -> None: ...
+    def z(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -1664,7 +1682,7 @@ class ThrustVector:
 class ProfileStep:
     """One level of a finite burn's thrust profile (spec 0027)."""
 
-    def __init__(self, *, until: float = 0.0, level: float = 1.0) -> None: ...
+    def __init__(self, *, until: float | str = 0.0, level: float = 1.0) -> None: ...
 
     @property
     def until(self) -> float:
@@ -1673,7 +1691,7 @@ class ProfileStep:
         """
 
     @until.setter
-    def until(self, arg: float, /) -> None: ...
+    def until(self, arg: float | str, /) -> None: ...
 
     @property
     def level(self) -> float:
@@ -1718,21 +1736,21 @@ class DeltaVPrior:
     An a priori of the velocity change a finite burn executed (spec 0027): its thrust's magnitude by the rocket equation, the direction as given.
     """
 
-    def __init__(self, *, value: float = 0.0, sigma: float = 0.0) -> None: ...
+    def __init__(self, *, value: float | str = 0.0, sigma: float | str = 0.0) -> None: ...
 
     @property
     def value(self) -> float:
         """The velocity change. [km/s]"""
 
     @value.setter
-    def value(self, arg: float, /) -> None: ...
+    def value(self, arg: float | str, /) -> None: ...
 
     @property
     def sigma(self) -> float:
         """Its standard deviation. [km/s]"""
 
     @sigma.setter
-    def sigma(self, arg: float, /) -> None: ...
+    def sigma(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -1770,7 +1788,7 @@ class ManoeuvreDescription:
     A manoeuvre (spec 0019) at an epoch inside the arc, estimated from these values as the initial and a priori values, or applied as given; after the arc's end, planned, applied in the prediction. Impulsive: the velocity change in the orbit's RTN axes, or in ICRF (x, y, z) with frame icrf; its mass change is delta_mass or comes from specific_impulse, with neither the mass stays. Finite, with a duration (spec 0027): the thrust of the spacecraft's thruster in the frame over the duration, with an optional profile of levels and an a priori of the velocity change executed; the propellant from the thruster's specific impulse.
     """
 
-    def __init__(self, *, epoch: object = ..., frame: str = 'rtn', radial: float = 0.0, along_track: float = 0.0, cross_track: float = 0.0, x: float = 0.0, y: float = 0.0, z: float = 0.0, sigma: RtnVelocity | None = None, estimated: bool = True, delta_mass: float = 0.0, specific_impulse: float = 0.0, duration: float = 0.0, thruster: str = '', thrust: ThrustVector | None = None, thrust_sigma: ThrustVector | None = None, profile: Sequence[ProfileStep] = ..., delta_v: DeltaVPrior | None = None) -> None: ...
+    def __init__(self, *, epoch: object = ..., frame: str = 'rtn', radial: float | str = 0.0, along_track: float | str = 0.0, cross_track: float | str = 0.0, x: float | str = 0.0, y: float | str = 0.0, z: float | str = 0.0, sigma: RtnVelocity | dict | None = None, estimated: bool = True, delta_mass: float | str = 0.0, specific_impulse: float | str = 0.0, duration: float | str = 0.0, thruster: str = '', thrust: ThrustVector | dict | None = None, thrust_sigma: ThrustVector | dict | None = None, profile: Sequence[ProfileStep] | Sequence[str | dict] = ..., delta_v: DeltaVPrior | dict | None = None) -> None: ...
 
     @property
     def epoch(self) -> lunorbit._lunorbit.Epoch:
@@ -1791,49 +1809,49 @@ class ManoeuvreDescription:
         """Radial component. [km/s]"""
 
     @radial.setter
-    def radial(self, arg: float, /) -> None: ...
+    def radial(self, arg: float | str, /) -> None: ...
 
     @property
     def along_track(self) -> float:
         """Along-track component. [km/s]"""
 
     @along_track.setter
-    def along_track(self, arg: float, /) -> None: ...
+    def along_track(self, arg: float | str, /) -> None: ...
 
     @property
     def cross_track(self) -> float:
         """Cross-track component. [km/s]"""
 
     @cross_track.setter
-    def cross_track(self, arg: float, /) -> None: ...
+    def cross_track(self, arg: float | str, /) -> None: ...
 
     @property
     def x(self) -> float:
         """ICRF x component (frame icrf). [km/s]"""
 
     @x.setter
-    def x(self, arg: float, /) -> None: ...
+    def x(self, arg: float | str, /) -> None: ...
 
     @property
     def y(self) -> float:
         """ICRF y component. [km/s]"""
 
     @y.setter
-    def y(self, arg: float, /) -> None: ...
+    def y(self, arg: float | str, /) -> None: ...
 
     @property
     def z(self) -> float:
         """ICRF z component. [km/s]"""
 
     @z.setter
-    def z(self, arg: float, /) -> None: ...
+    def z(self, arg: float | str, /) -> None: ...
 
     @property
     def sigma(self) -> RtnVelocity | None:
         """A priori standard deviations of the components; none: none."""
 
     @sigma.setter
-    def sigma(self, arg: RtnVelocity | None, /) -> None: ...
+    def sigma(self, arg: RtnVelocity | dict | None, /) -> None: ...
 
     @property
     def estimated(self) -> bool:
@@ -1849,7 +1867,7 @@ class ManoeuvreDescription:
         """
 
     @delta_mass.setter
-    def delta_mass(self, arg: float, /) -> None: ...
+    def delta_mass(self, arg: float | str, /) -> None: ...
 
     @property
     def specific_impulse(self) -> float:
@@ -1858,14 +1876,14 @@ class ManoeuvreDescription:
         """
 
     @specific_impulse.setter
-    def specific_impulse(self, arg: float, /) -> None: ...
+    def specific_impulse(self, arg: float | str, /) -> None: ...
 
     @property
     def duration(self) -> float:
         """A finite burn's duration (spec 0027); absent: an impulse. [s]"""
 
     @duration.setter
-    def duration(self, arg: float, /) -> None: ...
+    def duration(self, arg: float | str, /) -> None: ...
 
     @property
     def thruster(self) -> str:
@@ -1879,7 +1897,7 @@ class ManoeuvreDescription:
         """A finite burn's thrust in the frame, at level 1."""
 
     @thrust.setter
-    def thrust(self, arg: ThrustVector | None, /) -> None: ...
+    def thrust(self, arg: ThrustVector | dict | None, /) -> None: ...
 
     @property
     def thrust_sigma(self) -> ThrustVector | None:
@@ -1888,21 +1906,21 @@ class ManoeuvreDescription:
         """
 
     @thrust_sigma.setter
-    def thrust_sigma(self, arg: ThrustVector | None, /) -> None: ...
+    def thrust_sigma(self, arg: ThrustVector | dict | None, /) -> None: ...
 
     @property
     def profile(self) -> list[ProfileStep]:
         """The thrust's levels over the burn; none: level 1 throughout."""
 
     @profile.setter
-    def profile(self, arg: Sequence[ProfileStep], /) -> None: ...
+    def profile(self, arg: Sequence[ProfileStep] | Sequence[str | dict], /) -> None: ...
 
     @property
     def delta_v(self) -> DeltaVPrior | None:
         """An a priori of the velocity change executed."""
 
     @delta_v.setter
-    def delta_v(self, arg: DeltaVPrior | None, /) -> None: ...
+    def delta_v(self, arg: DeltaVPrior | dict | None, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -1938,7 +1956,7 @@ class ManoeuvreDescription:
 class Products:
     """The products and where they go."""
 
-    def __init__(self, *, directory: str | os.PathLike = ..., result: str | os.PathLike = ..., residuals: str | os.PathLike = ..., oem: OemProduct | None = None) -> None: ...
+    def __init__(self, *, directory: str | os.PathLike = ..., result: str | os.PathLike = ..., residuals: str | os.PathLike = ..., oem: OemProduct | dict | None = None) -> None: ...
 
     @property
     def directory(self) -> pathlib.Path:
@@ -1966,7 +1984,7 @@ class Products:
         """The ephemeris as an OEM."""
 
     @oem.setter
-    def oem(self, arg: OemProduct | None, /) -> None: ...
+    def oem(self, arg: OemProduct | dict | None, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -2004,7 +2022,7 @@ class RunDescription:
     An OD run (spec 0018): the model, the arc, the fixes, what is estimated, the products.
     """
 
-    def __init__(self, *, name: str = '', model: str | os.PathLike = ..., arc: RunArc = ..., segments: Segments | None = None, fixes: Fixes = ..., x0: State | None = None, x0_sigma: State | None = None, estimated: Sequence[Estimated] = ..., antenna: Antenna | None = None, manoeuvres: Sequence[ManoeuvreDescription] = ..., previous: Previous | None = None, settings: Settings = ..., prediction: PredictionDescription | None = None, products: Products = ...) -> None: ...
+    def __init__(self, *, name: str = '', model: str | os.PathLike = ..., arc: RunArc | dict = ..., segments: Segments | dict | None = None, fixes: Fixes | dict = ..., x0: State | dict | None = None, x0_sigma: State | dict | None = None, estimated: Sequence[Estimated] | Sequence[str | dict] = ..., antenna: Antenna | dict | None = None, manoeuvres: Sequence[ManoeuvreDescription] | Sequence[str | dict] = ..., previous: Previous | dict | None = None, settings: Settings | dict = ..., prediction: PredictionDescription | dict | None = None, products: Products | dict = ...) -> None: ...
 
     @property
     def name(self) -> str:
@@ -2027,21 +2045,21 @@ class RunDescription:
         """The arc."""
 
     @arc.setter
-    def arc(self, arg: RunArc, /) -> None: ...
+    def arc(self, arg: RunArc | dict, /) -> None: ...
 
     @property
     def segments(self) -> Segments | None:
         """Segments; none: one."""
 
     @segments.setter
-    def segments(self, arg: Segments | None, /) -> None: ...
+    def segments(self, arg: Segments | dict | None, /) -> None: ...
 
     @property
     def fixes(self) -> Fixes:
         """The fixes."""
 
     @fixes.setter
-    def fixes(self, arg: Fixes, /) -> None: ...
+    def fixes(self, arg: Fixes | dict, /) -> None: ...
 
     @property
     def x0(self) -> State | None:
@@ -2050,63 +2068,63 @@ class RunDescription:
         """
 
     @x0.setter
-    def x0(self, arg: State | None, /) -> None: ...
+    def x0(self, arg: State | dict | None, /) -> None: ...
 
     @property
     def x0_sigma(self) -> State | None:
         """A priori standard deviations of x0; none: no a priori."""
 
     @x0_sigma.setter
-    def x0_sigma(self, arg: State | None, /) -> None: ...
+    def x0_sigma(self, arg: State | dict | None, /) -> None: ...
 
     @property
     def estimated(self) -> list[Estimated]:
         """The model parameters to estimate; the others stay nominal."""
 
     @estimated.setter
-    def estimated(self, arg: Sequence[Estimated], /) -> None: ...
+    def estimated(self, arg: Sequence[Estimated] | Sequence[str | dict], /) -> None: ...
 
     @property
     def antenna(self) -> Antenna | None:
         """The fixes' offset from the centre of mass."""
 
     @antenna.setter
-    def antenna(self, arg: Antenna | None, /) -> None: ...
+    def antenna(self, arg: Antenna | dict | None, /) -> None: ...
 
     @property
     def manoeuvres(self) -> list[ManoeuvreDescription]:
         """Impulsive manoeuvres at epochs inside the arc (spec 0019)."""
 
     @manoeuvres.setter
-    def manoeuvres(self, arg: Sequence[ManoeuvreDescription], /) -> None: ...
+    def manoeuvres(self, arg: Sequence[ManoeuvreDescription] | Sequence[str | dict], /) -> None: ...
 
     @property
     def previous(self) -> Previous | None:
         """The previous run's products as the start and a priori."""
 
     @previous.setter
-    def previous(self, arg: Previous | None, /) -> None: ...
+    def previous(self, arg: Previous | dict | None, /) -> None: ...
 
     @property
     def settings(self) -> Settings:
         """The estimator's settings."""
 
     @settings.setter
-    def settings(self, arg: Settings, /) -> None: ...
+    def settings(self, arg: Settings | dict, /) -> None: ...
 
     @property
     def prediction(self) -> PredictionDescription | None:
         """The prediction past the arc."""
 
     @prediction.setter
-    def prediction(self, arg: PredictionDescription | None, /) -> None: ...
+    def prediction(self, arg: PredictionDescription | dict | None, /) -> None: ...
 
     @property
     def products(self) -> Products:
         """The products."""
 
     @products.setter
-    def products(self, arg: Products, /) -> None: ...
+    def products(self, arg: Products | dict, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -2187,6 +2205,8 @@ class RunResult:
     @property
     def prediction(self) -> Prediction | None:
         """The Prediction of the run, or None."""
+
+    def __repr__(self) -> str: ...
 
 def run(path: str | os.PathLike, *, directory: str | os.PathLike | None = ...) -> RunResult:
     """

@@ -278,7 +278,7 @@ class Surface(unittest.TestCase):
     """Test 5: the two modules' names, none of them at the top level."""
 
     def test_modules(self):
-        self.assertEqual(len(od.__all__), 42)
+        self.assertEqual(len(od.__all__), 43)
         self.assertEqual(plan.__all__, ["read_result", "result_schema", "run", "schema"])
         for name in od.__all__:
             self.assertTrue(hasattr(od, name), name)

@@ -628,6 +628,12 @@ std::expected< ScenarioSolution, std::vector< Error > > solve(
     out.rows = impl::solved_rows( **rows, *linears, x );
     out.jacobian = impl::jacobian_of( **partials, *linears, n );
     out.met = std::ranges::all_of( out.rows, []( const SolvedRow& r ) { return r.violation <= 1.0; } );
+    if ( n == 0 && out.converged && !out.met )
+    {
+        // Spec 0042 section 4.10 (4): nothing may change, and the flight does not meet its rows.
+        out.stop = SqpStop::Infeasible;
+        out.converged = false;
+    }
     if ( const auto& o = ( *rows )->objective )
     {
         out.objective = o->value;

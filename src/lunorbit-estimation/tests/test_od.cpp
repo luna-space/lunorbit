@@ -329,7 +329,11 @@ TEST_CASE( "Orbit determination: errors (spec 0015 test 7)", "[estimation][od]" 
     {
         OdProblem p = base;
         p.t1 = t0 + tf::Duration::from_minutes( 30 );
-        CHECK( message( p ) == "fix 30 at 2026-01-02T00:30:00.000000000 GPS is outside the arc" );
+        CHECK(
+            message( p ) ==
+            "fix 30 at 2026-01-02T00:30:00.000000000 GPS is outside the arc, 2026-01-02T00:00:00.000000000 TDB "
+            "to 2026-01-02T00:30:00.000000000 TDB; keep those inside it (fixes_within; in Python, "
+            "fixes.within( start, end ))" );
     }
     {
         OdProblem p = base;

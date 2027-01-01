@@ -185,52 +185,159 @@ std::string repr( const T& v, std::string_view name )
     return out + ")";
 }
 
-// A value set to a field of type M: as it is given, for field_value to take or to say why not; its type is M's in the
-// signature and the stubs.
+// What a field takes beside its own type's Python values (spec 0042 section 4.10 (1)): what its key holds in a
+// document, where that is more than the value itself.
+enum class DocumentForm : std::uint8_t
+{
+    None,
+    Text,     // a quantity with its unit: "7000 km"
+    Texts,    // a list of them
+    Line,     // a type's line, or its long form's mapping
+    Lines,    // a list of them
+    Keyed,    // a mapping from names to lines or long forms
+    Mapping,  // a type's fields
+    Mappings, // a list of them, an entry with a name also by its name alone
+};
+
 template< class M >
+struct without_optional : std::type_identity< M >
+{
+};
+template< class M >
+struct without_optional< std::optional< M > > : std::type_identity< M >
+{
+};
+
+// The form of a field of type M; `marked`: the field has a unit, or its list is keyed by name.
+template< class M >
+consteval DocumentForm document_form( bool marked )
+{
+    using V = without_optional< M >::type;
+    if constexpr ( std::same_as< V, double > )
+    {
+        return marked ? DocumentForm::Text : DocumentForm::None;
+    }
+    else if constexpr ( std::same_as< V, std::vector< double > > )
+    {
+        return marked ? DocumentForm::Texts : DocumentForm::None;
+    }
+    else if constexpr ( cfg::Lined< V > )
+    {
+        return DocumentForm::Line;
+    }
+    else if constexpr ( cfg::is_vector_v< V > )
+    {
+        using Item = V::value_type;
+        if constexpr ( cfg::Lined< Item > )
+        {
+            return marked ? DocumentForm::Keyed : DocumentForm::Lines;
+        }
+        else
+        {
+            return cfg::Described< Item > || cfg::is_variant_v< Item > ? DocumentForm::Mappings : DocumentForm::None;
+        }
+    }
+    else
+    {
+        return cfg::Described< V > || cfg::is_variant_v< V > ? DocumentForm::Mapping : DocumentForm::None;
+    }
+}
+
+// The form in a signature, after the field's own type.
+template< DocumentForm Form >
+consteval auto form_name()
+{
+    using nb::detail::const_name;
+    if constexpr ( Form == DocumentForm::Text )
+    {
+        return const_name( " | str" );
+    }
+    else if constexpr ( Form == DocumentForm::Texts )
+    {
+        return const_name( " | collections.abc.Sequence[str]" );
+    }
+    else if constexpr ( Form == DocumentForm::Line )
+    {
+        return const_name( " | str | dict" );
+    }
+    else if constexpr ( Form == DocumentForm::Lines || Form == DocumentForm::Mappings )
+    {
+        return const_name( " | collections.abc.Sequence[str | dict]" );
+    }
+    else if constexpr ( Form == DocumentForm::Keyed )
+    {
+        return const_name( " | dict[str, str | dict]" );
+    }
+    else if constexpr ( Form == DocumentForm::Mapping )
+    {
+        return const_name( " | dict" );
+    }
+    else
+    {
+        return const_name( "" );
+    }
+}
+
+// Whether a value has the form's kind: a text, a mapping, a list.
+[[nodiscard]] inline bool has_form( DocumentForm form, nb::handle value )
+{
+    const bool text = nb::isinstance< nb::str >( value );
+    const bool mapping = nb::isinstance< nb::dict >( value );
+    const bool list = nb::isinstance< nb::list >( value ) || nb::isinstance< nb::tuple >( value );
+    switch ( form )
+    {
+    case DocumentForm::None:
+        return false;
+    case DocumentForm::Text:
+        return text;
+    case DocumentForm::Line:
+        return text || mapping;
+    case DocumentForm::Keyed:
+    case DocumentForm::Mapping:
+        return mapping;
+    case DocumentForm::Texts:
+    case DocumentForm::Lines:
+    case DocumentForm::Mappings:
+        return list;
+    }
+    return false;
+}
+
+// Whether a field's form is the marked one (document_form).
+template< class F >
+[[nodiscard]] constexpr bool is_marked( const F& f )
+{
+    return !f.unit.none() || f.by_key;
+}
+
+// A value set to a field of type M: as it is given, for field_value to take or to say why not; its type is M's in the
+// signature and the stubs, with the document's form.
+template< class M, DocumentForm Form = DocumentForm::None >
 struct FieldArg
 {
     nb::handle given{};
 };
 
-// Why a text is no value of a field of type M, in the words of what reads that type from text (an epoch, a type with a
-// line); none where nothing does, or where the text would read.
+// Why a text is no epoch, in the words of what reads one (the shortest way from a date without a scale to one with it);
+// none where the field holds something else, where the text would read, or where it is more than an epoch (a line with
+// bounds or a sign, whose reader says which part is wrong).
 template< class M >
-[[nodiscard]] std::optional< std::string > text_refusal( nb::handle value )
+[[nodiscard]] std::optional< std::string > epoch_refusal( nb::handle value )
 {
-    namespace tf = lunorbit::time_frames;
-    if constexpr ( cfg::is_optional_v< M > )
+    using V = without_optional< M >::type;
+    if constexpr ( std::same_as< V, Tdb > || std::same_as< V, cfg::Adjustable< Tdb > > )
     {
-        return text_refusal< typename M::value_type >( value );
-    }
-    else if constexpr (
-        std::same_as< M, tf::Epoch< tf::TimeScale::TDB > > ||
-        std::same_as< M, cfg::Adjustable< tf::Epoch< tf::TimeScale::TDB > > > )
-    {
-        const auto read = parse_epoch_text( nb::cast< std::string >( value ) );
-        return read ? std::nullopt : std::optional{ read.error() };
-    }
-    else if constexpr ( requires( std::string_view s ) { cfg::Line< M >::read( s, cfg::Unit{} ); } )
-    {
-        try
-        {
-            nb::type< M >()( value ); // the class reads its line, and says what is wrong with it
-        }
-        catch ( const nb::python_error& e )
-        {
-            if ( !e.matches( PyExc_TypeError ) ) // a class whose constructor takes no line (a number's) says nothing
-            {
-                return nb::cast< std::string >( nb::str( e.value() ) );
-            }
-        }
+        const auto text = nb::cast< std::string >( value );
+        const auto read = parse_epoch_text( text );
+        return read || text.find_first_of( "~=(|" ) != std::string::npos ? std::nullopt : std::optional{ read.error() };
     }
     return std::nullopt;
 }
 
-// A keyword argument's value as the field's type: a choice by its name (an unknown name is a TypeError with the
-// choices and the nearest), anything else by its caster (a TypeError naming the field where it does not convert).
+// A value as a field's type takes it from Python: a choice, or one of several types, by its name (an unknown name is a
+// TypeError with the choices and the nearest), anything else by its caster; none where that does not take it.
 template< class M >
-M field_value( std::string_view type, std::string_view key, nb::handle value )
+std::optional< M > python_value( std::string_view type, std::string_view key, nb::handle value )
 {
     if constexpr ( cfg::Chosen< M > )
     {
@@ -247,7 +354,7 @@ M field_value( std::string_view type, std::string_view key, nb::handle value )
     else if constexpr ( cfg::is_variant_v< M > )
     {
         // One of several types by its name alone, as a file takes it (a thrust's `law="along_track"`): the types
-        // whose fields may all be left out; an unknown name is a TypeError with the names and the nearest.
+        // whose fields may all be left out.
         if ( nb::isinstance< nb::str >( value ) )
         {
             M out{};
@@ -263,28 +370,94 @@ M field_value( std::string_view type, std::string_view key, nb::handle value )
     {
         // An optional choice (a universe axes' `model`): its choices named as a choice's are; so an optional one of
         // several types.
-        if constexpr ( cfg::Chosen< typename M::value_type > || cfg::is_variant_v< typename M::value_type > )
+        using V = M::value_type;
+        if constexpr ( cfg::Chosen< V > || cfg::is_variant_v< V > )
         {
             if ( nb::isinstance< nb::str >( value ) )
             {
-                return M{ field_value< typename M::value_type >( type, key, value ) };
+                return std::optional< M >{ std::in_place, python_value< V >( type, key, value ) };
             }
         }
     }
     M out{};
-    if ( !nb::try_cast< M >( value, out ) )
+    return nb::try_cast< M >( value, out ) ? std::optional< M >{ std::in_place, std::move( out ) } : std::nullopt;
+}
+
+// A field's value as its key holds it in a document, by the documents' own reader, in the field's unit and against its
+// limits; else what is wrong, each place by its key.
+template< class T, class F >
+[[nodiscard]] std::expected< typename F::member_type, std::string > document_value( const F& f, nb::handle value )
+{
+    cfg::Node n = cfg::map();
+    cfg::add( n, std::string{ f.key }, from_python( value ) );
+    T holder{};
+    cfg::ReadContext context{ .collect = true };
+    const auto read = cfg::detail::codec_impl::read_field( n, "", f, holder, context, {} );
+    if ( read )
     {
-        if ( nb::isinstance< nb::str >( value ) )
-        {
-            if ( const auto why = text_refusal< M >( value ) )
-            {
-                throw nb::value_error( std::format( "{}: {}: {}", type, key, *why ).c_str() );
-            }
-        }
-        throw nb::type_error(
-            std::format( "{}: {}: cannot take {}", type, key, nb::cast< std::string >( nb::repr( value ) ) ).c_str() );
+        return std::move( holder.*( f.member ) );
     }
-    return out;
+    std::string why = context.errors.empty() ? std::format( "{}: {}", read.error().path, read.error().message ) : "";
+    for ( const auto& [at, e] : context.errors )
+    {
+        // A text has no lines: its position is the offset in it.
+        why += std::format(
+            "{}{}: {}{}", why.empty() ? "" : "; ", e.path, at.column > 0 ? std::format( "at {}: ", at.column + 1 ) : "",
+            e.message );
+    }
+    return std::unexpected{ why };
+}
+
+// What is given to a field as its value: what its type takes from Python, then what its key holds in a document (a
+// ValueError with the reader's words where it does not read), else a TypeError with the field.
+template< class T, class F >
+typename F::member_type field_value( std::string_view type, const F& f, nb::handle value )
+{
+    using M = F::member_type;
+    const std::string key = python_name( f.key );
+    if ( auto v = python_value< M >( type, key, value ) )
+    {
+        return std::move( *v );
+    }
+    const DocumentForm form = is_marked( f ) ? document_form< M >( true ) : document_form< M >( false );
+    const bool text = nb::isinstance< nb::str >( value );
+    if ( has_form( form, value ) )
+    {
+        auto read = document_value< T >( f, value );
+        if ( read )
+        {
+            return std::move( *read );
+        }
+        const auto epoch = text ? epoch_refusal< M >( value ) : std::nullopt;
+        throw nb::value_error(
+            ( epoch ? std::format( "{}: {}: {}", type, key, *epoch ) : std::format( "{}: {}", type, read.error() ) )
+                .c_str() );
+    }
+    if ( const auto epoch = text ? epoch_refusal< M >( value ) : std::nullopt )
+    {
+        throw nb::value_error( std::format( "{}: {}: {}", type, key, *epoch ).c_str() );
+    }
+    throw nb::type_error(
+        std::format( "{}: {}: cannot take {}", type, key, nb::cast< std::string >( nb::repr( value ) ) ).c_str() );
+}
+
+// The same for a function's argument that becomes an object's field, found by its member (Impulse's `delta_v`).
+template< class T, class M >
+M member_value( std::string_view type, M T::* member, nb::handle value )
+{
+    std::optional< M > out;
+    cfg::for_each_field< T >(
+        [&]( const auto& f )
+        {
+            if constexpr ( std::same_as< typename std::remove_cvref_t< decltype( f ) >::member_type, M > )
+            {
+                if ( f.member == member )
+                {
+                    out.emplace( field_value< T >( type, f, value ) );
+                }
+            }
+        } );
+    return std::move( out ).value();
 }
 
 // A described value from what to_python made of it: a file's mapping, or the line of a type that has one.
@@ -323,7 +496,8 @@ nb::class_< T >& bind_table_methods( nb::class_< T >& c )
         "to_dict", []( const T& v ) { return to_python( cfg::write( v ) ); },
         "The fields as a dictionary, as in a file (values with units as text; defaults left out)." );
     c.def_static(
-        "from_dict", []( nb::handle d ) { return from_document< T >( d ); }, "d"_a, "From a dictionary with the fields of a file (values with units as text)." );
+        "from_dict", []( nb::handle d ) { return from_document< T >( d ); }, "d"_a,
+        "From a dictionary with the fields of a file (values with units as text)." );
     c.def_static(
         "table", []() { return to_python( cfg::tables< T >() ); },
         "The field table as data (spec 0032 section 8.1): this type's and every type it reaches." );
@@ -410,6 +584,16 @@ std::string annotation()
     }
 }
 
+// A field's annotation: its type's and the document's form (DocumentForm), None last.
+template< class M >
+std::string field_annotation( bool marked )
+{
+    using V = without_optional< M >::type;
+    const std::string form = marked ? std::string{ form_name< document_form< M >( true ) >().text }
+                                    : std::string{ form_name< document_form< M >( false ) >().text };
+    return annotation< V >() + form + ( cfg::is_optional_v< M > ? " | None" : "" );
+}
+
 // A field's default in the signature: the value of a number, a flag, a text, a choice (its name) or an absent
 // optional, else `...`.
 template< class M >
@@ -457,7 +641,8 @@ std::string constructor_signature()
         {
             using M = std::remove_cvref_t< decltype( f ) >::member_type;
             out += std::format(
-                ", {}: {} = {}", python_name( f.key ), annotation< M >(), default_text( defaults.*( f.member ) ) );
+                ", {}: {} = {}", python_name( f.key ), field_annotation< M >( is_marked( f ) ),
+                default_text( defaults.*( f.member ) ) );
         } );
     return out + ") -> None";
 }
@@ -489,10 +674,9 @@ void define_constructor( nb::class_< T >& c )
                 cfg::for_each_field< T >(
                     [&]( const auto& f )
                     {
-                        using M = std::remove_cvref_t< decltype( f ) >::member_type;
                         if ( python_name( f.key ) == k )
                         {
-                            self->*( f.member ) = field_value< M >( cfg::Describe< T >::name, k, value );
+                            self->*( f.member ) = field_value< T >( cfg::Describe< T >::name, f, value );
                             known = true;
                         }
                     } );
@@ -520,10 +704,24 @@ nb::class_< T > bind_described( nb::module_& m, const char* name, const Options&
             const std::string doc =
                 f.unit.none() ? std::string{ f.doc } : std::format( "{} [{}]", f.doc, f.unit.symbol );
             using M = std::remove_cvref_t< decltype( std::declval< T& >().*f.member ) >;
-            c.def_prop_rw(
-                keep( python_name( f.key ) ), [p = f.member]( const T& v ) -> const M& { return v.*p; },
-                [p = f.member, name, key = f.key]( T& v, FieldArg< M > value )
-                { v.*p = field_value< M >( name, key, value.given ); }, keep( doc ) );
+            const auto define = [&]< DocumentForm Form >( std::integral_constant< DocumentForm, Form > /*form*/ )
+            {
+                // `field`: an entry of Describe< T >'s own table, which outlives the class.
+                c.def_prop_rw(
+                    keep( python_name( f.key ) ), [p = f.member]( const T& v ) -> const M& { return v.*p; },
+                    [field = &f, name]( T& v, FieldArg< M, Form > value )
+                    { v.*( field->member ) = field_value< T >( name, *field, value.given ); }, keep( doc ) );
+            };
+            constexpr DocumentForm marked = document_form< M >( true );
+            constexpr DocumentForm unmarked = document_form< M >( false );
+            if ( marked == unmarked || is_marked( f ) )
+            {
+                define( std::integral_constant< DocumentForm, marked >{} );
+            }
+            else
+            {
+                define( std::integral_constant< DocumentForm, unmarked >{} );
+            }
         } );
     c.def( "__repr__", [name]( const T& v ) { return repr( v, name ); } );
     bind_table_methods( c );
@@ -536,16 +734,18 @@ namespace nanobind::detail
 {
 
 // None is a value where it is one of the field's.
-template< class M >
-struct has_arg_defaults< lunorbit_python::FieldArg< M > > : has_arg_defaults< M >
+template< class M, lunorbit_python::DocumentForm Form >
+struct has_arg_defaults< lunorbit_python::FieldArg< M, Form > > : has_arg_defaults< M >
 {
 };
 
-template< class M >
-struct type_caster< lunorbit_python::FieldArg< M > >
+template< class M, lunorbit_python::DocumentForm Form >
+struct type_caster< lunorbit_python::FieldArg< M, Form > >
 {
-    // An optional field's own type: nanobind writes the `| None` of an argument that takes None.
-    NB_TYPE_CASTER( lunorbit_python::FieldArg< M >, make_caster< remove_opt_mono_t< M > >::Name )
+    // Its type's name and the form's; an optional field's own type, nanobind writing the `| None` of an argument that
+    // takes None. The value is taken as it is given: NB_TYPE_CASTER's members with a type of two parameters.
+    using Given = lunorbit_python::FieldArg< M, Form >;
+    NB_TYPE_CASTER( Given, make_caster< remove_opt_mono_t< M > >::Name + lunorbit_python::form_name< Form >() )
 
     bool from_python( handle src, uint32_t /*flags*/, cleanup_list* /*cleanup*/ ) noexcept
     {

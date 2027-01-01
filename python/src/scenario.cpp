@@ -761,15 +761,21 @@ void bind_timeline( nb::module_& m )
         nb::bind_vector< std::vector< dyn::TimelineEntry >, nb::rv_policy::reference_internal >( m, "TimelineList" );
     bind_names( timeline_list, "timeline entry" );
     using Entry = dyn::TimelineEntry;
+    // Their values as the entry's fields take them: a number, an object, or the document's form (spec 0042 section
+    // 4.10 (1)).
+    using EpochArg = FieldArg< Epoch, DocumentForm::Line >;
+    using ValueArg = FieldArg< cfg::Adjustable<>, DocumentForm::Line >;
+    using OptionalArg = FieldArg< std::optional< cfg::Adjustable<> >, DocumentForm::Line >;
     m.def(
         "Control",
-        []( std::string name, Epoch epoch, cfg::Adjustable<> mass, dyn::OrbitDescription orbit )
+        []( std::string name, EpochArg epoch, ValueArg mass,
+            FieldArg< dyn::OrbitDescription, DocumentForm::Mapping > orbit )
         {
             return Entry{ .name = std::move( name ),
                           .type = dyn::EntryType::Control,
-                          .epoch = epoch,
-                          .mass = mass,
-                          .orbit = std::move( orbit ) };
+                          .epoch = member_value( "Control", &Entry::epoch, epoch.given ),
+                          .mass = member_value( "Control", &Entry::mass, mass.given ),
+                          .orbit = member_value( "Control", &Entry::orbit, orbit.given ) };
         },
         "name"_a, "epoch"_a, "mass"_a, "orbit"_a,
         "A control point (spec 0032 section 12.1): a state where propagations start, its epoch, mass [kg] and orbit." );
@@ -789,15 +795,16 @@ void bind_timeline( nb::module_& m )
         "flown forward or backward), its thrust (None: a coast)." );
     m.def(
         "Impulse",
-        []( std::string name, std::optional< cfg::Adjustable<> > delta_v, std::optional< dyn::ThrustLaw > law,
-            std::optional< cfg::Ref< dyn::UniverseThruster > > thruster, std::optional< cfg::Adjustable<> > mass_drop )
+        []( std::string name, OptionalArg delta_v,
+            FieldArg< std::optional< dyn::ThrustLaw >, DocumentForm::Mapping > law,
+            std::optional< cfg::Ref< dyn::UniverseThruster > > thruster, OptionalArg mass_drop )
         {
             return Entry{ .name = std::move( name ),
                           .type = dyn::EntryType::Impulse,
-                          .delta_v = delta_v,
-                          .law = std::move( law ),
+                          .delta_v = member_value( "Impulse", &Entry::delta_v, delta_v.given ),
+                          .law = member_value( "Impulse", &Entry::law, law.given ),
                           .thruster = std::move( thruster ),
-                          .mass_drop = mass_drop };
+                          .mass_drop = member_value( "Impulse", &Entry::mass_drop, mass_drop.given ) };
         },
         "name"_a, "delta_v"_a = nb::none(), "law"_a = nb::none(), "thruster"_a = nb::none(), "mass_drop"_a = nb::none(),
         "An impulse (spec 0032 section 7.3): delta_v [km/s] along its law, the mass by its thruster's rocket equation "
@@ -1817,7 +1824,8 @@ using Until = std::variant< double, Tdb, dyn::EndCondition >;
 using GivenUntil = std::variant< double, std::string, Tdb, dyn::EndCondition >;
 
 // A text is an epoch of any scale or an arc's end by its line; one that is neither is a ValueError that says why, as
-// an epoch where it begins as a date does and as a line elsewhere (spec 0042 section 4.9 (9)).
+// an epoch where it begins as a date does and as a line elsewhere (spec 0042 section 4.9 (9)). A fixed duration is its
+// number of seconds, so that '6 h' and 21600.0 end at the same epoch (section 4.10 (5)).
 [[nodiscard]] Until until_of( GivenUntil given )
 {
     const auto* text = std::get_if< std::string >( &given );
@@ -1843,6 +1851,10 @@ using GivenUntil = std::variant< double, std::string, Tdb, dyn::EndCondition >;
         return engine_epoch< lunorbit::time_frames::TimeScale::TDB >( *epoch );
     }
     auto end = cfg::Line< dyn::EndCondition >::read( *text, cfg::units::time );
+    if ( end && end->duration && !end->duration->free )
+    {
+        return end->duration->value;
+    }
     if ( end )
     {
         return std::move( *end );
@@ -2018,9 +2030,10 @@ void bind_propagate( nb::module_& m )
         "threads"_a = 1, "partials"_a = false, "nodes"_a = 6, "device"_a = "cpu", "dense"_a = true,
         "An orbit flown from a state (spec 0042 section 4.3): `orbit` (a Keplerian, Cartesian or asymptote orbit with "
         "its centre and axes, or six numbers, the position [km] and the velocity [km/s] about the dynamics' centre "
-        "along ICRF's axes) at `epoch`, until an epoch, for a number of seconds (to `epoch + seconds`, counted in "
-        "the epoch's own scale), or to an arc's end by its line ('3 d', 'apogee', 'Moon.radial_velocity = 0 km/s "
-        "rising': a time in a line is the dynamics', TDB) or as an EndCondition. `mass` [kg] is needed "
+        "along ICRF's axes) at `epoch`, until an epoch, for a length (seconds, or a text with its unit, '3 d': to "
+        "`epoch + seconds`, counted in the epoch's own scale), or to an arc's end by its line ('apogee', "
+        "'Moon.radial_velocity = 0 km/s rising') or as an EndCondition (its duration is the dynamics', TDB). `mass` "
+        "[kg] is needed "
         "where it acts (a thrust, a dynamics with drag or radiation pressure); left out elsewhere, 1 kg is flown. "
         "`dynamics` and `spacecraft` are the universe's, its first of each by default (a universe needs a spacecraft "
         "only where a thruster or a mass acts); `thrust` an ArcThrust. "
@@ -2040,8 +2053,7 @@ void bind_flight_ends( nb::module_& m )
         .def_ro( "min", &dyn::TrajectoryVariable::min )
         .def_ro( "max", &dyn::TrajectoryVariable::max )
         .def_ro( "scale", &dyn::TrajectoryVariable::scale )
-        .def_ro( "epoch", &dyn::TrajectoryVariable::epoch, "An epoch's value; None: not an epoch." )
-        .def( "__repr__", []( const dyn::TrajectoryVariable& v ) { return std::format( "Variable('{}')", v.path ); } );
+        .def_ro( "epoch", &dyn::TrajectoryVariable::epoch, "An epoch's value; None: not an epoch." );
     nb::class_< dyn::FlightEnd >(
         m, "FlightEnd", "An arc's end: its epoch, its state [km, km/s] about its dynamics' centre, its mass [kg]." )
         .def_ro( "epoch", &dyn::FlightEnd::epoch )
@@ -2624,7 +2636,8 @@ void bind_problem( nb::module_& m )
         .def(
             "line", []( const C& c ) { return line_of( c ); },
             "Its line in the internal units; None where only the long form says it." );
-    nb::bind_vector< std::vector< C >, nb::rv_policy::reference_internal >( m, "ConstraintList" );
+    auto constraints = nb::bind_vector< std::vector< C >, nb::rv_policy::reference_internal >( m, "ConstraintList" );
+    bind_names( constraints, "constraint" );
     bind_described< pr::MatchingDescription >( m, "Matching" );
     nb::bind_vector< std::vector< pr::MatchingDescription >, nb::rv_policy::reference_internal >( m, "MatchingList" );
     bind_described< pr::SolverDescription >( m, "Solver" );
@@ -2774,15 +2787,44 @@ constexpr const char* solve_doc =
     "driver's, such as pseudo-arclength continuation's step). What the universe's files are read into is the "
     "universe's to keep, and the answer's universe shares it. Without the GIL.";
 
+// fly() of what holds a trajectory and its universe (spec 0042 section 4.10 (3)): `scenario_of` a PyScenario.
+template< class C, class ScenarioOf >
+void bind_scenario_fly( nb::class_< C >& c, ScenarioOf scenario_of, const char* doc )
+{
+    c.def(
+        "fly",
+        [scenario_of](
+            const C& self, double rtol, double atol, double event_tolerance, double event_search, std::size_t threads,
+            bool partials, std::size_t nodes, const std::string& device, bool dense )
+        {
+            const PyScenario& s = scenario_of( self );
+            return fly(
+                UniverseArg{ .description = &s.scenario.universe, .kept = s.kept }, s.scenario.trajectory,
+                FlyOptions{ .rtol = rtol,
+                            .atol = atol,
+                            .event_tolerance = event_tolerance,
+                            .event_search = event_search,
+                            .threads = threads,
+                            .partials = partials,
+                            .nodes = nodes,
+                            .device = device,
+                            .dense = dense } );
+        },
+        nb::kw_only(), "rtol"_a = 1e-12, "atol"_a = 1e-12, "event_tolerance"_a = 1e-9,
+        "event_search"_a = 100.0 * 86'400.0, "threads"_a = 1, "partials"_a = false, "nodes"_a = 6, "device"_a = "cpu",
+        "dense"_a = true, keep( std::string{ doc } + fly_options_doc ) );
+}
+
 // After the classes its solve's signature names (LinearRow, Solution).
 void bind_scenario_document( nb::module_& m )
 {
-    nb::class_< PyScenario >(
+    nb::class_< PyScenario > scenario(
         m, "Scenario",
         "A scenario: a universe, a trajectory and an optional problem (spec 0032 section 7.7). The universe and the "
         "trajectory are members (a change through them changes the scenario); the problem is a copy, assigned back to "
         "change it. A scenario read keeps the texts it was read from, so that write writes a value unchanged as read "
-        "and a changed one in its units as read." )
+        "and a changed one in its units as read." );
+    scenario
         .def(
             "__init__",
             []( PyScenario* self, const UniverseArg& universe, dyn::TrajectoryDescription trajectory,
@@ -2912,6 +2954,8 @@ void bind_scenario_document( nb::module_& m )
                     s.scenario.trajectory.name,
                     s.scenario.problem ? std::format( "'{}'", s.scenario.problem->name ) : std::string{ "None" } );
             } );
+    bind_scenario_fly(
+        scenario, std::identity{}, "Its trajectory flown in its universe, its problem left aside: its Flight. " );
 }
 
 void bind_linear( nb::module_& m )
@@ -2994,6 +3038,9 @@ void bind_solve( nb::module_& m )
         "places; `scenario` the answer with the solved scenario's problem and texts, to write. The answer's universe "
         "shares what the solved one keeps of its files, so a flight of the answer reads none again." );
     bind_scenario_document( m );
+    bind_scenario_fly(
+        solution, []( const PySolution& s ) -> const PyScenario& { return s.scenario; },
+        "The answer's trajectory flown in its universe: its Flight. " );
     solution
         .def_prop_ro(
             "universe",

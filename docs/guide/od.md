@@ -53,9 +53,10 @@ drag, `radial="aR"` here), and the estimate names it too.
 
 Real fixes come from a file: `od.Sp3File.load( path ).satellite( "L47" ).fixes( sigma_r=2e-3 )` from an SP3 file,
 `od.FixSet.load( path, sigma_r=2e-3 )` from a CSV file of epochs and positions, or `od.FixSet( epochs, positions,
-sigma_r= )` from your own arrays (n × 3, km, ITRF). Here they are simulated: `simulate_fixes` flies an
-[orbit](orbits.md) from an epoch in the truth universe and gives its positions at the epochs asked in the
-Earth-fixed frame, with noise and, where asked, outliers.
+sigma_r= )` from your own arrays (n × 3, km, ITRF). `od.fixes_of( message, universe=universe, sigma_r=2e-3 )` makes an
+operator's ephemeris message (`products.Oem.load( path )`, in the GCRF, EME2000 or ITRF) the fixes to fit. Here they
+are simulated: `simulate_fixes` flies an [orbit](orbits.md) from an epoch in the truth universe and gives its positions
+at the epochs asked in the Earth-fixed frame, with noise and, where asked, outliers.
 
 <!-- example: examples/orbit_determination.py#simulate -->
 ```python
@@ -256,6 +257,9 @@ The manoeuvre planner's runs (spec 0021) are `lunorbit.plan`: `plan.run( path, d
 
 - What a call is about comes by position, every option by keyword: `od.estimate( universe, start, end, fixes,
   mass=150.0, estimated=[ "Cd" ] )`.
+- A span's end is an epoch or a length from its start, in seconds or with its unit: `od.estimate( universe, start,
+  "12 h", fixes )`, `fit.predict( "6 h" )`. Every fix lies inside the span: `fixes.within( start, end )` keeps those
+  that do.
 - A result holds what it refers to: an `OdResult` and a `Prediction` stay valid after the universe, the fixes and the
   run that made them are gone.
 - `state` and `covariance` take one epoch, a list of them, or a grid from `lo.time.grid`.

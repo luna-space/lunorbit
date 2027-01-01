@@ -56,6 +56,7 @@ using namespace nb::literals;
 
 using TdbEpochs = EpochList< tf::TimeScale::TDB >;
 using Rows5 = Eigen::Matrix< double, Eigen::Dynamic, 5, Eigen::RowMajor >;
+using Rows6 = Eigen::Matrix< double, Eigen::Dynamic, 6, Eigen::RowMajor >;
 
 constexpr double degrees = 180.0 / std::numbers::pi;
 
@@ -137,6 +138,45 @@ void bind_pass_classes( nb::module_& m )
             } );
 }
 
+// A message's own time tags; where two segments meet at one, that epoch once.
+[[nodiscard]] std::vector< Tdb > time_tags( const lunorbit::time_frames::Oem& oem )
+{
+    std::vector< Tdb > out;
+    for ( const auto& segment : oem.segments )
+    {
+        for ( const auto& state : segment.states )
+        {
+            const Tdb t = unwrap( lunorbit::time_frames::oem_epoch( state.epoch, segment.metadata.time_system ) );
+            if ( out.empty() || out.back() < t )
+            {
+                out.push_back( t );
+            }
+        }
+    }
+    return out;
+}
+
+// An orbit's states in ITRF at the epochs, a row each.
+[[nodiscard]] Rows6 itrf_states( const pr::Orbit& orbit, const std::vector< Tdb >& epochs )
+{
+    Rows6 out( static_cast< Eigen::Index >( epochs.size() ), 6 );
+    std::size_t hint = 0;
+    for ( std::size_t i = 0; i < epochs.size(); ++i )
+    {
+        const auto segment = orbit.covering( epochs[i], hint );
+        if ( !segment )
+        {
+            raise(
+                lunorbit::Error{ .component = "products.orbit",
+                                 .message = std::format( "{} is in none of the orbit's segments", epochs[i] ),
+                                 .path = std::format( "epochs[{}]", i ) } );
+        }
+        hint = *segment;
+        out.row( static_cast< Eigen::Index >( i ) ) = unwrap( orbit.itrf( hint, epochs[i] ) ).transpose();
+    }
+    return out;
+}
+
 // lunorbit.products.passes' and pointing's natives: the orbit an orbit ephemeris message's, the station and the Earth
 // orientation the universe's.
 void bind_pass_functions( nb::module_& m )
@@ -192,6 +232,20 @@ void bind_pass_functions( nb::module_& m )
         "What a station sees of an orbit ephemeris message's orbit at epochs (spec 0022 (4)): a row an epoch of "
         "azimuth, elevation [rad], range [km], range rate [km/s] and light time [s]; see "
         "lunorbit.products.pointing." );
+    m.def(
+        "_itrf_states",
+        []( const lunorbit::time_frames::Oem& oem, const UniverseArg& universe,
+            const std::optional< TdbEpochs >& epochs )
+        {
+            const nb::gil_scoped_release release;
+            const UniverseOrbit orbit = universe_orbit( universe, oem );
+            std::vector< Tdb > at = epochs ? epochs->epochs : time_tags( oem );
+            Rows6 states = itrf_states( orbit.orbit, at );
+            return std::pair{ std::move( at ), std::move( states ) };
+        },
+        "oem"_a, "universe"_a, "epochs"_a = nb::none(),
+        "An orbit ephemeris message's orbit in ITRF, at its own time tags or at `epochs`: the epochs and the states, a "
+        "row each [km, km/s]; see lunorbit.od.fixes_of." );
 }
 
 } // namespace

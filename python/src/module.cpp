@@ -603,4 +603,5 @@ NB_MODULE( _lunorbit, m )
     lunorbit_python::bind_tables( m );
     // The generated classes' constructors, with their signatures, once every class is bound (spec 0032 section 8.2).
     lunorbit_python::finish_described();
+    lunorbit_python::bind_printed( m );
 }

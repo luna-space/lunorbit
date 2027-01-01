@@ -31,7 +31,8 @@ endif()
 # file, _lunorbit.abi3.so, loads in that interpreter and every later one.
 nanobind_add_module(_lunorbit STABLE_ABI NB_STATIC NOMINSIZE src/module.cpp src/estimation.cpp src/products.cpp
     src/runs.cpp src/stations.cpp src/elements.cpp src/passes.cpp src/tle.cpp src/events.cpp
-    src/ephemeris.cpp src/scenario.cpp src/tables.cpp src/solver.cpp src/time.cpp src/intervals.cpp src/orbits.cpp)
+    src/ephemeris.cpp src/scenario.cpp src/tables.cpp src/solver.cpp src/time.cpp src/intervals.cpp src/orbits.cpp
+    src/printed.cpp)
 # The transfer design's bindings (spec 0028 to 0031) with LUNORBIT_TRANSFER_DESIGN alone (the release preset, the wheels).
 if(LUNORBIT_TRANSFER_DESIGN)
     target_sources(_lunorbit PRIVATE src/transfers.cpp)

@@ -19,12 +19,14 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
 #include <nanobind/stl/vector.h>
 
+#include "lunorbit/host/config/units.hpp"
 #include "lunorbit/time_frames/calendar.hpp"
 #include "lunorbit/time_frames/duration.hpp"
 #include "lunorbit/time_frames/epoch.hpp"
@@ -412,6 +414,40 @@ struct GivenEpoch
     PyEpoch epoch;
 };
 
+// Where a span ends as it was given (spec 0042 section 4.10 (5)): an epoch, or a duration from its start, seconds or a
+// text with its unit ("12 h").
+struct GivenEnd
+{
+    std::variant< double, PyEpoch > given{ 0.0 };
+};
+
+// The end of a span from `start`, its seconds counted in the start's own scale.
+[[nodiscard]] inline std::expected< PyEpoch, std::string > end_from( const PyEpoch& start, const GivenEnd& end )
+{
+    const auto* seconds = std::get_if< double >( &end.given );
+    return seconds != nullptr ? shifted( start, *seconds ) : std::get< PyEpoch >( end.given );
+}
+
+// A span's end from its text: an epoch's, or a duration's; what is wrong with one that is neither, as an epoch where it
+// begins as a date does and as a duration elsewhere.
+[[nodiscard]] inline std::expected< GivenEnd, std::string > end_of_text( std::string_view text )
+{
+    auto epoch = parse_epoch_text( text );
+    if ( epoch )
+    {
+        return GivenEnd{ .given = *epoch };
+    }
+    const auto seconds = lunorbit::config::parse_quantity( text, lunorbit::config::units::time );
+    if ( seconds )
+    {
+        return GivenEnd{ .given = *seconds };
+    }
+    const bool date = text.size() > 4 && text[4] == '-' &&
+                      std::ranges::all_of( text.substr( 0, 4 ), []( char c ) { return c >= '0' && c <= '9'; } );
+    return std::unexpected{ date ? epoch.error()
+                                 : std::format( "'{}' is no epoch and no duration: {}", text, seconds.error() ) };
+}
+
 } // namespace lunorbit_python
 
 namespace nanobind::detail
@@ -548,6 +584,52 @@ private:
 template<>
 struct type_caster< lunorbit_python::GivenEpoch > : EpochCaster< lunorbit_python::GivenEpoch >
 {
+};
+
+// A span's end (GivenEnd): a number of seconds, an Epoch, or the text of either.
+template<>
+struct type_caster< lunorbit_python::GivenEnd > : RefusingCaster< lunorbit_python::GivenEnd >
+{
+    static constexpr auto Name = const_name( "lunorbit._lunorbit.Epoch | str | float" );
+
+    bool from_python( handle src, uint32_t flags, cleanup_list* cleanup ) noexcept
+    {
+        this->refused.reset();
+        make_caster< double > seconds;
+        if ( !src.is_none() && !isinstance< str >( src ) && seconds.from_python( src, flags, cleanup ) )
+        {
+            this->value.given = seconds.operator double&();
+            return true;
+        }
+        make_caster< lunorbit_python::PyEpoch > epoch;
+        if ( !src.is_none() &&
+             epoch.from_python( src, flags & ~static_cast< uint32_t >( cast_flags::convert ), cleanup ) )
+        {
+            this->value.given = epoch.operator lunorbit_python::PyEpoch&();
+            return true;
+        }
+        if ( !isinstance< str >( src ) || ( flags & static_cast< uint32_t >( cast_flags::convert ) ) == 0 )
+        {
+            return false;
+        }
+        Py_ssize_t size = 0;
+        const char* text = PyUnicode_AsUTF8AndSize( src.ptr(), &size );
+        if ( text == nullptr )
+        {
+            PyErr_Clear();
+            return false;
+        }
+        auto read = lunorbit_python::end_of_text( std::string_view{ text, static_cast< std::size_t >( size ) } );
+        if ( read )
+        {
+            this->value = *read;
+        }
+        else
+        {
+            this->refused = std::move( read ).error();
+        }
+        return true;
+    }
 };
 
 template<>

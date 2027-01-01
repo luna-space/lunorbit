@@ -268,15 +268,17 @@ class Propagated(unittest.TestCase):
             propagate(alone, circle(), START, 600.0, mass=500.0, thrust=thrust)
 
     def test_seconds_in_the_epoch_s_scale(self):
-        # A number of seconds is `epoch + seconds` in the epoch's own scale: from a UTC epoch the flight ends at that
-        # UTC epoch, microseconds from as many seconds of TDB (the dynamics' time, which a line's "3 d" counts).
+        # A length, a number of seconds or its text, is `epoch + seconds` in the epoch's own scale: from a UTC epoch
+        # the flight ends at that UTC epoch, microseconds from as many seconds of TDB (the dynamics' time, which an
+        # arc's duration counts).
         utc = lo.Epoch("2026-01-02T00:00:00 UTC")
         flight = propagate(self.u, circle(), utc, 3 * lo.DAY)
         self.assertEqual((flight.start.epoch, flight.end.epoch), (utc, utc + 3 * lo.DAY))
         grid = lo.time.grid(utc, utc + 3 * lo.DAY, step=lo.HOUR)
         self.assertEqual(flight.state(grid, center="Earth").shape, (73, 6))
         np.testing.assert_array_equal(flight.state(grid[-1], center="Earth"), flight.end.x)
-        in_tdb = propagate(self.u, circle(), utc, "3 d")
+        self.assertEqual(propagate(self.u, circle(), utc, "3 d").end.epoch, flight.end.epoch)
+        in_tdb = propagate(self.u, circle(), utc, lo.trajectory.EndCondition("3 d"))
         apart = in_tdb.end.epoch - flight.end.epoch
         self.assertGreater(abs(apart), 1e-6)
         self.assertLess(abs(apart), 1e-3)

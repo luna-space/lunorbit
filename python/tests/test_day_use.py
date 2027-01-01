@@ -220,8 +220,8 @@ class Texts(Leo):
         self.assertIsNone(entry.end)
 
     def test_a_number(self):
-        with self.assertRaisesRegex(TypeError, "^KeplerianOrbit: semi_major_axis: cannot take '7000 km'$"):
-            lo.orbits.KeplerianOrbit(semi_major_axis="7000 km")
+        with self.assertRaisesRegex(TypeError, r"^KeplerianOrbit: semi_major_axis: cannot take \[7000.0\]$"):
+            lo.orbits.KeplerianOrbit(semi_major_axis=[7000.0])
 
     def test_what_reads_still_does(self):
         hour = lo.propagate(self.uni, orbit(), START, lo.HOUR, mass=MASS).end

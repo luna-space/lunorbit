@@ -223,7 +223,7 @@ class SphericalLaw:
     A direction by two angles in a frame: along it at zero, turned in the orbit's plane towards the outward axis, then out of the plane towards the orbital momentum.
     """
 
-    def __init__(self, *, frame: str = 'rtn', in_plane: Adjustable = ..., out_of_plane: Adjustable = ...) -> None: ...
+    def __init__(self, *, frame: str = 'rtn', in_plane: Adjustable | str | dict = ..., out_of_plane: Adjustable | str | dict = ...) -> None: ...
 
     @property
     def frame(self) -> str:
@@ -239,7 +239,7 @@ class SphericalLaw:
         """
 
     @in_plane.setter
-    def in_plane(self, arg: Adjustable, /) -> None: ...
+    def in_plane(self, arg: Adjustable | str | dict, /) -> None: ...
 
     @property
     def out_of_plane(self) -> Adjustable:
@@ -248,7 +248,7 @@ class SphericalLaw:
         """
 
     @out_of_plane.setter
-    def out_of_plane(self, arg: Adjustable, /) -> None: ...
+    def out_of_plane(self, arg: Adjustable | str | dict, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -286,7 +286,7 @@ class StereographicLaw:
     A direction by the stereographic projection about a frame's along axis: smooth for every ( u, w ), along the axis at zero, its opposite only at infinity.
     """
 
-    def __init__(self, *, frame: str = 'rtn', u: Adjustable = ..., w: Adjustable = ...) -> None: ...
+    def __init__(self, *, frame: str = 'rtn', u: Adjustable | str | dict = ..., w: Adjustable | str | dict = ...) -> None: ...
 
     @property
     def frame(self) -> str:
@@ -300,7 +300,7 @@ class StereographicLaw:
         """Towards the outward axis (about half the in-plane angle near zero)."""
 
     @u.setter
-    def u(self, arg: Adjustable, /) -> None: ...
+    def u(self, arg: Adjustable | str | dict, /) -> None: ...
 
     @property
     def w(self) -> Adjustable:
@@ -309,7 +309,7 @@ class StereographicLaw:
         """
 
     @w.setter
-    def w(self, arg: Adjustable, /) -> None: ...
+    def w(self, arg: Adjustable | str | dict, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -379,7 +379,7 @@ class CostatesLaw:
     The averaged design's law (spec 0032 section 7.9): the thrust along the primer of the osculating equinoctial elements ( p, f, g, h, k ) in fixed axes, the costates at nodes equally spaced over the arc's duration, linear between them.
     """
 
-    def __init__(self, *, axes: str = ..., nodes: Sequence[CostateNode] = ...) -> None: ...
+    def __init__(self, *, axes: str = ..., nodes: Sequence[CostateNode] | Sequence[str | dict] = ...) -> None: ...
 
     @property
     def axes(self) -> str:
@@ -395,7 +395,7 @@ class CostatesLaw:
         """
 
     @nodes.setter
-    def nodes(self, arg: Sequence[CostateNode], /) -> None: ...
+    def nodes(self, arg: Sequence[CostateNode] | Sequence[str | dict], /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -433,7 +433,7 @@ class ArcThrust:
     An arc's thrust: a thruster, its law, its share of each revolution and what it does in the shadow.
     """
 
-    def __init__(self, *, thruster: str = ..., law: str | AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw = ..., fraction: Adjustable | None = None, axes: str | None = None, eclipses: str | None = None, light_threshold: float | None = None) -> None: ...
+    def __init__(self, *, thruster: str = ..., law: str | AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw | dict = ..., fraction: Adjustable | str | dict | None = None, axes: str | None = None, eclipses: str | None = None, light_threshold: float | str | None = None) -> None: ...
 
     @property
     def thruster(self) -> str:
@@ -447,7 +447,7 @@ class ArcThrust:
         """The thrust's direction."""
 
     @law.setter
-    def law(self, arg: AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw, /) -> None: ...
+    def law(self, arg: AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw | dict, /) -> None: ...
 
     @property
     def fraction(self) -> Adjustable | None:
@@ -456,7 +456,7 @@ class ArcThrust:
         """
 
     @fraction.setter
-    def fraction(self, arg: Adjustable | None, /) -> None: ...
+    def fraction(self, arg: Adjustable | str | dict | None, /) -> None: ...
 
     @property
     def axes(self) -> str | None:
@@ -483,7 +483,7 @@ class ArcThrust:
         """
 
     @light_threshold.setter
-    def light_threshold(self, arg: float | None, /) -> None: ...
+    def light_threshold(self, arg: float | str | None, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -629,7 +629,7 @@ class TimelineEntry:
     A timeline's entry in time order (spec 0032 section 12.1): a control point (a state), an arc in flight until its end, an impulse (section 7.3) or a match.
     """
 
-    def __init__(self, *, name: str = '', type: str = 'flight', epoch: AdjustableEpoch | None = None, mass: Adjustable | None = None, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | None = None, dynamics: str = ..., thrust: ArcThrust | None = None, end: EndCondition | None = None, delta_v: Adjustable | None = None, law: str | AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw | None = None, thruster: str | None = None, mass_drop: Adjustable | None = None) -> None: ...
+    def __init__(self, *, name: str = '', type: str = 'flight', epoch: AdjustableEpoch | str | dict | None = None, mass: Adjustable | str | dict | None = None, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | dict | None = None, dynamics: str = ..., thrust: ArcThrust | dict | None = None, end: EndCondition | str | dict | None = None, delta_v: Adjustable | str | dict | None = None, law: str | AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw | dict | None = None, thruster: str | None = None, mass_drop: Adjustable | str | dict | None = None) -> None: ...
 
     @property
     def name(self) -> str:
@@ -650,21 +650,21 @@ class TimelineEntry:
         """A control point's epoch, in TDB."""
 
     @epoch.setter
-    def epoch(self, arg: AdjustableEpoch | None, /) -> None: ...
+    def epoch(self, arg: AdjustableEpoch | str | dict | None, /) -> None: ...
 
     @property
     def mass(self) -> Adjustable | None:
         """A control point's mass. [kg]"""
 
     @mass.setter
-    def mass(self, arg: Adjustable | None, /) -> None: ...
+    def mass(self, arg: Adjustable | str | dict | None, /) -> None: ...
 
     @property
     def orbit(self) -> lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | None:
         """A control point's orbit, by its type."""
 
     @orbit.setter
-    def orbit(self, arg: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | None, /) -> None: ...
+    def orbit(self, arg: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | dict | None, /) -> None: ...
 
     @property
     def dynamics(self) -> str:
@@ -678,7 +678,7 @@ class TimelineEntry:
         """An arc in flight's thrust; none: a coast."""
 
     @thrust.setter
-    def thrust(self, arg: ArcThrust | None, /) -> None: ...
+    def thrust(self, arg: ArcThrust | dict | None, /) -> None: ...
 
     @property
     def end(self) -> EndCondition | None:
@@ -687,14 +687,14 @@ class TimelineEntry:
         """
 
     @end.setter
-    def end(self, arg: EndCondition | None, /) -> None: ...
+    def end(self, arg: EndCondition | str | dict | None, /) -> None: ...
 
     @property
     def delta_v(self) -> Adjustable | None:
         """An impulse's speed change, 0 or more, along its law. [km/s]"""
 
     @delta_v.setter
-    def delta_v(self, arg: Adjustable | None, /) -> None: ...
+    def delta_v(self, arg: Adjustable | str | dict | None, /) -> None: ...
 
     @property
     def law(self) -> AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw | None:
@@ -703,7 +703,7 @@ class TimelineEntry:
         """
 
     @law.setter
-    def law(self, arg: AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw | None, /) -> None: ...
+    def law(self, arg: AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw | dict | None, /) -> None: ...
 
     @property
     def thruster(self) -> str | None:
@@ -721,7 +721,7 @@ class TimelineEntry:
         """
 
     @mass_drop.setter
-    def mass_drop(self, arg: Adjustable | None, /) -> None: ...
+    def mass_drop(self, arg: Adjustable | str | dict | None, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -822,7 +822,7 @@ class TimelineList:
     def names(self) -> list[str]:
         """The entries' names, in their order."""
 
-def Control(name: str, epoch: AdjustableEpoch, mass: Adjustable, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit) -> TimelineEntry:
+def Control(name: str, epoch: AdjustableEpoch | str | dict, mass: Adjustable | str | dict, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | dict) -> TimelineEntry:
     """
     A control point (spec 0032 section 12.1): a state where propagations start, its epoch, mass [kg] and orbit.
     """
@@ -832,7 +832,7 @@ def Arc(name: str, dynamics: str, end: EndCondition, thrust: ArcThrust | None = 
     An arc in flight (spec 0032 section 12.1): its dynamics, until its end (a duration, an epoch or an event, flown forward or backward), its thrust (None: a coast).
     """
 
-def Impulse(name: str, delta_v: Adjustable | None = ..., law: AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw | None = ..., thruster: str | None = ..., mass_drop: Adjustable | None = ...) -> TimelineEntry:
+def Impulse(name: str, delta_v: Adjustable | str | dict | None = ..., law: AlongTrackLaw | SphericalLaw | StereographicLaw | CostatesLaw | dict | None = ..., thruster: str | None = ..., mass_drop: Adjustable | str | dict | None = ...) -> TimelineEntry:
     """
     An impulse (spec 0032 section 7.3): delta_v [km/s] along its law, the mass by its thruster's rocket equation or less its drop [kg].
     """
@@ -847,7 +847,7 @@ class Trajectory:
     A lunorbit trajectory: a spacecraft's timeline of control points, arcs and matches in time order, in a universe's dynamics (spec 0032 sections 6 and 12).
     """
 
-    def __init__(self, *, name: str = '', spacecraft: str = ..., timeline: TimelineList | Sequence[TimelineEntry] = ...) -> None: ...
+    def __init__(self, *, name: str = '', spacecraft: str = ..., timeline: TimelineList | Sequence[TimelineEntry] | Sequence[str | dict] = ...) -> None: ...
 
     @property
     def name(self) -> str:
@@ -870,7 +870,7 @@ class Trajectory:
         """The entries, in time order."""
 
     @timeline.setter
-    def timeline(self, arg: TimelineList, /) -> None: ...
+    def timeline(self, arg: TimelineList | Sequence[str | dict], /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -964,6 +964,8 @@ class PlannedArc:
     @property
     def from_state(self) -> bool: ...
 
+    def __repr__(self) -> str: ...
+
 class ArcChain:
     """Arcs flown one after another from one state, in the order flown."""
 
@@ -975,6 +977,8 @@ class ArcChain:
 
     @property
     def arcs(self) -> list[int]: ...
+
+    def __repr__(self) -> str: ...
 
 class Meeting:
     """
@@ -990,6 +994,8 @@ class Meeting:
     @property
     def backward_arc(self) -> int | None: ...
 
+    def __repr__(self) -> str: ...
+
 class ArcPlan:
     """The arcs' directions, the chains flown from each state, the meetings."""
 
@@ -1004,6 +1010,8 @@ class ArcPlan:
 
     @property
     def meetings(self) -> list[Meeting]: ...
+
+    def __repr__(self) -> str: ...
 
 class Variable:
     """
@@ -1044,6 +1052,8 @@ class FlightEnd:
 
     @property
     def mass(self) -> float: ...
+
+    def __repr__(self) -> str: ...
 
 class FlownArc:
     """
@@ -1131,6 +1141,8 @@ class MeetingGap:
 
     @property
     def partials(self) -> Annotated[NDArray[numpy.float64], dict(shape=(8, None), order='F')] | None: ...
+
+    def __repr__(self) -> str: ...
 
 class Crossing:
     """
@@ -1288,5 +1300,5 @@ class Flight:
 
 def propagate(universe: lunorbit._lunorbit.universe.Universe, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | Sequence[float], epoch: lunorbit._lunorbit.Epoch | str, until: float | str | lunorbit._lunorbit.Epoch | str | EndCondition, *, mass: float | None = ..., dynamics: str | None = ..., spacecraft: str | None = ..., thrust: ArcThrust | None = ..., backward: bool = ..., name: str = ..., rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., partials: bool = ..., nodes: int = ..., device: str = ..., dense: bool = ...) -> Flight:
     """
-    An orbit flown from a state (spec 0042 section 4.3): `orbit` (a Keplerian, Cartesian or asymptote orbit with its centre and axes, or six numbers, the position [km] and the velocity [km/s] about the dynamics' centre along ICRF's axes) at `epoch`, until an epoch, for a number of seconds (to `epoch + seconds`, counted in the epoch's own scale), or to an arc's end by its line ('3 d', 'apogee', 'Moon.radial_velocity = 0 km/s rising': a time in a line is the dynamics', TDB) or as an EndCondition. `mass` [kg] is needed where it acts (a thrust, a dynamics with drag or radiation pressure); left out elsewhere, 1 kg is flown. `dynamics` and `spacecraft` are the universe's, its first of each by default (a universe needs a spacecraft only where a thruster or a mass acts); `thrust` an ArcThrust. `backward` flies back from the state, as an epoch before the start's or a negative number of seconds does without it. The flight is that of the trajectory it writes, a control point 'start' and the arc `name`, or flown backward the arc and the control point 'end' (flight.trajectory), with fly's options.
+    An orbit flown from a state (spec 0042 section 4.3): `orbit` (a Keplerian, Cartesian or asymptote orbit with its centre and axes, or six numbers, the position [km] and the velocity [km/s] about the dynamics' centre along ICRF's axes) at `epoch`, until an epoch, for a length (seconds, or a text with its unit, '3 d': to `epoch + seconds`, counted in the epoch's own scale), or to an arc's end by its line ('apogee', 'Moon.radial_velocity = 0 km/s rising') or as an EndCondition (its duration is the dynamics', TDB). `mass` [kg] is needed where it acts (a thrust, a dynamics with drag or radiation pressure); left out elsewhere, 1 kg is flown. `dynamics` and `spacecraft` are the universe's, its first of each by default (a universe needs a spacecraft only where a thruster or a mass acts); `thrust` an ArcThrust. `backward` flies back from the state, as an epoch before the start's or a negative number of seconds does without it. The flight is that of the trajectory it writes, a control point 'start' and the arc `name`, or flown backward the arc and the control point 'end' (flight.trajectory), with fly's options.
     """

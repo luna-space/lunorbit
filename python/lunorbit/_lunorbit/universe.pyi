@@ -18,14 +18,14 @@ import lunorbit._lunorbit.trajectory
 class Shape:
     """A body's shape: an oblate spheroid about the z-axis of its axes."""
 
-    def __init__(self, *, equatorial_radius: float = 0.0, flattening: float = 0.0) -> None: ...
+    def __init__(self, *, equatorial_radius: float | str = 0.0, flattening: float = 0.0) -> None: ...
 
     @property
     def equatorial_radius(self) -> float:
         """Equatorial radius. [km]"""
 
     @equatorial_radius.setter
-    def equatorial_radius(self, arg: float, /) -> None: ...
+    def equatorial_radius(self, arg: float | str, /) -> None: ...
 
     @property
     def flattening(self) -> float:
@@ -374,28 +374,28 @@ class ExponentialAtmosphere:
     Density reference_density exp( -( h - reference_height ) / scale_height ) on the geodetic height h.
     """
 
-    def __init__(self, *, reference_height: float = 0.0, reference_density: float = 0.0, scale_height: float = 0.0) -> None: ...
+    def __init__(self, *, reference_height: float | str = 0.0, reference_density: float | str = 0.0, scale_height: float | str = 0.0) -> None: ...
 
     @property
     def reference_height(self) -> float:
         """Height of the reference density. [km]"""
 
     @reference_height.setter
-    def reference_height(self, arg: float, /) -> None: ...
+    def reference_height(self, arg: float | str, /) -> None: ...
 
     @property
     def reference_density(self) -> float:
         """Density at the reference height. [kg/km^3]"""
 
     @reference_density.setter
-    def reference_density(self, arg: float, /) -> None: ...
+    def reference_density(self, arg: float | str, /) -> None: ...
 
     @property
     def scale_height(self) -> float:
         """Scale height. [km]"""
 
     @scale_height.setter
-    def scale_height(self, arg: float, /) -> None: ...
+    def scale_height(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -489,7 +489,7 @@ class Drag:
     Cannonball drag in the centre's atmosphere, co-rotating with ITRF (spec 0014); the centre (the Earth) needs a shape, and the model earth_orientation.
     """
 
-    def __init__(self, *, body: str = '', scale: str = '', area: float = 0.0, mass: float = 0.0, cd: float = 0.0, atmosphere: ExponentialAtmosphere | Nrlmsise00Atmosphere = ..., mass_parameter: str = '') -> None: ...
+    def __init__(self, *, body: str = '', scale: str = '', area: float | str = 0.0, mass: float | str = 0.0, cd: float = 0.0, atmosphere: ExponentialAtmosphere | Nrlmsise00Atmosphere | dict = ..., mass_parameter: str = '') -> None: ...
 
     @property
     def body(self) -> str:
@@ -512,14 +512,14 @@ class Drag:
         """Cross-section area. [km^2]"""
 
     @area.setter
-    def area(self, arg: float, /) -> None: ...
+    def area(self, arg: float | str, /) -> None: ...
 
     @property
     def mass(self) -> float:
         """Mass; none where the model has a spacecraft (spec 0027). [kg]"""
 
     @mass.setter
-    def mass(self, arg: float, /) -> None: ...
+    def mass(self, arg: float | str, /) -> None: ...
 
     @property
     def cd(self) -> float:
@@ -533,7 +533,7 @@ class Drag:
         """Density model."""
 
     @atmosphere.setter
-    def atmosphere(self, arg: ExponentialAtmosphere | Nrlmsise00Atmosphere, /) -> None: ...
+    def atmosphere(self, arg: ExponentialAtmosphere | Nrlmsise00Atmosphere | dict, /) -> None: ...
 
     @property
     def mass_parameter(self) -> str:
@@ -580,7 +580,7 @@ class SolarRadiationPressure:
     Cannonball solar radiation pressure with a conical shadow (spec 0014); occulters and the Sun need a shape (their radii).
     """
 
-    def __init__(self, *, body: str = '', scale: str = '', area: float = 0.0, mass: float = 0.0, cr: float = 0.0, occulters: Sequence[str] = ..., mass_parameter: str = '') -> None: ...
+    def __init__(self, *, body: str = '', scale: str = '', area: float | str = 0.0, mass: float | str = 0.0, cr: float = 0.0, occulters: Sequence[str] = ..., mass_parameter: str = '') -> None: ...
 
     @property
     def body(self) -> str:
@@ -603,14 +603,14 @@ class SolarRadiationPressure:
         """Cross-section area. [km^2]"""
 
     @area.setter
-    def area(self, arg: float, /) -> None: ...
+    def area(self, arg: float | str, /) -> None: ...
 
     @property
     def mass(self) -> float:
         """Mass; none where the model has a spacecraft (spec 0027). [kg]"""
 
     @mass.setter
-    def mass(self, arg: float, /) -> None: ...
+    def mass(self, arg: float | str, /) -> None: ...
 
     @property
     def cr(self) -> float:
@@ -779,7 +779,7 @@ class Thrust:
     A thruster's thrust over the spacecraft's mass, with its mass flow (spec 0027): three components that are parameters whose values are the thrust in kN, held in the orbital frame (radial, along_track, cross_track: RTN about the centre) or fixed in ICRF (x, y, z); not both. With a spacecraft, the term names its thruster and gives no mass; without one, it gives its specific_impulse and mass.
     """
 
-    def __init__(self, *, body: str = '', radial: str = '', along_track: str = '', cross_track: str = '', x: str = '', y: str = '', z: str = '', thruster: str = '', specific_impulse: float = 0.0, mass: float = 0.0, mass_parameter: str = '') -> None: ...
+    def __init__(self, *, body: str = '', radial: str = '', along_track: str = '', cross_track: str = '', x: str = '', y: str = '', z: str = '', thruster: str = '', specific_impulse: float | str = 0.0, mass: float | str = 0.0, mass_parameter: str = '') -> None: ...
 
     @property
     def body(self) -> str:
@@ -842,14 +842,14 @@ class Thrust:
         """Specific impulse; none with a spacecraft. [s]"""
 
     @specific_impulse.setter
-    def specific_impulse(self, arg: float, /) -> None: ...
+    def specific_impulse(self, arg: float | str, /) -> None: ...
 
     @property
     def mass(self) -> float:
         """Mass; none where the model has a spacecraft. [kg]"""
 
     @mass.setter
-    def mass(self, arg: float, /) -> None: ...
+    def mass(self, arg: float | str, /) -> None: ...
 
     @property
     def mass_parameter(self) -> str:
@@ -971,7 +971,7 @@ class CircularThreeBody:
     The circular restricted three-body problem (spec 0032 section 11): the primary and the secondary on circles about their barycentre, the dynamics' centre, in the plane of ICRF's x and y, the secondary on +x at the epoch; the dynamics' whole gravity, with thrust alone beside it.
     """
 
-    def __init__(self, *, body: str = '', secondary: str = '', distance: float = 0.0, epoch: object = ...) -> None: ...
+    def __init__(self, *, body: str = '', secondary: str = '', distance: float | str = 0.0, epoch: object = ...) -> None: ...
 
     @property
     def body(self) -> str:
@@ -992,7 +992,7 @@ class CircularThreeBody:
         """The two bodies' distance. [km]"""
 
     @distance.setter
-    def distance(self, arg: float, /) -> None: ...
+    def distance(self, arg: float | str, /) -> None: ...
 
     @property
     def epoch(self) -> lunorbit._lunorbit.Epoch:
@@ -1037,7 +1037,7 @@ class Bicircular:
     The bicircular model (spec 0032 section 11): the circular restricted three-body problem's two bodies and the Sun on a circle about their barycentre in their plane, at the Keplerian rate of the three gm; the dynamics' whole gravity, with thrust alone beside it.
     """
 
-    def __init__(self, *, body: str = '', secondary: str = '', distance: float = 0.0, epoch: object = ..., sun: str = '', sun_distance: float = 0.0, sun_angle: float = 0.0) -> None: ...
+    def __init__(self, *, body: str = '', secondary: str = '', distance: float | str = 0.0, epoch: object = ..., sun: str = '', sun_distance: float | str = 0.0, sun_angle: float | str = 0.0) -> None: ...
 
     @property
     def body(self) -> str:
@@ -1058,7 +1058,7 @@ class Bicircular:
         """The two bodies' distance. [km]"""
 
     @distance.setter
-    def distance(self, arg: float, /) -> None: ...
+    def distance(self, arg: float | str, /) -> None: ...
 
     @property
     def epoch(self) -> lunorbit._lunorbit.Epoch:
@@ -1079,14 +1079,14 @@ class Bicircular:
         """The Sun's distance from the barycentre. [km]"""
 
     @sun_distance.setter
-    def sun_distance(self, arg: float, /) -> None: ...
+    def sun_distance(self, arg: float | str, /) -> None: ...
 
     @property
     def sun_angle(self) -> float:
         """The Sun's angle from the secondary's direction at the epoch. [rad]"""
 
     @sun_angle.setter
-    def sun_angle(self, arg: float, /) -> None: ...
+    def sun_angle(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -1518,7 +1518,7 @@ class Body:
     A body, by its name alone or with the constants that replace the kernels': its NAIF ID, gravitational parameter, gravity field and shape.
     """
 
-    def __init__(self, *, name: str = '', naif_id: int | None = None, gm: float | None = None, radius: float | None = None, j2: float | None = None, shape: Shape | None = None, sources: ConstantSources | None = None) -> None: ...
+    def __init__(self, *, name: str = '', naif_id: int | None = None, gm: float | str | None = None, radius: float | str | None = None, j2: float | None = None, shape: Shape | dict | None = None, sources: ConstantSources | dict | None = None) -> None: ...
 
     @property
     def name(self) -> str:
@@ -1543,7 +1543,7 @@ class Body:
         """Gravitational parameter; none: BODYnnn_GM of the kernels. [km^3/s^2]"""
 
     @gm.setter
-    def gm(self, arg: float | None, /) -> None: ...
+    def gm(self, arg: float | str | None, /) -> None: ...
 
     @property
     def radius(self) -> float | None:
@@ -1552,7 +1552,7 @@ class Body:
         """
 
     @radius.setter
-    def radius(self, arg: float | None, /) -> None: ...
+    def radius(self, arg: float | str | None, /) -> None: ...
 
     @property
     def j2(self) -> float | None:
@@ -1568,7 +1568,7 @@ class Body:
         """
 
     @shape.setter
-    def shape(self, arg: Shape | None, /) -> None: ...
+    def shape(self, arg: Shape | dict | None, /) -> None: ...
 
     @property
     def sources(self) -> ConstantSources | None:
@@ -1577,7 +1577,7 @@ class Body:
         """
 
     @sources.setter
-    def sources(self, arg: ConstantSources | None, /) -> None: ...
+    def sources(self, arg: ConstantSources | dict | None, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -1613,7 +1613,7 @@ class Body:
 class Thruster:
     """A thruster: its thrust at the full setting and its specific impulse."""
 
-    def __init__(self, *, name: str = '', thrust: lunorbit._lunorbit.trajectory.Adjustable = ..., specific_impulse: lunorbit._lunorbit.trajectory.Adjustable = ...) -> None: ...
+    def __init__(self, *, name: str = '', thrust: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ..., specific_impulse: lunorbit._lunorbit.trajectory.Adjustable | str | dict = ...) -> None: ...
 
     @property
     def name(self) -> str:
@@ -1629,14 +1629,14 @@ class Thruster:
         """Thrust at the full setting. [kN]"""
 
     @thrust.setter
-    def thrust(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def thrust(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     @property
     def specific_impulse(self) -> lunorbit._lunorbit.trajectory.Adjustable:
         """Specific impulse. [s]"""
 
     @specific_impulse.setter
-    def specific_impulse(self, arg: lunorbit._lunorbit.trajectory.Adjustable, /) -> None: ...
+    def specific_impulse(self, arg: lunorbit._lunorbit.trajectory.Adjustable | str | dict, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -1742,7 +1742,7 @@ class Spacecraft:
     A spacecraft: what does not change along a trajectory. Its mass is a state's (ADR-0032 decision 5).
     """
 
-    def __init__(self, *, name: str = '', thrusters: ThrusterList | Sequence[Thruster] = ...) -> None: ...
+    def __init__(self, *, name: str = '', thrusters: ThrusterList | Sequence[Thruster] | Sequence[str | dict] = ...) -> None: ...
 
     @property
     def name(self) -> str:
@@ -1756,7 +1756,7 @@ class Spacecraft:
         """Its thrusters."""
 
     @thrusters.setter
-    def thrusters(self, arg: ThrusterList, /) -> None: ...
+    def thrusters(self, arg: ThrusterList | Sequence[str | dict], /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -1794,7 +1794,7 @@ class Dynamics:
     A dynamics: force terms about a central body, with the parameters they name; an arc names it.
     """
 
-    def __init__(self, *, name: str = '', center: str = ..., span: Span | None = None, parameters: ParameterList | Sequence[Parameter] = ..., forces: ForceList | Sequence[PointMass | ZonalJ2 | ThirdBody | SphericalHarmonics | Drag | SolarRadiationPressure | Empirical | SolidTides | Thrust | CircularThreeBody | Bicircular] = ...) -> None: ...
+    def __init__(self, *, name: str = '', center: str = ..., span: Span | dict | None = None, parameters: ParameterList | Sequence[Parameter] | Sequence[str | dict] = ..., forces: ForceList | Sequence[PointMass | ZonalJ2 | ThirdBody | SphericalHarmonics | Drag | SolarRadiationPressure | Empirical | SolidTides | Thrust | CircularThreeBody | Bicircular] | Sequence[str | dict] = ...) -> None: ...
 
     @property
     def name(self) -> str:
@@ -1817,21 +1817,21 @@ class Dynamics:
         """
 
     @span.setter
-    def span(self, arg: Span | None, /) -> None: ...
+    def span(self, arg: Span | dict | None, /) -> None: ...
 
     @property
     def parameters(self) -> ParameterList:
         """Parameters, by unique name, that the forces name."""
 
     @parameters.setter
-    def parameters(self, arg: ParameterList, /) -> None: ...
+    def parameters(self, arg: ParameterList | Sequence[str | dict], /) -> None: ...
 
     @property
     def forces(self) -> ForceList:
         """Force terms, summed in this order."""
 
     @forces.setter
-    def forces(self, arg: ForceList, /) -> None: ...
+    def forces(self, arg: ForceList | Sequence[str | dict], /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -2229,21 +2229,21 @@ class HorizonPoint:
     A point of a station's horizon (spec 0022 (6)): the lowest elevation it tracks at towards an azimuth.
     """
 
-    def __init__(self, *, azimuth: float = 0.0, elevation: float = 0.0) -> None: ...
+    def __init__(self, *, azimuth: float | str = 0.0, elevation: float | str = 0.0) -> None: ...
 
     @property
     def azimuth(self) -> float:
         """From north towards east, 0 to 360 deg. [rad]"""
 
     @azimuth.setter
-    def azimuth(self, arg: float, /) -> None: ...
+    def azimuth(self, arg: float | str, /) -> None: ...
 
     @property
     def elevation(self) -> float:
         """The lowest elevation tracked there. [rad]"""
 
     @elevation.setter
-    def elevation(self, arg: float, /) -> None: ...
+    def elevation(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -2281,7 +2281,7 @@ class Station:
     A ground station (spec 0032 section 9.3, spec 0022): geodetic on its body's ellipsoid, turning with the body's body-fixed axes.
     """
 
-    def __init__(self, *, name: str = '', body: str = ..., axes: str = ..., latitude: float = 0.0, longitude: float = 0.0, height: float = 0.0, mask: float = 0.0, horizon: Sequence[HorizonPoint] = ...) -> None: ...
+    def __init__(self, *, name: str = '', body: str = ..., axes: str = ..., latitude: float | str = 0.0, longitude: float | str = 0.0, height: float | str = 0.0, mask: float | str = 0.0, horizon: Sequence[HorizonPoint] | Sequence[str | dict] = ...) -> None: ...
 
     @property
     def name(self) -> str:
@@ -2315,28 +2315,28 @@ class Station:
         """Geodetic latitude. [rad]"""
 
     @latitude.setter
-    def latitude(self, arg: float, /) -> None: ...
+    def latitude(self, arg: float | str, /) -> None: ...
 
     @property
     def longitude(self) -> float:
         """Longitude, east. [rad]"""
 
     @longitude.setter
-    def longitude(self, arg: float, /) -> None: ...
+    def longitude(self, arg: float | str, /) -> None: ...
 
     @property
     def height(self) -> float:
         """Above the body's ellipsoid. [km]"""
 
     @height.setter
-    def height(self, arg: float, /) -> None: ...
+    def height(self, arg: float | str, /) -> None: ...
 
     @property
     def mask(self) -> float:
         """The lowest elevation it tracks at; none: 0 deg. [rad]"""
 
     @mask.setter
-    def mask(self, arg: float, /) -> None: ...
+    def mask(self, arg: float | str, /) -> None: ...
 
     @property
     def horizon(self) -> list[HorizonPoint]:
@@ -2345,7 +2345,7 @@ class Station:
         """
 
     @horizon.setter
-    def horizon(self, arg: Sequence[HorizonPoint], /) -> None: ...
+    def horizon(self, arg: Sequence[HorizonPoint] | Sequence[str | dict], /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -2456,7 +2456,7 @@ class Universe:
     A lunorbit universe: the bodies, the spacecraft and the dynamics a scenario's trajectories fly in.
     """
 
-    def __init__(self, *, name: str = '', constants: PathList | Sequence[str | os.PathLike] = ..., ephemerides: PathList | Sequence[str | os.PathLike] = ..., orientations: PathList | Sequence[str | os.PathLike] = ..., earth_orientation: EarthOrientation | None = None, bodies: BodyList | Sequence[Body] = ..., spacecraft: SpacecraftList | Sequence[Spacecraft] = ..., dynamics: DynamicsList | Sequence[Dynamics] = ..., axes: AxesList | Sequence[Axes] = ..., stations: StationList | Sequence[Station] = ...) -> None: ...
+    def __init__(self, *, name: str = '', constants: PathList | Sequence[str | os.PathLike] = ..., ephemerides: PathList | Sequence[str | os.PathLike] = ..., orientations: PathList | Sequence[str | os.PathLike] = ..., earth_orientation: EarthOrientation | dict | None = None, bodies: BodyList | Sequence[Body] | Sequence[str | dict] = ..., spacecraft: SpacecraftList | Sequence[Spacecraft] | Sequence[str | dict] = ..., dynamics: DynamicsList | Sequence[Dynamics] | Sequence[str | dict] = ..., axes: AxesList | Sequence[Axes] | Sequence[str | dict] = ..., stations: StationList | Sequence[Station] | Sequence[str | dict] = ...) -> None: ...
 
     @property
     def name(self) -> str:
@@ -2499,42 +2499,42 @@ class Universe:
         """
 
     @earth_orientation.setter
-    def earth_orientation(self, arg: EarthOrientation | None, /) -> None: ...
+    def earth_orientation(self, arg: EarthOrientation | dict | None, /) -> None: ...
 
     @property
     def bodies(self) -> BodyList:
         """The bodies."""
 
     @bodies.setter
-    def bodies(self, arg: BodyList, /) -> None: ...
+    def bodies(self, arg: BodyList | Sequence[str | dict], /) -> None: ...
 
     @property
     def spacecraft(self) -> SpacecraftList:
         """The spacecraft."""
 
     @spacecraft.setter
-    def spacecraft(self, arg: SpacecraftList, /) -> None: ...
+    def spacecraft(self, arg: SpacecraftList | Sequence[str | dict], /) -> None: ...
 
     @property
     def dynamics(self) -> DynamicsList:
         """The dynamics."""
 
     @dynamics.setter
-    def dynamics(self, arg: DynamicsList, /) -> None: ...
+    def dynamics(self, arg: DynamicsList | Sequence[str | dict], /) -> None: ...
 
     @property
     def axes(self) -> AxesList:
         """Named axes (a body's equator or its rotating axes), beside 'icrf'."""
 
     @axes.setter
-    def axes(self, arg: AxesList, /) -> None: ...
+    def axes(self, arg: AxesList | Sequence[str | dict], /) -> None: ...
 
     @property
     def stations(self) -> StationList:
         """Ground stations, whose look the problem's functions take."""
 
     @stations.setter
-    def stations(self, arg: StationList, /) -> None: ...
+    def stations(self, arg: StationList | Sequence[str | dict], /) -> None: ...
 
     def __eq__(self, arg: Universe, /) -> bool: ...
 

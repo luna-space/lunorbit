@@ -16,7 +16,7 @@ import lunorbit._lunorbit.universe
 class Body:
     """A body: its NAIF ID, gravitational parameter, gravity field and shape."""
 
-    def __init__(self, *, name: str = '', naif_id: int = 0, gm: float = 0.0, radius: float = 0.0, j2: float = 0.0, shape: lunorbit._lunorbit.universe.Shape | None = None) -> None: ...
+    def __init__(self, *, name: str = '', naif_id: int = 0, gm: float | str = 0.0, radius: float | str = 0.0, j2: float = 0.0, shape: lunorbit._lunorbit.universe.Shape | dict | None = None) -> None: ...
 
     @property
     def name(self) -> str:
@@ -37,7 +37,7 @@ class Body:
         """Gravitational parameter. [km^3/s^2]"""
 
     @gm.setter
-    def gm(self, arg: float, /) -> None: ...
+    def gm(self, arg: float | str, /) -> None: ...
 
     @property
     def radius(self) -> float:
@@ -46,7 +46,7 @@ class Body:
         """
 
     @radius.setter
-    def radius(self, arg: float, /) -> None: ...
+    def radius(self, arg: float | str, /) -> None: ...
 
     @property
     def j2(self) -> float:
@@ -60,7 +60,7 @@ class Body:
         """Shape, for altitudes (drag) and shadows."""
 
     @shape.setter
-    def shape(self, arg: lunorbit._lunorbit.universe.Shape | None, /) -> None: ...
+    def shape(self, arg: lunorbit._lunorbit.universe.Shape | dict | None, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -96,7 +96,7 @@ class Body:
 class Thruster:
     """A thruster of the spacecraft (spec 0027)."""
 
-    def __init__(self, *, name: str = '', thrust: float = 0.0, specific_impulse: float = 0.0) -> None: ...
+    def __init__(self, *, name: str = '', thrust: float | str = 0.0, specific_impulse: float | str = 0.0) -> None: ...
 
     @property
     def name(self) -> str:
@@ -110,14 +110,14 @@ class Thruster:
         """Nominal thrust at the full setting. [kN]"""
 
     @thrust.setter
-    def thrust(self, arg: float, /) -> None: ...
+    def thrust(self, arg: float | str, /) -> None: ...
 
     @property
     def specific_impulse(self) -> float:
         """Specific impulse. [s]"""
 
     @specific_impulse.setter
-    def specific_impulse(self, arg: float, /) -> None: ...
+    def specific_impulse(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -155,14 +155,14 @@ class Spacecraft:
     What belongs to the spacecraft, once for every term (spec 0027): with it, no drag or radiation pressure term gives a mass or a mass_parameter of its own.
     """
 
-    def __init__(self, *, mass: float = 0.0, mass_parameter: str = '', thrusters: Sequence[Thruster] = ...) -> None: ...
+    def __init__(self, *, mass: float | str = 0.0, mass_parameter: str = '', thrusters: Sequence[Thruster] | Sequence[str | dict] = ...) -> None: ...
 
     @property
     def mass(self) -> float:
         """The mass of every term with a mass. [kg]"""
 
     @mass.setter
-    def mass(self, arg: float, /) -> None: ...
+    def mass(self, arg: float | str, /) -> None: ...
 
     @property
     def mass_parameter(self) -> str:
@@ -178,7 +178,7 @@ class Spacecraft:
         """Its thrusters, by unique name (spec 0027)."""
 
     @thrusters.setter
-    def thrusters(self, arg: Sequence[Thruster], /) -> None: ...
+    def thrusters(self, arg: Sequence[Thruster] | Sequence[str | dict], /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -269,7 +269,7 @@ class BodyList:
 class Dynamics:
     """The dynamics of one object about a fixed centre."""
 
-    def __init__(self, *, name: str = '', center: str = '', span: lunorbit._lunorbit.universe.Span | None = None, forces: lunorbit._lunorbit.universe.ForceList | Sequence[lunorbit._lunorbit.universe.PointMass | lunorbit._lunorbit.universe.ZonalJ2 | lunorbit._lunorbit.universe.ThirdBody | lunorbit._lunorbit.universe.SphericalHarmonics | lunorbit._lunorbit.universe.Drag | lunorbit._lunorbit.universe.SolarRadiationPressure | lunorbit._lunorbit.universe.Empirical | lunorbit._lunorbit.universe.SolidTides | lunorbit._lunorbit.universe.Thrust | lunorbit._lunorbit.universe.CircularThreeBody | lunorbit._lunorbit.universe.Bicircular] = ...) -> None: ...
+    def __init__(self, *, name: str = '', center: str = '', span: lunorbit._lunorbit.universe.Span | dict | None = None, forces: lunorbit._lunorbit.universe.ForceList | Sequence[lunorbit._lunorbit.universe.PointMass | lunorbit._lunorbit.universe.ZonalJ2 | lunorbit._lunorbit.universe.ThirdBody | lunorbit._lunorbit.universe.SphericalHarmonics | lunorbit._lunorbit.universe.Drag | lunorbit._lunorbit.universe.SolarRadiationPressure | lunorbit._lunorbit.universe.Empirical | lunorbit._lunorbit.universe.SolidTides | lunorbit._lunorbit.universe.Thrust | lunorbit._lunorbit.universe.CircularThreeBody | lunorbit._lunorbit.universe.Bicircular] | Sequence[str | dict] = ...) -> None: ...
 
     @property
     def name(self) -> str:
@@ -292,14 +292,14 @@ class Dynamics:
         """
 
     @span.setter
-    def span(self, arg: lunorbit._lunorbit.universe.Span | None, /) -> None: ...
+    def span(self, arg: lunorbit._lunorbit.universe.Span | dict | None, /) -> None: ...
 
     @property
     def forces(self) -> lunorbit._lunorbit.universe.ForceList:
         """Force terms, summed in this order."""
 
     @forces.setter
-    def forces(self, arg: lunorbit._lunorbit.universe.ForceList, /) -> None: ...
+    def forces(self, arg: lunorbit._lunorbit.universe.ForceList | Sequence[str | dict], /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -335,7 +335,7 @@ class Dynamics:
 class ModelDescription:
     """A lunorbit model: ephemerides, bodies, parameters and dynamics."""
 
-    def __init__(self, *, ephemerides: lunorbit._lunorbit.universe.PathList | Sequence[str | os.PathLike] = ..., bodies: BodyList | Sequence[Body] = ..., parameters: lunorbit._lunorbit.universe.ParameterList | Sequence[lunorbit._lunorbit.universe.Parameter] = ..., earth_orientation: lunorbit._lunorbit.universe.EarthOrientation | None = None, orientations: lunorbit._lunorbit.universe.PathList | Sequence[str | os.PathLike] = ..., constants: lunorbit._lunorbit.universe.PathList | Sequence[str | os.PathLike] = ..., spacecraft: Spacecraft | None = None, dynamics: Dynamics = ...) -> None: ...
+    def __init__(self, *, ephemerides: lunorbit._lunorbit.universe.PathList | Sequence[str | os.PathLike] = ..., bodies: BodyList | Sequence[Body] | Sequence[str | dict] = ..., parameters: lunorbit._lunorbit.universe.ParameterList | Sequence[lunorbit._lunorbit.universe.Parameter] | Sequence[str | dict] = ..., earth_orientation: lunorbit._lunorbit.universe.EarthOrientation | dict | None = None, orientations: lunorbit._lunorbit.universe.PathList | Sequence[str | os.PathLike] = ..., constants: lunorbit._lunorbit.universe.PathList | Sequence[str | os.PathLike] = ..., spacecraft: Spacecraft | dict | None = None, dynamics: Dynamics | dict = ...) -> None: ...
 
     @property
     def ephemerides(self) -> lunorbit._lunorbit.universe.PathList:
@@ -351,14 +351,14 @@ class ModelDescription:
         """Bodies, by unique name."""
 
     @bodies.setter
-    def bodies(self, arg: BodyList, /) -> None: ...
+    def bodies(self, arg: BodyList | Sequence[str | dict], /) -> None: ...
 
     @property
     def parameters(self) -> lunorbit._lunorbit.universe.ParameterList:
         """Parameters, by unique name."""
 
     @parameters.setter
-    def parameters(self, arg: lunorbit._lunorbit.universe.ParameterList, /) -> None: ...
+    def parameters(self, arg: lunorbit._lunorbit.universe.ParameterList | Sequence[str | dict], /) -> None: ...
 
     @property
     def earth_orientation(self) -> lunorbit._lunorbit.universe.EarthOrientation | None:
@@ -367,7 +367,7 @@ class ModelDescription:
         """
 
     @earth_orientation.setter
-    def earth_orientation(self, arg: lunorbit._lunorbit.universe.EarthOrientation | None, /) -> None: ...
+    def earth_orientation(self, arg: lunorbit._lunorbit.universe.EarthOrientation | dict | None, /) -> None: ...
 
     @property
     def orientations(self) -> lunorbit._lunorbit.universe.PathList:
@@ -392,14 +392,14 @@ class ModelDescription:
         """The spacecraft: its mass, once for every term (spec 0027)."""
 
     @spacecraft.setter
-    def spacecraft(self, arg: Spacecraft | None, /) -> None: ...
+    def spacecraft(self, arg: Spacecraft | dict | None, /) -> None: ...
 
     @property
     def dynamics(self) -> Dynamics:
         """The dynamics."""
 
     @dynamics.setter
-    def dynamics(self, arg: Dynamics, /) -> None: ...
+    def dynamics(self, arg: Dynamics | dict, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -476,6 +476,8 @@ class Model:
     @property
     def description(self) -> ModelDescription: ...
 
+    def __repr__(self) -> str: ...
+
 class Trajectory:
     """A propagated arc with dense output (spec 0003's stored trajectory)."""
 
@@ -502,6 +504,8 @@ class Trajectory:
     def state(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """The state at an epoch of the arc (dense output)."""
 
+    def __repr__(self) -> str: ...
+
 def propagate(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], t1: lunorbit._lunorbit.Epoch | str, *, method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> Trajectory:
     """
     Propagates x0 = (r [km], v [km/s]) from t0 to t1 with the nominal parameters. method='dop853' (default: rtol = atol = 1e-12) or 'stormer_cowell' (spec 0013: a fixed step in seconds, by default from the step rule for orders 8, 10 and 12; the order 4 to 14; rtol and atol of its DOP853 start and end piece, default 1e-13).
@@ -525,6 +529,8 @@ class Derivatives:
     def chi(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """d x / d t0 (zero without epoch partials)"""
 
+    def __repr__(self) -> str: ...
+
 class Arc:
     """
     A propagated arc with derivatives with respect to x0, the parameters and t0.
@@ -534,6 +540,8 @@ class Arc:
         """
         The state, the STM and the parameter (and epoch) derivatives at an epoch of the arc.
         """
+
+    def __repr__(self) -> str: ...
 
 def propagate_derivatives(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], t1: lunorbit._lunorbit.Epoch | str, *, parameters: Mapping[str, float] = ..., epoch: bool = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> Arc:
     """
@@ -560,6 +568,8 @@ class SegmentDerivatives:
         d x / d p by parameter name: one column, or one per segment for a parameter in `segments`
         """
 
+    def __repr__(self) -> str: ...
+
 class SegmentedArc:
     """
     An arc in segments, with parameter values per segment (spec 0014, "Segments").
@@ -579,6 +589,8 @@ class SegmentedArc:
 
     def at(self, epoch: lunorbit._lunorbit.Epoch | str) -> SegmentDerivatives:
         """The state and its derivatives at an epoch of the arc."""
+
+    def __repr__(self) -> str: ...
 
 def propagate_segments(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], t1: lunorbit._lunorbit.Epoch | str, *, boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., segments: Mapping[str, Sequence[float]] = ..., parameters: Mapping[str, float] = ..., epoch: bool = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> SegmentedArc:
     """
@@ -609,6 +621,8 @@ class MeanElements:
     @property
     def period(self) -> float:
         """The nodal period [s]."""
+
+    def __repr__(self) -> str: ...
 
 def mean_elements(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], mu: float, *, panels: int = ...) -> MeanElements:
     """
