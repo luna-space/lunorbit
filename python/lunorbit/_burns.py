@@ -372,7 +372,9 @@ def finite_burns(scenario: Scenario, *, keep: Sequence[str] = ()) -> FiniteBurnD
     universe, trajectory, problem = scenario.universe, scenario.trajectory, scenario.problem
     if problem is not None:
         _refuse_delta_v(problem)
-    craft = next(s for s in universe.spacecraft if s.name == trajectory.spacecraft)
+    craft = next((s for s in universe.spacecraft if s.name == trajectory.spacecraft), None)
+    if craft is None:
+        raise ValueError("finite_burns: a burn is a spacecraft's thruster's, and the trajectory has no spacecraft")
     thrusters = {t.name: t for t in craft.thrusters}
     names = {entry.name for entry in trajectory.timeline if entry.type == "impulse" and entry.delta_v is not None}
     if unknown := [name for name in keep if name not in names]:

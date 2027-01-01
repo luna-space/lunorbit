@@ -16,8 +16,9 @@ std::vector< Error > check_trajectory( const TrajectoryDescription& t, const Uni
 {
     namespace impl = detail::trajectory_impl;
     std::vector< Error > out;
-    const UniverseSpacecraft* craft = impl::named( universe.spacecraft, t.spacecraft.name );
-    if ( craft == nullptr )
+    const impl::Craft craft{ .found = impl::named( universe.spacecraft, t.spacecraft.name ),
+                             .given = !t.spacecraft.name.empty() };
+    if ( craft.given && craft.found == nullptr )
     {
         out.push_back(
             impl::error( "spacecraft", impl::unknown( "Spacecraft", t.spacecraft.name, universe.spacecraft ) ) );

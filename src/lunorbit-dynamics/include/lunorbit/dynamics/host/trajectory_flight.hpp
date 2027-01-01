@@ -783,20 +783,18 @@ struct ArcSetup
 
 // NOLINTEND(readability-redundant-member-init)
 
-// Whether a force term has a mass (drag, radiation pressure: spec 0026).
-[[nodiscard]] inline bool has_mass( const ForceDescription& f )
-{
-    return std::visit( []( const auto& x ) { return requires { x.mass_parameter; }; }, f );
-}
+using detail::trajectory_impl::has_mass;
 
-// A dynamics' model (section 6.4), the trajectory's spacecraft its spacecraft, with a parameter `mass` (the reference
-// mass) where a term has a mass, so that each arc gives it its own; with partials, the terms with a mass alone as a
-// second model.
+// A dynamics' model (section 6.4), the trajectory's spacecraft, where it has one, its spacecraft, with a parameter
+// `mass` (the reference mass) where a term has a mass, so that each arc gives it its own; with partials, the terms with
+// a mass alone as a second model.
 [[nodiscard]] inline std::expected< FlownModel, Error > flown_model(
     const UniverseDescription& universe, const TrajectoryDescription& t, const std::string& name, double reference_mass,
     bool partials )
 {
-    auto d = model_description( universe, name, t.spacecraft.name, reference_mass );
+    const auto craft =
+        t.spacecraft.name.empty() ? std::nullopt : std::optional< std::string_view >{ t.spacecraft.name };
+    auto d = model_description( universe, name, craft, reference_mass );
     if ( !d )
     {
         return std::unexpected{ d.error() };
@@ -804,6 +802,14 @@ struct ArcSetup
     const bool massive = std::ranges::any_of( d->dynamics.forces, has_mass );
     if ( massive )
     {
+        if ( !craft )
+        {
+            return std::unexpected{ error(
+                "spacecraft", std::format(
+                                  "the mass acts in '{}' (drag or radiation pressure) and is a spacecraft's: none is "
+                                  "named",
+                                  name ) ) };
+        }
         if ( std::ranges::find( d->parameters, std::string{ "mass" }, &ParameterDescription::name ) !=
              d->parameters.end() )
         {

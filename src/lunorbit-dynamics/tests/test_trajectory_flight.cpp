@@ -746,6 +746,49 @@ TEST_CASE(
     CHECK( nobody.error().message.contains( "did you mean 'sat'" ) );
 }
 
+TEST_CASE( "A trajectory without a spacecraft (spec 0042 section 4.8)", "[trajectory][flight]" )
+{
+    // The same flight to the bit as with one, where the mass does not act: states, partials, in a universe that has
+    // spacecraft and in one that has none.
+    dyn::TimelineEntry coast = arc( "coast" );
+    coast.end = lasting( 0.5 * day );
+    dyn::StateDescription start = state( 7000.0, 0.01, 0.9, 0.3, 500.0 );
+    start.orbit = []( dyn::OrbitDescription o )
+    {
+        std::get< dyn::KeplerianOrbit >( o ).inclination.free = true;
+        return o;
+    }( start.orbit );
+    const dyn::TrajectoryDescription with = from( start, coast );
+    dyn::TrajectoryDescription without = with;
+    without.spacecraft = {};
+    dyn::UniverseDescription empty = universe();
+    empty.spacecraft.clear();
+    const dyn::FlightSettings settings{ .partials = true };
+    const dyn::TrajectoryFlight a = fly( with, settings );
+    const dyn::TrajectoryFlight b = fly( without, settings );
+    const auto c = dyn::fly_trajectory( empty, without, settings );
+    REQUIRE( c );
+    for ( const dyn::TrajectoryFlight* f : { &b, &*c } )
+    {
+        CHECK( f->arcs[0].end.x == a.arcs[0].end.x );
+        CHECK( f->arcs[0].end.epoch == a.arcs[0].end.epoch );
+        CHECK( f->arcs[0].end_partials.columns == a.arcs[0].end_partials.columns );
+        CHECK( f->arcs[0].end_partials.rows == a.arcs[0].end_partials.rows );
+        CHECK( f->columns == a.columns );
+    }
+
+    // A dynamics with drag has the mass: refused at the arc's dynamics, and by the model of such a flight.
+    dyn::TrajectoryDescription dragged = without;
+    dragged.timeline[1].dynamics.name = "drag";
+    const std::vector< lunorbit::Error > errors = dyn::check_trajectory( dragged, drag_universe() );
+    REQUIRE( errors.size() == 1 );
+    CHECK( errors[0].path == "timeline.coast.dynamics" );
+    CHECK( errors[0].message.contains( "the mass acts in 'drag'" ) );
+    const auto model = dyn::dynamics_model( drag_universe(), "drag", "", 100.0 );
+    REQUIRE( !model );
+    CHECK( model.error().path == "spacecraft" );
+}
+
 TEST_CASE(
     "A universe's axes model: its Earth orientation, kept as the axes' (spec 0042 section 4.5 part 4, test 2)",
     "[trajectory][flight]" )

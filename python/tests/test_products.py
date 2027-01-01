@@ -211,13 +211,15 @@ class Product(unittest.TestCase):
         t = s.epoch(100) + 30.0
         np.testing.assert_allclose(back.segments[0].state(t), p.state(t), rtol=0, atol=1e-6)
         itrf = p.oem(self.t1, p.end, object_name="TEST SAT", originator="LUNORBIT", frame="ITRF",
-                     covariance_frame="REF_FRAME", time_system="GPS", step=30, covariance_every=0)
+                     covariance_frame="REF_FRAME", time_system="GPS", step=lunorbit.MINUTE / 2, covariance_every=0)
         self.assertEqual(itrf.segments[0].metadata.ref_frame, "ITRF2000")
         self.assertEqual(itrf.segments[0].metadata.time_system, "GPS")
         self.assertEqual(len(itrf.segments[0].covariances), 0)
         self.assertEqual(len(itrf.segments[0].epochs), 360)
         with self.assertRaises(lunorbit.Error):
             p.oem(self.t1, p.end, object_name="X", originator="LUNORBIT", frame="EME2000")
+        with self.assertRaisesRegex(lunorbit.Error, "a whole number of seconds apart"):
+            p.oem(self.t1, p.end, object_name="X", originator="LUNORBIT", step=0.5)
 
 
 if __name__ == "__main__":

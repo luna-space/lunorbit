@@ -885,7 +885,11 @@ struct lunorbit::config::Describe< lunorbit::dynamics::TrajectoryDescription >
         "universe's dynamics (spec 0032 sections 6 and 12).";
     static constexpr auto fields = std::tuple{
         field( "name", &T::name, "Its name, for messages and results." ),
-        field( "spacecraft", &T::spacecraft, "A spacecraft of the universe." ),
+        field(
+            "spacecraft", &T::spacecraft,
+            "A spacecraft of the universe; none: a flight that needs no thruster, in dynamics where the mass does not "
+            "act." )
+            .optional(),
         field( "timeline", &T::timeline, "The entries, in time order." ),
     };
 };

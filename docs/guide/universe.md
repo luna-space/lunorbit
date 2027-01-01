@@ -28,8 +28,8 @@ print(moon.naif_id, moon.gm, moon.shape.equatorial_radius, "Mars" in uni.bodies)
 ```
 
 `lo` is `import lunorbit as lo`. `Universe.load` reads the file, takes its data files' paths against the file's own
-directory, and resolves it: every body gets its NAIF id, and its gm and radius from the kernels where the document
-gives none; every name the document uses is checked. All of a file's errors come at once, each with its line.
+directory, and resolves it: every body gets its NAIF id, and its gm, radius and shape from the kernels where the
+document gives none; every name the document uses is checked. All of a file's errors come at once, each with its line.
 
 The lists of named entries (`bodies`, `axes`, `stations`, `dynamics`, `spacecraft`, a spacecraft's `thrusters`) take a
 name as well as a number. Values are in the internal units, km, s, kg and rad: the Moon's `gm` is in km³/s².
@@ -154,6 +154,15 @@ for ask in (lambda: uni.bodies["Mon"], lambda: uni.state("Moon", t, center="Erat
   without a dynamics has `icrf` alone.
 - A universe built or changed by hand is resolved before it is evaluated or flown (`uni.resolved()`); one from
   `Universe.load` already is.
+- A body's shape, which heights, stations, drag and shadows are measured by, is the spheroid of its radii in the
+  constants' kernels (`BODYnnn_RADII`), unless the document writes one. NAIF's `pck00011.tpc` has the Earth's as
+  6378.1366 and 6356.7519 km; WGS 84, which a GPS receiver's heights are measured from, is larger by 0.4 m: for those
+  heights write its `shape` (`equatorial_radius: 6378.137 km`, `flattening: 0.0033528106647474805`). A body whose
+  radii are not a spheroid's has no shape until one is written.
+- A dynamics' `span` is also the epoch of a gravity field that changes with time: coefficients with a yearly rate
+  (EIGEN-5C's J2 among them) are taken at the span's start. A span that starts years before the flight flies an older
+  field: two days of a low orbit end 7 cm away where it starts three years early, 1 m where it starts in 1973. Keep
+  the span about the flight, or give the force its `epoch`.
 - The points are bodies and stations. A spacecraft's state is its flight's.
 - `lunorbit.universe` also has the stations' geometry on its own: `station_position`, `topocentric_axes`,
   `look_angles`, `mask_elevation`, `doppler_shift`.

@@ -46,8 +46,9 @@ Flight('orbit', 1 arc, 2026-03-01T00:01:09.185360 TDB to 2026-03-04T00:01:09.185
 
 `lo` is `import lunorbit as lo`. `lo.propagate( universe, orbit, epoch, until )` flies one orbit: the orbit is a set
 of elements (or a Cartesian state) with its centre and axes, from `lunorbit.orbits` ([the orbits page](orbits.md)),
-the epoch an `Epoch` of any scale or its text ([the time page](time.md)). The dynamics is the universe's first unless `dynamics=` names another, and so the
-spacecraft. The mass is needed where it acts, here for the drag; where nothing depends on it, it can be left out.
+the epoch an `Epoch` of any scale or its text ([the time page](time.md)). The dynamics is the universe's first unless
+`dynamics=` names another, and so the spacecraft. The mass is needed where it acts, here for the drag; where nothing
+depends on it, it can be left out, and the universe needs no spacecraft.
 
 A number of seconds for `until` ends the flight at `epoch + seconds`, counted in the epoch's own scale: three days
 after a UTC midnight is a UTC midnight. The dynamics run in TDB, so the flight above is printed in TDB.

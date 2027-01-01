@@ -19,7 +19,7 @@
     "spacecraft": {
       "type": "string",
       "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
-      "description": "A spacecraft of the universe."
+      "description": "A spacecraft of the universe; none: a flight that needs no thruster, in dynamics where the mass does not act."
     },
     "timeline": {
       "type": "array",
@@ -38,7 +38,7 @@
       "description": "The entries, in time order."
     }
   },
-  "required": [ "schema_version", "kind", "name", "spacecraft", "timeline" ],
+  "required": [ "schema_version", "kind", "name", "timeline" ],
   "additionalProperties": false,
   "$defs": {
     "AdjustableValue": {

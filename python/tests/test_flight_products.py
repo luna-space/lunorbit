@@ -90,6 +90,14 @@ class FlightOem(Shared):
             self.assertEqual(path.read_text(), self.message.write(epoch_digits=3))
             self.assertEqual(products.Oem.load(path).segments[0].epochs, self.message.segments[0].epochs)
 
+    def test_the_step_a_time(self):
+        """A step is a time like the others, in seconds: the package's constants are (floats)."""
+        hour = START, START + lo.HOUR
+        by_time = products.oem(self.flight, *hour, object_name="SAT", originator="TEST", step=10 * lo.MINUTE)
+        by_number = products.oem(self.flight, *hour, object_name="SAT", originator="TEST", step=600)
+        self.assertEqual(len(by_time.segments[0].epochs), 7)
+        self.assertEqual(by_time.segments[0].epochs, by_number.segments[0].epochs)
+
     def test_window_step_and_frame(self):
         first, last = START + 3600.0 + 7.0, START + 7200.0
         itrf = products.oem(self.flight, first, last, object_name="SAT", originator="TEST", step=30, frame="ITRF",
@@ -123,6 +131,8 @@ class FlightOem(Shared):
             products.oem(self.flight)
         with self.assertRaises(lo.Error):  # the standard's required fields
             products.oem(self.flight, object_name="", originator="TEST")
+        with self.assertRaisesRegex(lo.Error, "step 90.5 s: the time tags are a whole number of seconds apart"):
+            products.oem(self.flight, object_name="SAT", originator="TEST", step=90.5)
 
     def test_an_impulse_starts_a_segment(self):
         uni = lo.Universe.load(FOLDER / "universe.yaml")

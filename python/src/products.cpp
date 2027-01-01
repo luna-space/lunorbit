@@ -9,6 +9,7 @@
 #include "lunorbit/estimation/host/products.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -79,6 +80,17 @@ std::string text( const tf::DateTime& t )
 tf::DateTime tag( std::string_view s )
 {
     return unwrap( tf::parse_time_tag( s ) );
+}
+
+// A message's step as its whole seconds: 60 and 60.0 (lunorbit.MINUTE) alike.
+std::int64_t whole_seconds( double step )
+{
+    constexpr double most = 1e15; // every whole number below it is a double's and an integer's
+    if ( !( std::abs( step ) < most ) || std::floor( step ) != step )
+    {
+        fail( std::format( "step {} s: the time tags are a whole number of seconds apart", step ) );
+    }
+    return static_cast< std::int64_t >( step );
 }
 
 std::optional< std::string > optional_text( const std::optional< tf::DateTime >& t )
@@ -348,7 +360,7 @@ void bind_prediction( nb::module_& od )
         .def(
             "oem",
             []( const PyPrediction& p, const Tdb& start, const Tdb& stop, const std::string& object_name,
-                const std::string& originator, std::int64_t step, int covariance_every, const std::string& time_system,
+                const std::string& originator, double step, int covariance_every, const std::string& time_system,
                 const std::string& frame, const std::string& itrf_name, const std::string& covariance_frame,
                 const std::string& object_id, const std::optional< std::string >& creation_date,
                 const std::string& version, int interpolation_degree, const std::vector< std::string >& comments )
@@ -364,7 +376,7 @@ void bind_prediction( nb::module_& od )
                 const est::OemProductSettings s{
                     .start = start,
                     .stop = stop,
-                    .step = step,
+                    .step = whole_seconds( step ),
                     .covariance_every = covariance_every,
                     .time_system = time_system,
                     .frame = frame == "GCRF" ? est::OemFrame::Gcrf : est::OemFrame::Itrf,
@@ -381,14 +393,14 @@ void bind_prediction( nb::module_& od )
                 };
                 return unwrap( est::oem_product( p.p(), s ) );
             },
-            "start"_a, "stop"_a, nb::kw_only(), "object_name"_a, "originator"_a, "step"_a = 60,
+            "start"_a, "stop"_a, nb::kw_only(), "object_name"_a, "originator"_a, "step"_a = 60.0,
             "covariance_every"_a = 5, "time_system"_a = "UTC", "frame"_a = "GCRF", "itrf_name"_a = "ITRF2000",
             "covariance_frame"_a = "RTN", "object_id"_a = "UNKNOWN", "creation_date"_a = nb::none(),
             "version"_a = "3.0", "interpolation_degree"_a = 8, "comments"_a = std::vector< std::string >{},
             nb::call_guard< nb::gil_scoped_release >(),
             "The prediction over [start, stop] as an OEM of one segment (spec 0017, 'The product'): time tags every "
-            "`step` seconds of `time_system` (UTC, TAI, TT, GPS or TDB), states in GCRF or ITRF (REF_FRAME "
-            "`itrf_name`), a covariance at every `covariance_every`-th tag in RTN or REF_FRAME, LAGRANGE "
+            "`step` seconds (a whole number) of `time_system` (UTC, TAI, TT, GPS or TDB), states in GCRF or ITRF "
+            "(REF_FRAME `itrf_name`), a covariance at every `covariance_every`-th tag in RTN or REF_FRAME, LAGRANGE "
             "interpolation of the degree (0: none); creation_date (UTC, text) defaults to now." );
 }
 
@@ -535,9 +547,11 @@ void bind_products( nb::module_& m )
     // the states the flight has there.
     m.def(
         "_oem_epochs",
-        []( const Tdb& start, const Tdb& stop, std::int64_t step, const std::string& time_system )
+        []( const Tdb& start, const Tdb& stop, double step, const std::string& time_system )
         {
-            const est::OemProductSettings s{ .start = start, .stop = stop, .step = step, .time_system = time_system };
+            const est::OemProductSettings s{
+                .start = start, .stop = stop, .step = whole_seconds( step ), .time_system = time_system
+            };
             const auto tags = unwrap( est::oem_tags( s ) );
             std::vector< Tdb > out;
             out.reserve( tags.size() );
@@ -553,7 +567,7 @@ void bind_products( nb::module_& m )
         "`time_system` from the first at or after `start` to the last at or before `stop`." );
     m.def(
         "_states_oem",
-        []( const Rows6& states, const Tdb& start, const Tdb& stop, std::int64_t step, const std::string& time_system,
+        []( const Rows6& states, const Tdb& start, const Tdb& stop, double step, const std::string& time_system,
             const std::string& center, const std::string& frame, const std::string& itrf_name,
             const std::string& object_name, const std::string& originator, const std::string& object_id,
             const std::optional< std::string >& creation_date, const std::string& version, int interpolation_degree,
@@ -562,7 +576,7 @@ void bind_products( nb::module_& m )
             const est::OemProductSettings s{
                 .start = start,
                 .stop = stop,
-                .step = step,
+                .step = whole_seconds( step ),
                 .covariance_every = 0,
                 .time_system = time_system,
                 .frame = frame_named( frame ),

@@ -323,12 +323,12 @@ class Oem:
     @overload
     def state(self, epoch: Sequence[lunorbit._lunorbit.Epoch | str]) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')]: ...
 
-def _oem_epochs(start: lunorbit._lunorbit.Epoch | str, stop: lunorbit._lunorbit.Epoch | str, *, step: int, time_system: str) -> list[lunorbit._lunorbit.Epoch]:
+def _oem_epochs(start: lunorbit._lunorbit.Epoch | str, stop: lunorbit._lunorbit.Epoch | str, *, step: float, time_system: str) -> list[lunorbit._lunorbit.Epoch]:
     """
     The epochs of an OEM's time tags (spec 0017, 'The product'): whole multiples of `step` seconds of `time_system` from the first at or after `start` to the last at or before `stop`.
     """
 
-def _states_oem(states: Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')], start: lunorbit._lunorbit.Epoch | str, stop: lunorbit._lunorbit.Epoch | str, *, step: int, time_system: str, center: str, frame: str, itrf_name: str, object_name: str, originator: str, object_id: str, creation_date: str | None, version: str, interpolation_degree: int, comments: Sequence[str], breaks: Sequence[lunorbit._lunorbit.Epoch | str]) -> Oem:
+def _states_oem(states: Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')], start: lunorbit._lunorbit.Epoch | str, stop: lunorbit._lunorbit.Epoch | str, *, step: float, time_system: str, center: str, frame: str, itrf_name: str, object_name: str, originator: str, object_id: str, creation_date: str | None, version: str, interpolation_degree: int, comments: Sequence[str], breaks: Sequence[lunorbit._lunorbit.Epoch | str]) -> Oem:
     """
     The message of states at _oem_epochs' time tags, a row each as the message writes them (about `center`, in `frame`); a new segment at the first tag at or after each of `breaks`.
     """

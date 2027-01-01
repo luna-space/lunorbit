@@ -111,6 +111,11 @@ public:
         write( "other.tpc", "\\begindata\nBODY301_GM = ( 4902.8 )\n\\begintext\n" );
     }
 
+    void write( std::string_view name, std::string_view text ) const
+    {
+        std::ofstream( dir_ / name, std::ios::binary ) << text;
+    }
+
     // The universe written as `earth.yaml` and loaded; its errors with the directory left out.
     [[nodiscard]] std::expected< dyn::UniverseDescription, std::string > load( std::string_view text ) const
     {
@@ -130,11 +135,6 @@ public:
     }
 
 private:
-    void write( std::string_view name, std::string_view text ) const
-    {
-        std::ofstream( dir_ / name, std::ios::binary ) << text;
-    }
-
     std::filesystem::path dir_ = std::filesystem::temp_directory_path() / "lunorbit_universe_constants";
 };
 
@@ -291,7 +291,9 @@ TEST_CASE( "Universe documents: the constants from the kernels (spec 0032 increm
     // The resolved universe: every constant on its body, its sources beside it; an input again.
     const std::string resolved = dyn::write_universe( *u );
     CHECK( resolved.find( "    naif_id: 399\n    gm: 398600.435436 km^3/s^2\n" ) != std::string::npos );
-    CHECK( resolved.find( "    sources:\n      gm: gm.tpc\n      radius: radii.tpc\n" ) != std::string::npos );
+    CHECK(
+        resolved.find( "    sources:\n      gm: gm.tpc\n      radius: radii.tpc\n      shape: radii.tpc\n" ) !=
+        std::string::npos );
     const auto again = files.load( resolved );
     REQUIRE( again );
     CHECK( again->bodies[0].gm == earth_body.gm );
@@ -315,6 +317,57 @@ TEST_CASE( "Universe documents: the constants from the kernels (spec 0032 increm
     CHECK( files.load( constants_with( "  - Sun\n", "  - Sun\n  - name: Ceres\n    naif_id: 2000001\n" ) ) );
     CHECK(
         files.load( constants_with( "  - gm.tpc\n", "  - missing.tpc\n" ) ).error().starts_with( "earth.yaml:5:5: " ) );
+}
+
+TEST_CASE( "Universe documents: a body's shape from the kernels' radii (spec 0042 section 4.8)", "[universe][config]" )
+{
+    const Files files;
+    const auto shape = []( const dyn::UniverseDescription& u, std::size_t body )
+    { return u.bodies[body].shape.value_or( dyn::ShapeDescription{} ); };
+    const auto source = []( const dyn::UniverseDescription& u, std::size_t body )
+    { return u.bodies[body].sources.value_or( dyn::ConstantSources{} ).shape; };
+    // The spheroid of radii.tpc's Earth (pck00011's radii); the Moon has none there.
+    const auto u = files.load( constants );
+    REQUIRE( u );
+    REQUIRE( u->bodies[0].shape );
+    CHECK( shape( *u, 0 ).equatorial_radius == 6378.1366 );
+    CHECK( shape( *u, 0 ).flattening == ( 6378.1366 - 6356.7519 ) / 6378.1366 );
+    CHECK( std::abs( 1.0 / shape( *u, 0 ).flattening - 298.257 ) < 1e-3 );
+    CHECK( source( *u, 0 ) == std::filesystem::path{ "radii.tpc" } );
+    CHECK( !u->bodies[1].shape );
+
+    // A shape on the body replaces it, and no kernel is its source.
+    const auto given = files.load( constants_with(
+        "    j2: 1.0826359e-3\n", "    j2: 1.0826359e-3\n    shape:\n      equatorial_radius: 6378.137 km\n"
+                                  "      flattening: 0.0033528106647474805\n" ) );
+    REQUIRE( given );
+    CHECK( shape( *given, 0 ).equatorial_radius == 6378.137 );
+    CHECK( source( *given, 0 ) == std::nullopt );
+
+    // Not a spheroid's radii, too few, or two kernels that differ: no shape, and the rest resolves as it did.
+    const auto with_radii = [&]( std::string_view radii )
+    {
+        files.write( "shape.tpc", std::format( "\\begindata\nBODY301_RADII = ( {} )\n", radii ) );
+        return files.load( constants_with( "  - radii.tpc\n", "  - radii.tpc\n  - shape.tpc\n" ) );
+    };
+    const auto sphere = with_radii( "1737.4 1737.4 1737.4" );
+    REQUIRE( sphere );
+    REQUIRE( sphere->bodies[1].shape );
+    CHECK( shape( *sphere, 1 ).equatorial_radius == 1737.4 );
+    CHECK( shape( *sphere, 1 ).flattening == 0.0 );
+    for ( const char* radii : { "13.0 11.4 9.1", "1737.4", "1737.4 1737.4 1740.0", "1737.4 1737.4 0.0" } )
+    {
+        INFO( radii );
+        const auto other = with_radii( radii );
+        REQUIRE( other );
+        CHECK( !other->bodies[1].shape );
+        CHECK( source( *other, 1 ) == std::nullopt );
+    }
+    files.write( "shape.tpc", "\\begindata\nBODY399_RADII = ( 6378.1366 6378.1366 6356.7 )\n" );
+    const auto differ = files.load( constants_with( "  - radii.tpc\n", "  - radii.tpc\n  - shape.tpc\n" ) );
+    REQUIRE( differ );
+    CHECK( differ->bodies[0].radius == 6378.1366 );
+    CHECK( !differ->bodies[0].shape );
 }
 
 TEST_CASE( "Universe documents: the data files' paths made absolute (spec 0034 section 3.1)", "[universe][config]" )

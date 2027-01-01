@@ -144,7 +144,7 @@ class System:
                 f"dynamics '{d.name}': no axes turn with {term.body} and {term.secondary}: add axes of type rotating "
                 f"with body {term.body} and secondary {term.secondary}"
             )
-        craft = _named(universe.spacecraft, spacecraft, "spacecraft")
+        craft = _craft(universe, spacecraft)
         gm = {b.name: b.gm for b in universe.bodies}
         mu1, mu2 = gm[term.body], gm[term.secondary]
         alone = universe.copy()
@@ -159,7 +159,7 @@ class System:
             axes=axes[0].name,
             primary=term.body,
             secondary=term.secondary,
-            spacecraft=craft.name,
+            spacecraft=craft,
             epoch=term.epoch,
             mu=mu2 / (mu1 + mu2),
             length=term.distance,
@@ -199,6 +199,11 @@ def _named(items, name: str | None, what: str):
         if item.name == name:
             return item
     raise ValueError(f"{what} '{name}': not in the universe ({', '.join(i.name for i in items)})")
+
+
+def _craft(universe: Universe, name: str | None) -> str:
+    """The spacecraft's name, the universe's only one unless named: '' in a universe that has none."""
+    return "" if name is None and not universe.spacecraft else _named(universe.spacecraft, name, "spacecraft").name
 
 
 def _collinear(mu: float, x: float) -> float:
@@ -1616,7 +1621,7 @@ def ephemeris_draft(
         raise ValueError("to_ephemeris: at least one revolution and one patch")
     if any(b.naif_id is None for b in universe.bodies):
         universe = universe.resolved()
-    craft = _named(universe.spacecraft, spacecraft, "spacecraft").name
+    craft = _craft(universe, spacecraft)
     axes = _turning_axes(universe, system.primary, system.secondary, "to_ephemeris")
     bary = center if center is not None else _barycentre(universe, system.primary, system.secondary)
     n_arcs = revolutions * patches

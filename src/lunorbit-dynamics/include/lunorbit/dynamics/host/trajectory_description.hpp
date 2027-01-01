@@ -290,7 +290,7 @@ struct TimelineEntry
 struct TrajectoryDescription
 {
     std::string name{};
-    config::Ref< UniverseSpacecraft > spacecraft{};
+    config::Ref< UniverseSpacecraft > spacecraft{}; // its name empty: none (spec 0042 section 4.8)
     std::vector< TimelineEntry > timeline{};
 };
 
@@ -567,7 +567,7 @@ inline void check_place(
             of, path + ".body",
             std::format(
                 "the place over {} is geodetic on its ellipsoid: give the body its shape (equatorial_radius and "
-                "flattening)",
+                "flattening), or the universe's constants a kernel with its radii",
                 body.name ) ) );
     }
 }
@@ -888,12 +888,33 @@ inline void check_centre(
     check_orbit_form( s.orbit, path + ".orbit", out );
 }
 
+// Whether a force term has a mass (drag, radiation pressure: spec 0026).
+[[nodiscard]] inline bool has_mass( const ForceDescription& f )
+{
+    return std::visit( []( const auto& x ) { return requires { x.mass_parameter; }; }, f );
+}
+
+// The trajectory's spacecraft in its universe: `found` null where it has none (`given` false) or names one that is not
+// the universe's, which check_trajectory refuses.
+struct Craft
+{
+    const UniverseSpacecraft* found{ nullptr };
+    bool given{ false };
+};
+
 // A thruster on the trajectory's spacecraft.
 inline void check_thruster(
-    const config::Ref< UniverseThruster >& thruster, const UniverseSpacecraft* craft, const std::string& path,
+    const config::Ref< UniverseThruster >& thruster, const Craft& of, const std::string& path,
     std::vector< Error >& out )
 {
-    if ( craft != nullptr && named( craft->thrusters, thruster.name ) == nullptr )
+    const UniverseSpacecraft* craft = of.found;
+    if ( !of.given )
+    {
+        out.push_back( error(
+            path,
+            std::format( "thruster '{}' is a spacecraft's: give the trajectory its spacecraft", thruster.name ) ) );
+    }
+    else if ( craft != nullptr && named( craft->thrusters, thruster.name ) == nullptr )
     {
         out.push_back( error(
             path,
@@ -904,7 +925,7 @@ inline void check_thruster(
 
 // An impulse's rules (section 7.3): an instant (no dynamics, thrust or end), `delta_v` and `law` both or neither, a
 // thruster or a drop, a thruster with `delta_v`.
-inline void check_impulse( const TimelineEntry& a, const UniverseSpacecraft* craft, std::vector< Error >& out )
+inline void check_impulse( const TimelineEntry& a, const Craft& craft, std::vector< Error >& out )
 {
     if ( !a.dynamics.name.empty() )
     {
@@ -1007,8 +1028,7 @@ inline void refuse_keys( const TimelineEntry& a, std::vector< Error >& out )
 
 // An arc in flight's rules: its dynamics, its thruster, its end.
 inline void check_flight(
-    const TimelineEntry& a, const UniverseSpacecraft* craft, const UniverseDescription& universe,
-    std::vector< Error >& out )
+    const TimelineEntry& a, const Craft& craft, const UniverseDescription& universe, std::vector< Error >& out )
 {
     if ( a.dynamics.name.empty() )
     {
@@ -1018,6 +1038,15 @@ inline void check_flight(
     {
         out.push_back(
             error( entry_path( a, "dynamics" ), unknown( "UniverseDynamics", a.dynamics.name, universe.dynamics ) ) );
+    }
+    else if ( !craft.given && std::ranges::any_of( named( universe.dynamics, a.dynamics.name )->forces, has_mass ) )
+    {
+        out.push_back( error(
+            entry_path( a, "dynamics" ),
+            std::format(
+                "the mass acts in '{}' (drag or radiation pressure) and is a spacecraft's: give the trajectory its "
+                "spacecraft",
+                a.dynamics.name ) ) );
     }
     if ( const auto& thrust = a.thrust )
     {
@@ -1055,8 +1084,7 @@ inline void check_control( const TimelineEntry& a, const UniverseDescription& un
 
 // An entry's own checks by its type.
 inline void check_entry(
-    const TimelineEntry& a, const UniverseSpacecraft* craft, const UniverseDescription& universe,
-    std::vector< Error >& out )
+    const TimelineEntry& a, const Craft& craft, const UniverseDescription& universe, std::vector< Error >& out )
 {
     refuse_keys( a, out );
     switch ( a.type )

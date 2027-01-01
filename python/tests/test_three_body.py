@@ -83,6 +83,15 @@ class System(unittest.TestCase):
         np.testing.assert_allclose(s.to_km(s.to_nd(state)), state, rtol=1e-15)
         self.assertAlmostEqual(s.to_nd(state)[3], 0.1 * TIME / LENGTH, delta=1e-15)
 
+    def test_without_a_spacecraft(self):
+        # A universe without one: the system has none, and flies the same.
+        alone = tb.System.of(Universe.read(UNIVERSE.replace("spacecraft:\n  - name: probe\n", "")).resolved())
+        self.assertEqual(alone.spacecraft, "")
+        state = np.array([0.8 * LENGTH, 0.0, 0.0, 0.0, 0.2, 0.0])
+        np.testing.assert_array_equal(tb.fly(alone, state, 86400.0), tb.fly(system(), state, 86400.0))
+        with self.assertRaisesRegex(ValueError, "spacecraft 'probe': not in the universe"):
+            tb.System.of(alone.universe, spacecraft="probe")
+
     def test_libration_points(self):
         # Test 1: the points' C in JPL's units; each at rest in the engine's CR3BP for a day.
         s = system()

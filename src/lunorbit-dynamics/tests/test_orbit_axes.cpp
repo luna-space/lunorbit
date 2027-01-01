@@ -981,7 +981,7 @@ TEST_CASE( "Stations: the universe's errors (spec 0032 increment 6.3)", "[trajec
     CHECK(
         resolve_errors( universe_text( std::string{ two_axes } + station ) ) ==
         V{ "stations.s.body: the station stands on Earth's ellipsoid: give the body its shape (equatorial_radius and "
-           "flattening)" } );
+           "flattening), or the universe's constants a kernel with its radii" } );
     // Axes that are not the body's body-fixed ones of date.
     CHECK( resolve_errors( shaped( with( "axes: itrf", "axes: date" ) ) ) == V{ axes } );
     CHECK( resolve_errors( shaped( with( "axes: itrf", "axes: geo" ) ) ) == V{ axes } );

@@ -4,6 +4,19 @@ Versions follow the tags `vX.Y.Z`. Until 1.0.0 a release may change a public nam
 names of `python/public_api.yaml`), and its section here says so; from 1.0.0 on a name leaves only through a release
 that warns first. The C++ headers may change between releases.
 
+## 0.87.0 (2027-01-01)
+
+- **A trajectory needs a spacecraft only where one acts**: `spacecraft` may be left out of a trajectory, and
+  `lunorbit.propagate` and `lunorbit.three_body` take a universe that has none. A thruster, drag or radiation pressure
+  without one is an error at its key.
+- **A body's shape from the constants' kernels**: a body without a `shape` has the spheroid of its `BODYnnn_RADII`, as
+  it has their gm and radius, so heights, stations, drag and shadows need no `shape` written. Written, it stays (WGS
+  84's is 0.4 m from `pck00011.tpc`'s). A resolved universe's document says which kernel (`sources.shape`). A body
+  given a `radius` by hand and no shape now casts its shadow by the kernel's radius.
+- **An orbit message's `step` is a time like the others**: `products.oem` and a prediction's `oem` take `60.0` as well
+  as `60`, and so `lunorbit.MINUTE`, which they refused.
+- The guide says what a dynamics' `span` does to a gravity field with yearly rates: they are taken at its start.
+
 ## 0.86.0 (2027-01-01)
 
 The first public release, under the Mozilla Public License 2.0: Luna Space's flight dynamics engine (C++26) with its

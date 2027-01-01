@@ -528,6 +528,50 @@ TEST_CASE(
     CHECK( errors[1].message == "an end is one of a duration, an epoch and an event" );
 }
 
+TEST_CASE( "Trajectory documents: without a spacecraft (spec 0042 section 4.8)", "[trajectory][config]" )
+{
+    using V = std::vector< std::string >;
+    // What needs one says so at its key: a thrust's thruster, an impulse's.
+    CHECK(
+        errors_of( raise_with( "spacecraft: sat\n", "" ) ) ==
+        V{ "t.yaml:27:17: timeline.raise.thrust.thruster: thruster 'hall' is a spacecraft's: give the trajectory its "
+           "spacecraft" } );
+    dyn::TrajectoryDescription t{
+        .name = "ballistic",
+        .timeline = { dyn::TimelineEntry{ .name = "start",
+                                          .type = dyn::EntryType::Control,
+                                          .epoch =
+                                              cfg::Adjustable< Tdb >{ .value = epoch( "2030-03-01T00:00:00 TDB" ) },
+                                          .mass = cfg::fixed( 1.0 ),
+                                          .orbit = dyn::KeplerianOrbit{ .center = { .name = "Earth" },
+                                                                        .frame = { .name = "icrf" },
+                                                                        .semi_major_axis = cfg::fixed( 7000.0 ),
+                                                                        .eccentricity = cfg::fixed( 0.001 ),
+                                                                        .inclination = cfg::fixed( 53.0 * deg ),
+                                                                        .node = cfg::fixed( 0.0 ),
+                                                                        .argument_of_perigee = cfg::fixed( 0.0 ),
+                                                                        .true_anomaly = cfg::fixed( 0.0 ) } },
+                      dyn::TimelineEntry{ .name = "kick",
+                                          .type = dyn::EntryType::Impulse,
+                                          .delta_v = cfg::fixed( 0.01 ),
+                                          .law = dyn::AlongTrackLaw{} },
+                      dyn::TimelineEntry{ .name = "orbit",
+                                          .dynamics = { .name = "full" },
+                                          .end = dyn::EndCondition{ .duration = cfg::fixed( 10.0 * day ) } } }
+    };
+    CHECK( dyn::check_trajectory( t, universe() ).empty() );
+    // Left out of its document, and read again the same.
+    const std::string text = dyn::write_trajectory( t );
+    CHECK( !text.contains( "spacecraft" ) );
+    const auto back = dyn::read_trajectory( text, universe() );
+    REQUIRE( back );
+    CHECK( cfg::same( *back, t ) );
+    t.timeline[1].thruster = { .name = "hall" };
+    const std::vector< lunorbit::Error > errors = dyn::check_trajectory( t, universe() );
+    REQUIRE( errors.size() == 1 );
+    CHECK( errors[0].path == "timeline.kick.thruster" );
+}
+
 TEST_CASE(
     "Trajectory documents: an inclination through 0 or 180 deg written in its range (spec 0032 section 12.9)",
     "[trajectory][config]" )

@@ -248,6 +248,20 @@ class Propagated(unittest.TestCase):
         with self.assertRaises(TypeError):
             propagate(self.u, circle(), START)
 
+    def test_without_a_spacecraft(self):
+        # A universe without one flies a ballistic orbit to the same bits; what needs one says so.
+        alone = self.u.copy()
+        alone.spacecraft = []
+        flight = propagate(alone, circle(), START, 2 * lo.HOUR)
+        np.testing.assert_array_equal(flight.end.x, propagate(self.u, circle(), START, 2 * lo.HOUR).end.x)
+        self.assertEqual(flight.trajectory.spacecraft, "")
+        self.assertNotIn("spacecraft", flight.trajectory.write())
+        again = Trajectory.read(flight.trajectory.write(), alone).fly(alone)
+        np.testing.assert_array_equal(again.end.x, flight.end.x)
+        thrust = ArcThrust(thruster="hall")
+        with self.assertRaisesRegex(lo.Error, "thruster 'hall' is a spacecraft's"):
+            propagate(alone, circle(), START, 600.0, mass=500.0, thrust=thrust)
+
     def test_seconds_in_the_epoch_s_scale(self):
         # A number of seconds is `epoch + seconds` in the epoch's own scale: from a UTC epoch the flight ends at that
         # UTC epoch, microseconds from as many seconds of TDB (the dynamics' time, which a line's "3 d" counts).

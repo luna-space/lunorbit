@@ -532,7 +532,7 @@ TEST_CASE( "Problem documents: the checks' errors located (spec 0032 increment 4
         errors_of( one( "Earth.height(icrf) >= 300 km @ raise.end" ) ) ==
         V{ at + ".axes: the place over Earth is in its body-fixed axes: name axes of type body_fixed and body Earth",
            at + ".body: the place over Earth is geodetic on its ellipsoid: give the body its shape (equatorial_radius "
-                "and flattening)" } );
+                "and flattening), or the universe's constants a kernel with its radii" } );
     CHECK(
         errors_of( one( "Earth.radius >= 7000 km over kick" ) ) ==
         V{ at + ".over: kick is an impulse, an instant: use @ kick.start or .end" } );

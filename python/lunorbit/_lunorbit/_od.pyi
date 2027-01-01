@@ -60,9 +60,9 @@ class Prediction:
     @overload
     def covariance(self, epoch: Sequence[lunorbit._lunorbit.Epoch | str]) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 6, 6))]: ...
 
-    def oem(self, start: lunorbit._lunorbit.Epoch | str, stop: lunorbit._lunorbit.Epoch | str, *, object_name: str, originator: str, step: int = ..., covariance_every: int = ..., time_system: str = ..., frame: str = ..., itrf_name: str = ..., covariance_frame: str = ..., object_id: str = ..., creation_date: str | None = ..., version: str = ..., interpolation_degree: int = ..., comments: Sequence[str] = ...) -> lunorbit._lunorbit._products.Oem:
+    def oem(self, start: lunorbit._lunorbit.Epoch | str, stop: lunorbit._lunorbit.Epoch | str, *, object_name: str, originator: str, step: float = ..., covariance_every: int = ..., time_system: str = ..., frame: str = ..., itrf_name: str = ..., covariance_frame: str = ..., object_id: str = ..., creation_date: str | None = ..., version: str = ..., interpolation_degree: int = ..., comments: Sequence[str] = ...) -> lunorbit._lunorbit._products.Oem:
         """
-        The prediction over [start, stop] as an OEM of one segment (spec 0017, 'The product'): time tags every `step` seconds of `time_system` (UTC, TAI, TT, GPS or TDB), states in GCRF or ITRF (REF_FRAME `itrf_name`), a covariance at every `covariance_every`-th tag in RTN or REF_FRAME, LAGRANGE interpolation of the degree (0: none); creation_date (UTC, text) defaults to now.
+        The prediction over [start, stop] as an OEM of one segment (spec 0017, 'The product'): time tags every `step` seconds (a whole number) of `time_system` (UTC, TAI, TT, GPS or TDB), states in GCRF or ITRF (REF_FRAME `itrf_name`), a covariance at every `covariance_every`-th tag in RTN or REF_FRAME, LAGRANGE interpolation of the degree (0: none); creation_date (UTC, text) defaults to now.
         """
 
 class Sp3Satellite:

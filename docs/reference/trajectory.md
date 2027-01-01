@@ -13,7 +13,7 @@ A document: `kind: trajectory`.
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
 | `name` | text |  | required |  | Its name, for messages and results. |
-| `spacecraft` | name of a `Spacecraft` |  | required |  | A spacecraft of the universe. |
+| `spacecraft` | name of a `Spacecraft` |  |  |  | A spacecraft of the universe; none: a flight that needs no thruster, in dynamics where the mass does not act. |
 | `timeline` | list of [TimelineEntry](#timelineentry), each by its name |  | required |  | The entries, in time order. |
 
 ## TimelineEntry

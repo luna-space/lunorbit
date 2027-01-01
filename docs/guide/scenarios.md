@@ -48,7 +48,8 @@ earth_orientation:
 ```
 
 Bodies by name, their NAIF id and constants from NAIF text kernels (`constants`) where they are not written, and the
-spacecraft with their thrusters. The spacecraft's mass is not here: it belongs to the trajectory's states.
+spacecraft with their thrusters (needed for burns, and where drag or radiation pressure act on a mass). The
+spacecraft's mass is not here: it belongs to the trajectory's states.
 
 <!-- example: examples/scenario/universe.yaml#bodies -->
 ```yaml
@@ -101,8 +102,8 @@ dynamics:
         body: Earth
 ```
 
-A station stands on a body's ellipsoid (the body needs a `shape`) and turns with its body-fixed axes. `mask` is the
-lowest elevation it tracks at; `horizon` gives the mask by azimuth instead.
+A station stands on a body's ellipsoid (its `shape`, or the kernels' radii) and turns with its body-fixed axes.
+`mask` is the lowest elevation it tracks at; `horizon` gives the mask by azimuth instead.
 
 <!-- example: examples/scenario/universe.yaml#stations -->
 ```yaml
@@ -957,7 +958,7 @@ stations:
 ```
 
 NAIF's `pck00011.tpc` among the constants gives the bodies' radii (`BODYnnn_RADII`; the Moon's shape here is its
-own), which section 11's shadows read. In the Moon's axes a state, elements, an event or a station are written as about the Earth: `frame: moon_me` on a
+own), which section 11's shadows and a place over a body without a `shape` read. In the Moon's axes a state, elements, an event or a station are written as about the Earth: `frame: moon_me` on a
 Cartesian or Keplerian state, `Moon.latitude(moon_me)` as a function, a station with `body: Moon` and `axes: moon_me`
 (its place geodetic on the Moon's shape). The Moon's equator, an inclination's reference, is axes of `type: equator`
 with the same `model`, of date or fixed at an `epoch`.

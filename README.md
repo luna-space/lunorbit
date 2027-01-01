@@ -53,8 +53,8 @@ A universe, an orbit at an epoch, and for how long (`import lunorbit as lo`, wit
 
 <!-- example: examples/first.py#universe -->
 ```python
-# A universe: the bodies, a spacecraft, and the dynamics it is flown in. This one needs no file: the Earth's
-# constants are written in it.
+# A universe: the bodies, and the dynamics an orbit is flown in. This one needs no file: the Earth's constants are
+# written in it.
 uni = lo.Universe.read(
     """
 schema_version: 1
@@ -65,8 +65,6 @@ bodies:
     gm: 398600.4418 km^3/s^2
     radius: 6378.137 km
     j2: 1.0826267e-3
-spacecraft:
-  - name: sat
 dynamics:
   - name: j2
     center: Earth

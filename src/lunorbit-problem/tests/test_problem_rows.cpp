@@ -1477,7 +1477,8 @@ TEST_CASE( "Problem rows: the place's errors (spec 0032 increment 6.2)", "[probl
     const std::string axes =
         "the place over Earth is in its body-fixed axes: name axes of type body_fixed and body Earth";
     const std::string shape =
-        "the place over Earth is geodetic on its ellipsoid: give the body its shape (equatorial_radius and flattening)";
+        "the place over Earth is geodetic on its ellipsoid: give the body its shape (equatorial_radius and "
+        "flattening), or the universe's constants a kernel with its radii";
     CHECK(
         errors == std::vector< std::string >{
                       "constraints.longitude.axes: " + axes,

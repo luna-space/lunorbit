@@ -143,7 +143,7 @@
             "spacecraft": {
               "type": "string",
               "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
-              "description": "A spacecraft of the universe."
+              "description": "A spacecraft of the universe; none: a flight that needs no thruster, in dynamics where the mass does not act."
             },
             "timeline": {
               "type": "array",
@@ -162,7 +162,7 @@
               "description": "The entries, in time order."
             }
           },
-          "required": [ "name", "spacecraft", "timeline" ],
+          "required": [ "name", "timeline" ],
           "additionalProperties": false
         }
       ]
@@ -296,6 +296,10 @@
         "radius": {
           "type": "string",
           "description": "The kernel of its radius."
+        },
+        "shape": {
+          "type": "string",
+          "description": "The kernel of its shape."
         }
       },
       "required": [],
@@ -334,7 +338,7 @@
         },
         "shape": {
           "$ref": "#/$defs/Shape",
-          "description": "Shape, for altitudes (drag) and shadows."
+          "description": "Shape, for heights, stations, drag and shadows; none: the spheroid of BODYnnn_RADII of the kernels, where its first two radii are equal."
         },
         "sources": {
           "$ref": "#/$defs/ConstantSources",

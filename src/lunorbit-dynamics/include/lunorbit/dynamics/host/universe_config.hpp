@@ -35,6 +35,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::ConstantSources >
     static constexpr auto fields = std::tuple{
         field( "gm", &T::gm, "The kernel of its gm." ),
         field( "radius", &T::radius, "The kernel of its radius." ),
+        field( "shape", &T::shape, "The kernel of its shape." ),
     };
 };
 
@@ -58,7 +59,10 @@ struct lunorbit::config::Describe< lunorbit::dynamics::UniverseBody >
             "Reference radius of the gravity field; none: the first of BODYnnn_RADII of the kernels.", units::length )
             .positive(),
         field( "j2", &T::j2, "Unnormalised J2 of the gravity field." ),
-        field( "shape", &T::shape, "Shape, for altitudes (drag) and shadows." ),
+        field(
+            "shape", &T::shape,
+            "Shape, for heights, stations, drag and shadows; none: the spheroid of BODYnnn_RADII of the kernels, where "
+            "its first two radii are equal." ),
         field(
             "sources", &T::sources,
             "The kernels that gave its constants: written by resolution, read and ignored (resolution writes them "

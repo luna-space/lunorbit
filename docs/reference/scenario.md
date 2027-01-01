@@ -57,7 +57,7 @@ An entry of a list by name: `name` is its name.
 | `gm` | quantity | km^3/s^2 |  | > 0 km^3/s^2 | Gravitational parameter; none: BODYnnn_GM of the kernels. |
 | `radius` | quantity | km, m |  | > 0 km | Reference radius of the gravity field; none: the first of BODYnnn_RADII of the kernels. |
 | `j2` | number |  |  |  | Unnormalised J2 of the gravity field. |
-| `shape` | [Shape](#shape) |  |  |  | Shape, for altitudes (drag) and shadows. |
+| `shape` | [Shape](#shape) |  |  |  | Shape, for heights, stations, drag and shadows; none: the spheroid of BODYnnn_RADII of the kernels, where its first two radii are equal. |
 | `sources` | [ConstantSources](#constantsources) |  |  |  | The kernels that gave its constants: written by resolution, read and ignored (resolution writes them anew). |
 
 ## Shape
@@ -77,6 +77,7 @@ The kernels that gave a body's constants, as resolution writes them.
 |---|---|---|---|---|---|
 | `gm` | path |  |  |  | The kernel of its gm. |
 | `radius` | path |  |  |  | The kernel of its radius. |
+| `shape` | path |  |  |  | The kernel of its shape. |
 
 ## Spacecraft
 
@@ -370,7 +371,7 @@ A document: `kind: trajectory`.
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
 | `name` | text |  | required |  | Its name, for messages and results. |
-| `spacecraft` | name of a [Spacecraft](#spacecraft) |  | required |  | A spacecraft of the universe. |
+| `spacecraft` | name of a [Spacecraft](#spacecraft) |  |  |  | A spacecraft of the universe; none: a flight that needs no thruster, in dynamics where the mass does not act. |
 | `timeline` | list of [TimelineEntry](#timelineentry), each by its name |  | required |  | The entries, in time order. |
 
 ## TimelineEntry

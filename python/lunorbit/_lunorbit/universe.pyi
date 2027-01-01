@@ -1323,7 +1323,7 @@ def mask_elevation(azimuth: float, constant: float = ..., horizon: Sequence[tupl
 class ConstantSources:
     """The kernels that gave a body's constants, as resolution writes them."""
 
-    def __init__(self, *, gm: str | os.PathLike | None = None, radius: str | os.PathLike | None = None) -> None: ...
+    def __init__(self, *, gm: str | os.PathLike | None = None, radius: str | os.PathLike | None = None, shape: str | os.PathLike | None = None) -> None: ...
 
     @property
     def gm(self) -> pathlib.Path | None:
@@ -1338,6 +1338,13 @@ class ConstantSources:
 
     @radius.setter
     def radius(self, arg: str | os.PathLike | None, /) -> None: ...
+
+    @property
+    def shape(self) -> pathlib.Path | None:
+        """The kernel of its shape."""
+
+    @shape.setter
+    def shape(self, arg: str | os.PathLike | None, /) -> None: ...
 
     def __repr__(self) -> str: ...
 
@@ -1412,7 +1419,9 @@ class Body:
 
     @property
     def shape(self) -> Shape | None:
-        """Shape, for altitudes (drag) and shadows."""
+        """
+        Shape, for heights, stations, drag and shadows; none: the spheroid of BODYnnn_RADII of the kernels, where its first two radii are equal.
+        """
 
     @shape.setter
     def shape(self, arg: Shape | None, /) -> None: ...

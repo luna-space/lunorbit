@@ -21,13 +21,8 @@ earth_orientation:
   eop: data/finals2000A.all
 bodies:
   - name: Earth
-    shape:
-      equatorial_radius: 6378.137 km
-      flattening: 0.0033528106647474805
   - name: Moon
   - name: Sun
-spacecraft:
-  - name: sat
 axes:
   - name: equator
     type: equator

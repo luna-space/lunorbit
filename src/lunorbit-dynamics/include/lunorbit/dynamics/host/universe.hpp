@@ -45,6 +45,7 @@ struct ConstantSources
 {
     std::optional< std::filesystem::path > gm{};
     std::optional< std::filesystem::path > radius{};
+    std::optional< std::filesystem::path > shape{};
 };
 
 // A body: its name and, where given, its constants; a value given here replaces the kernels'.
@@ -236,6 +237,45 @@ struct Found
     return first;
 }
 
+// A body's shape from its radii a, b and c in the kernels (spec 0042 section 4.8): the spheroid of equatorial radius a
+// and flattening ( a - c ) / a, and its first kernel. None where no kernel has them, where they are not a spheroid's
+// (a = b >= c > 0), and where two kernels differ: what needs the shape then asks for it.
+struct FoundShape
+{
+    ShapeDescription value;
+    std::size_t kernel;
+};
+
+[[nodiscard]] inline std::optional< FoundShape > shape_of( const std::vector< Kernel >& kernels, std::int32_t naif_id )
+{
+    const std::string variable = std::format( "BODY{}_RADII", naif_id );
+    std::optional< FoundShape > first;
+    for ( std::size_t k = 0; k < kernels.size(); ++k )
+    {
+        const time_frames::KernelValue* v = kernels[k].kernel.find( variable );
+        if ( v == nullptr || v->numbers.empty() )
+        {
+            continue;
+        }
+        const std::vector< double >& r = v->numbers;
+        if ( r.size() != 3 || r[0] != r[1] || !( r[2] > 0.0 ) || !( r[2] <= r[0] ) || !std::isfinite( r[0] ) )
+        {
+            return std::nullopt;
+        }
+        const ShapeDescription shape{ .equatorial_radius = r[0], .flattening = ( r[0] - r[2] ) / r[0] };
+        if ( !first )
+        {
+            first = FoundShape{ .value = shape, .kernel = k };
+        }
+        else if (
+            shape.equatorial_radius != first->value.equatorial_radius || shape.flattening != first->value.flattening )
+        {
+            return std::nullopt;
+        }
+    }
+    return first;
+}
+
 // The bodies a force names, each with its key under the force (`.body`, `.occulters[1]`).
 [[nodiscard]] inline std::vector< std::pair< std::string, std::string > > named_bodies( const ForceDescription& force )
 {
@@ -366,7 +406,15 @@ template< class F >
     };
     fill( b.gm, sources.gm, std::format( "BODY{}_GM", *b.naif_id ) );
     fill( b.radius, sources.radius, std::format( "BODY{}_RADII", *b.naif_id ) );
-    if ( sources.gm || sources.radius )
+    if ( !b.shape )
+    {
+        if ( const auto found = shape_of( kernels, *b.naif_id ) )
+        {
+            b.shape = found->value;
+            sources.shape = kernels[found->kernel].written;
+        }
+    }
+    if ( sources.gm || sources.radius || sources.shape )
     {
         b.sources = sources;
     }
@@ -384,7 +432,7 @@ inline void check_station( const UniverseDescription& u, const UniverseStation& 
         errors.push_back( error(
             at + ".body", std::format(
                               "the station stands on {}'s ellipsoid: give the body its shape (equatorial_radius and "
-                              "flattening)",
+                              "flattening), or the universe's constants a kernel with its radii",
                               b->name ) ) );
     }
     const auto a = std::ranges::find( u.axes, s.axes.name, &UniverseAxes::name );

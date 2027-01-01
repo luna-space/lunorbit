@@ -23,14 +23,14 @@ runs on the host.
 
 ## A first flight
 
-Three things make a flight: a **universe** (the bodies, a spacecraft, and the dynamics it is flown in), an **orbit**
+Three things make a flight: a **universe** (the bodies, and the dynamics an orbit is flown in), an **orbit**
 at an **epoch**, and for how long. The first universe is written in the script, the Earth's constants in it, so
 nothing has to be downloaded:
 
 <!-- example: examples/first.py#universe -->
 ```python
-# A universe: the bodies, a spacecraft, and the dynamics it is flown in. This one needs no file: the Earth's
-# constants are written in it.
+# A universe: the bodies, and the dynamics an orbit is flown in. This one needs no file: the Earth's constants are
+# written in it.
 uni = lo.Universe.read(
     """
 schema_version: 1
@@ -41,8 +41,6 @@ bodies:
     gm: 398600.4418 km^3/s^2
     radius: 6378.137 km
     j2: 1.0826267e-3
-spacecraft:
-  - name: sat
 dynamics:
   - name: j2
     center: Earth
@@ -123,13 +121,8 @@ earth_orientation:
   eop: data/finals2000A.all
 bodies:
   - name: Earth
-    shape:
-      equatorial_radius: 6378.137 km
-      flattening: 0.0033528106647474805
   - name: Moon
   - name: Sun
-spacecraft:
-  - name: sat
 axes:
   - name: equator
     type: equator
@@ -158,7 +151,9 @@ dynamics:
 ```
 
 A dynamics that reads the Earth's orientation has a `span`, the dates it is good for: the orientation is read for
-those alone. A body's `shape` is what heights are measured from. The same orbit in it:
+those alone. Keep it about the dates you fly: a gravity field with yearly rates is taken at the span's start, unless
+it is given an `epoch` of its own ([The universe](universe.md)). The bodies' constants are the kernels': their
+gravitational parameters, and the radii heights are measured from. The same orbit in it:
 
 <!-- example: examples/first.py#earth -->
 ```python

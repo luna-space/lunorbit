@@ -140,7 +140,7 @@ def oem(
     *,
     object_name: str,
     originator: str,
-    step: int = 60,
+    step: float = 60.0,
     center: str = "Earth",
     frame: str = "GCRF",
     time_system: str = "UTC",
@@ -152,9 +152,10 @@ def oem(
     comments: Sequence[str] = (),
 ) -> Oem:
     """A flight as an orbit ephemeris message (spec 0042 section 4.5, part 4, (1)): its states from `start` to `stop`
-    (the flight's start and end where left out) at time tags that are whole multiples of `step` seconds of
-    `time_system` (UTC, TAI, TT, GPS or TDB), about the body `center` along ICRF's axes (`frame='GCRF'`) or in the
-    universe's body-fixed axes of the Earth (`frame='ITRF'`, REF_FRAME `itrf_name`, the velocity relative to them).
+    (the flight's start and end where left out) at time tags that are whole multiples of `step` seconds (a whole
+    number) of `time_system` (UTC, TAI, TT, GPS or TDB), about the body `center` along ICRF's axes (`frame='GCRF'`) or
+    in the universe's body-fixed axes of the Earth (`frame='ITRF'`, REF_FRAME `itrf_name`, the velocity relative to
+    them).
     Each state is `flight.state` at its tag. An impulse of the trajectory starts a new segment at the first tag at or
     after it; LAGRANGE interpolation of `interpolation_degree` (0: none; a short segment has a lower one). No
     covariance: a flight has none. `creation_date` (UTC, text) defaults to now. The flight holds its steps

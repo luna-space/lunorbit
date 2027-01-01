@@ -296,8 +296,8 @@ TEST_CASE( "Scenario documents: the errors located in each file (spec 0032 incre
                 "you mean 'kepler'?" } );
     const V kind = errors_of(
         "schema_version: 1\nkind: scenario\nuniverse: earth.yaml\ntrajectory:\n  kind: problem\n  name: x\n", s );
-    REQUIRE( kind.size() == 3 );
-    CHECK( kind[2] == at + ":5:9: trajectory.kind: expected kind 'trajectory', got 'problem'" );
+    REQUIRE( kind.size() == 2 ); // and its timeline missing
+    CHECK( kind[1] == at + ":5:9: trajectory.kind: expected kind 'trajectory', got 'problem'" );
     // A file's: located in its own, or at its path where it cannot be read.
     const fs::path bad = files.dir() / "bad.yaml";
     write_file(

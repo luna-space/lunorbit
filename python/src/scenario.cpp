@@ -1826,7 +1826,8 @@ void bind_propagate( nb::module_& m )
         "the epoch's own scale), or to an arc's end by its line ('3 d', 'apogee', 'Moon.radial_velocity = 0 km/s "
         "rising': a time in a line is the dynamics', TDB) or as an EndCondition. `mass` [kg] is needed "
         "where it acts (a thrust, a dynamics with drag or radiation pressure); left out elsewhere, 1 kg is flown. "
-        "`dynamics` and `spacecraft` are the universe's, its first of each by default; `thrust` an ArcThrust. "
+        "`dynamics` and `spacecraft` are the universe's, its first of each by default (a universe needs a spacecraft "
+        "only where a thruster or a mass acts); `thrust` an ArcThrust. "
         "`backward` flies back from the state, as an epoch before the start's or a negative number of seconds does "
         "without it. The flight is that of the trajectory it writes, a control point 'start' and the arc `name`, or "
         "flown backward the arc and the control point 'end' (flight.trajectory), with fly's options." );
