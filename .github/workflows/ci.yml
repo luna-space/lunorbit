@@ -10,7 +10,13 @@
 # A runner has four cores and 16 GB: tools/mem_launcher.py keeps the compiles within LUNORBIT_BUILD_MEMORY_GB by each
 # one's last measured peak. The peaks, the compiler's cache and the downloaded data files are kept between runs;
 # without them (the first run, or a cache that has expired) a compile whose peak is unknown is taken to need
-# LUNORBIT_BUILD_MEMORY_DEFAULT_GB, so they go one at a time and the build takes about two hours.
+# LUNORBIT_BUILD_MEMORY_DEFAULT_GB, so they go one at a time and the build takes about two hours. The compiler's
+# cache and the peaks are saved when the gate fails too: a run that compiled for two hours and failed a test leaves
+# its compiles to the next one.
+#
+# The job runs in a container, where the checkout is at another path than on the runner and belongs to another
+# user: the paths below are relative to it or taken from GITHUB_WORKSPACE inside the container (the expression
+# github.workspace is the runner's path), and git is told that the checkout is this job's own.
 name: CI
 
 on:
@@ -38,7 +44,6 @@ jobs:
       LUNORBIT_LOOKAHEAD: "4"
       LUNORBIT_BUILD_MEMORY_GB: "13"
       LUNORBIT_BUILD_MEMORY_DEFAULT_GB: "9"
-      CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
       CCACHE_MAXSIZE: 3G
     steps:
       - name: The tools (Ubuntu 26.04's GCC 16, CMake, Ninja, ccache, clang-format 22)
@@ -49,6 +54,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - name: The checkout as git's safe directory, and the compiler's cache inside it
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD
+          echo "CCACHE_DIR=$GITHUB_WORKSPACE/.cache/ccache" >> "$GITHUB_ENV"
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       - name: Python 3.12 with nanobind and NumPy (.venv-python, as the presets expect), and the schemas' validator
         run: |
@@ -61,15 +71,24 @@ jobs:
         with:
           path: oracle/cache
           key: data-${{ hashFiles('cmake/LunorbitDependencies.cmake') }}
-      - name: The compiler's cache and the compiles' measured peaks
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      - name: The compiler's cache and the compiles' measured peaks, from the last run that saved them
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: |
             .cache/ccache
             build/.mem/peaks.json
             build/.mem/seconds.json
-          key: build-${{ github.sha }}
+          key: build-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             build-
       - name: The gate
         run: bash tools/check.sh ci
+      - name: The compiler's cache and the peaks, saved whether the gate passed or not
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            .cache/ccache
+            build/.mem/peaks.json
+            build/.mem/seconds.json
+          key: build-${{ github.run_id }}-${{ github.run_attempt }}

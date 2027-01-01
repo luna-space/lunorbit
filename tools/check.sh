@@ -167,7 +167,10 @@ run_format() {
     step "clang-format"
     mapfile -t files < <(source_files)
     if ((${#files[@]} == 0)); then
-        echo "no sources"
+        # The tree always has sources: an empty list means git did not answer (not a checkout, or one it does not
+        # trust: git config --global --add safe.directory <the checkout>).
+        failed+=("format")
+        echo "git lists no sources here: is this a checkout that git trusts?"
     elif ! clang-format-22 --dry-run --Werror "${files[@]}"; then
         failed+=("format")
         echo "fix with: tools/check.sh format"
