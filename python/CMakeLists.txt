@@ -218,6 +218,9 @@ set_tests_properties(example_python_station_tracking PROPERTIES ENVIRONMENT "PYT
 add_test(NAME example_python_laser_ranging
     COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/laser_ranging.py")
 set_tests_properties(example_python_laser_ranging PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")
+add_test(NAME example_python_lunar_tracking
+    COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/lunar_tracking.py")
+set_tests_properties(example_python_lunar_tracking PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")
 
 # The example behind docs/guide/products.md (the interface's acceptance script A11, ADR-0036).
 add_test(NAME example_python_products

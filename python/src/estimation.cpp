@@ -36,6 +36,7 @@
 #include "lunorbit/dynamics/host/universe.hpp"
 #include "lunorbit/estimation/host/fixes.hpp"
 #include "lunorbit/estimation/host/fixes_file.hpp"
+#include "lunorbit/estimation/host/geocentric.hpp"
 #include "lunorbit/estimation/host/od.hpp"
 #include "lunorbit/estimation/host/prediction.hpp"
 #include "lunorbit/estimation/host/tide_raisers.hpp"
@@ -225,15 +226,17 @@ struct Tracked
     est::Tracking tracking;
     std::vector< est::TrackingBias > biases;
     est::TideRaisersAt raisers;
+    std::optional< est::Geocentre > geocentre; // where the dynamics' centre is not the Earth
 };
 
 Tracked tracked(
     const Measured& m, const std::vector< PyBias >& biases, bool troposphere, bool station_tides, const Tdb& start,
-    const Tdb& end, const UniverseArg& universe )
+    const Tdb& end, const UniverseArg& universe, const dyn::Model& model )
 {
     Tracked out{ .tracking = placed_tracking( m.tracking, *universe ),
                  .biases = placed_biases( biases, m.tracking ),
-                 .raisers = {} };
+                 .raisers = {},
+                 .geocentre = m.tracking.measured.empty() ? std::nullopt : geocentre_of( universe, model ) };
     out.tracking.troposphere = troposphere;
     out.tracking.station_tides = station_tides && !m.tracking.measured.empty(); // a receiver's fixes have no station
     if ( out.tracking.station_tides )
@@ -272,7 +275,12 @@ est::OdProblem od_problem(
                       .manoeuvres = manoeuvres,
                       .tracking = std::move( stations.tracking ),
                       .biases = std::move( stations.biases ),
-                      .raisers = std::move( stations.raisers ) };
+                      .raisers = std::move( stations.raisers ),
+                      .geocentric = {} };
+    if ( stations.geocentre )
+    {
+        p.geocentric = [from = *stations.geocentre]( est::StateAt orbit ) { return from.seen( std::move( orbit ) ); };
+    }
     for ( const auto& e : estimated )
     {
         p.estimated.push_back(
@@ -879,11 +887,12 @@ void bind_estimate( nb::module_& od )
             const std::optional< lunorbit::Vec3d >& antenna_sigma, int edit_iterations, double edit_cap )
         {
             const Measured given = measured( measurements );
+            const auto model = universe_model( universe, dynamics, spacecraft, mass, "estimate" ).model;
             return fitted(
-                universe_model( universe, dynamics, spacecraft, mass, "estimate" ).model, start, end, given,
+                model, start, end, given,
                 tracked(
                     given, biases, troposphere, station_tides, engine_epoch< tf::TimeScale::TDB >( start.epoch ),
-                    span_end( start.epoch, end ), universe ),
+                    span_end( start.epoch, end ), universe, *model ),
                 x0, x0_sigma, x0_covariance, estimated, boundaries, manoeuvres, segment_length, use_velocities, edit,
                 max_iterations, epsilon, method, step, order, rtol, atol, max_step, antenna, estimate_antenna,
                 antenna_sigma, edit_iterations, edit_cap );

@@ -53,6 +53,7 @@
 #include "lunorbit/dynamics/host/trajectory_variables.hpp"
 #include "lunorbit/dynamics/host/universe.hpp"
 #include "lunorbit/dynamics/host/universe_config.hpp"
+#include "lunorbit/estimation/host/geocentric.hpp"
 #include "lunorbit/host/config/adjustable.hpp"
 #include "lunorbit/host/config/names.hpp"
 #include "lunorbit/host/config/scalars.hpp"
@@ -1627,8 +1628,40 @@ T unwrap_once( std::expected< T, std::vector< lunorbit::Error > > r )
     return unwrap_once( pr::function_values( *f.universe, *f.trajectory, flown, described, epochs, f.models ) );
 }
 
-// The flight's state at any epoch about the Earth, `earth` the universe's name of it, set up once.
-[[nodiscard]] PyOrbitStates states_of( const PyFlight& f, const std::string& earth, const Tdb& start )
+// A flight's stretches in dynamics about another body than the Earth, and the bodies.
+struct AwayFromEarth
+{
+    std::vector< std::pair< Tdb, Tdb > > spans;
+    std::vector< std::string > about;
+};
+
+[[nodiscard]] AwayFromEarth away_from_earth( const PyFlight& f )
+{
+    namespace of = dyn::detail::trajectory_impl;
+    AwayFromEarth out;
+    const dyn::Timeline timeline = dyn::timeline_of( *f.trajectory );
+    for ( std::size_t k = 0; k < std::min( timeline.size(), f.flown->arcs.size() ); ++k )
+    {
+        const auto* const in = of::flight_dynamics( timeline, k );
+        const auto* const dynamics = in == nullptr ? nullptr : of::named( f.universe->dynamics, in->name );
+        const auto* const center =
+            dynamics == nullptr ? nullptr : of::named( f.universe->bodies, dynamics->center.name );
+        if ( center == nullptr || center->naif_id == 399 )
+        {
+            continue;
+        }
+        out.spans.emplace_back( f.flown->arcs[k].start.epoch, f.flown->arcs[k].end.epoch );
+        if ( std::ranges::find( out.about, center->name ) == out.about.end() )
+        {
+            out.about.push_back( center->name );
+        }
+    }
+    return out;
+}
+
+// The flight's state at any epoch about the Earth, `earth` the universe's name of it, set up once; `seen`: where its
+// dynamics are about another body, in the coordinates of the Earth's stations (spec 0043, "About another body").
+[[nodiscard]] PyOrbitStates states_of( const PyFlight& f, const std::string& earth, const Tdb& start, bool seen )
 {
     struct Held
     {
@@ -1646,13 +1679,27 @@ T unwrap_once( std::expected< T, std::vector< lunorbit::Error > > r )
         unwrap_once( pr::flight_functions( numbered( heads ), *f.universe, *f.trajectory, pr::FunctionForm::Value ) );
     auto held = std::make_shared< const Held >(
         f, unwrap_once( pr::FlightFunctions::make( *f.universe, *f.trajectory, flown, described, f.models ) ) );
-    return { .at = [held]( const Tdb& t ) -> std::expected< lunorbit::Vec6d, lunorbit::Error >
-             {
-                 lunorbit::Vec6d x;
-                 const auto ok = held->functions.at( t, { x.data(), 6 } );
-                 return ok ? std::expected< lunorbit::Vec6d, lunorbit::Error >{ x } : std::unexpected{ ok.error() };
-             },
-             .start = start };
+    AwayFromEarth away = away_from_earth( f );
+    PyOrbitStates out{ .at = [held]( const Tdb& t ) -> std::expected< lunorbit::Vec6d, lunorbit::Error >
+                       {
+                           lunorbit::Vec6d x;
+                           const auto ok = held->functions.at( t, { x.data(), 6 } );
+                           return ok ? std::expected< lunorbit::Vec6d, lunorbit::Error >{ x }
+                                     : std::unexpected{ ok.error() };
+                       },
+                       .start = start,
+                       .about = std::move( away.about ) };
+    if ( seen && !away.spans.empty() )
+    {
+        const auto from = unwrap( lunorbit::estimation::Geocentre::from( *f.universe, earth, f.models ) );
+        out.at = [plain = out.at, turned = from.seen( out.at ), spans = std::move( away.spans )]( const Tdb& t )
+        {
+            const bool elsewhere =
+                std::ranges::any_of( spans, [&]( const auto& s ) { return s.first <= t && t <= s.second; } );
+            return elsewhere ? turned( t ) : plain( t );
+        };
+    }
+    return out;
 }
 
 // The times a condition holds along the flight (spec 0042 (5), (6)).
@@ -2407,8 +2454,8 @@ void bind_flight_class( nb::module_& m )
             { return by_epoch( state_at( f, center, axes, epochs.epochs ), epochs.epochs.size() ); },
             "epoch"_a, nb::kw_only(), "center"_a = nb::none(), "axes"_a = "icrf" )
         .def(
-            "_states", [first_of]( const PyFlight& f, const std::string& earth )
-            { return states_of( f, earth, first_of( f ).epoch ); }, "earth"_a )
+            "_states", [first_of]( const PyFlight& f, const std::string& earth, bool seen )
+            { return states_of( f, earth, first_of( f ).epoch, seen ); }, "earth"_a, "seen"_a = false )
         .def(
             "mass", []( const PyFlight& f, const Tdb& epoch )
             { return values_at( f, { "mass" }, { &epoch, 1 } ).front().front(); }, "epoch"_a,

@@ -124,6 +124,30 @@ ITRF, a tide-free frame, want it.
 **Biases.** A constant offset of one station's measurements of one kind (`od.Bias`) is added to the computed value. It
 is held at its value, or is an unknown with that value as its a priori and its $\sigma$.
 
+### About another body
+
+The light times above are solved in the geocentric frame, in which the stations have their coordinates. An orbit about
+the Moon is integrated in the barycentric one, as the ephemerides are, and a length of the one is not a length of the
+other. So the spacecraft's place in the equations above is that of the IAU's resolution B1.3 of 2000. With
+$r = x + r_{Moon} - r_{Earth}$ the plain difference and $v$ its rate, $V$ and $A$ the Earth's velocity and acceleration
+about the Solar System's barycentre, $U$ the Sun's potential at the Earth:
+
+$$
+X = \Bigl( 1 + L_B - L_G + \frac{ U }{ c^2 } \Bigr) r +
+\frac{ 1 }{ c^2 } \Bigl( \tfrac12 V ( V \cdot r ) + r ( A \cdot r ) - \tfrac12 A r^2 + v ( V \cdot r ) \Bigr) ,
+$$
+
+$L_B = 1.550519768 \cdot 10^{-8}$ and $L_G = 6.969290134 \cdot 10^{-10}$ the rates of the time scales' definitions. At
+the Moon the first term is 9.5 m, the second up to 1.9 m, the two with $A$ a centimetre, and the last 0.2 m: the
+spacecraft's motion in the 0.13 ms between what is simultaneous in the two frames. What is left out, the Sun's tide on
+the light, is 0.02 mm at the Moon and grows with the cube of the distance; beyond 10 million km a measurement is
+refused.
+
+An orbit whose dynamics are about the Earth is geocentric as it is. A flight that goes from the one to the other is seen
+arc by arc, each in its dynamics' way: a step of some 10 m at the Moon, the modelling error of integrating there about
+the Earth. A range rate counted across it has the step over its count, 0.2 m/s with a minute's: leave it out of an
+estimate.
+
 ## The unknowns
 
 The vector $q$ holds, in this order:
@@ -330,7 +354,8 @@ fixes are moved by `outlier_size` in a random direction. The same seed gives the
 
 `od.simulate_tracking` takes an orbit that has been flown, an estimate, a prediction or a message, solves the light
 times on it, and measures each kind asked at the epochs where the spacecraft stands above the station's mask, for the
-whole of the count. Its noise is made in the same way.
+whole of the count. Its noise is made in the same way. A spacecraft behind a body (`hidden_by`, by default the one its
+orbit is about, the Earth apart) is not seen: the line from the station passes the body's centre within its radius.
 
 `od.Tracking.load_crd` reads the normal points of a laser ranging file: twice the range over $c$ is the time of flight.
 A point tagged when its pulse was sent, or when it reached the satellite, is moved to its reception by that time. The
@@ -344,9 +369,11 @@ potential), and the air with the published test case of the Conventions' routine
 
 The tracking measurements against an independent computation (the light times solved in 40-digit arithmetic on a Kepler
 orbit, the stations turned by the ERFA library): ranges to 0.02 mm, range rates to $3 \cdot 10^{-8}$ m/s, angles to
-$6 \cdot 10^{-12}$ rad. Their derivatives agree with central differences to $10^{-5}$ relative. The air's hydrostatic
-mapping is within 0.2 % of rays traced through a standard atmosphere from 5° of elevation up (1 % at 3°), its bending
-within 2 % from 3° up; what the climate leaves of the true weather is larger, about 5 cm at the zenith.
+$6 \cdot 10^{-12}$ rad. Their derivatives agree with central differences to $10^{-5}$ relative. A spacecraft about
+the Moon is checked against light times solved in the barycentric frame, with the Sun's and the Earth's delays and the
+station's clock: two-way ranges to 0.02 mm and one-way ranges to 0.1 mm, and at 1.5 million km to 1 mm and 4 mm. The
+air's hydrostatic mapping is within 0.2 % of rays traced through a standard atmosphere from 5° of elevation up (1 % at
+3°), its bending within 2 % from 3° up; what the climate leaves of the true weather is larger, about 5 cm at the zenith.
 
 Against simulated fixes and tracking of low orbits:
 
@@ -371,10 +398,10 @@ the accuracy, and the residuals by segment, station and kind show it.
   not modelled; it adds metres to a range in S band, and nothing to a laser's.
 - The stations stand still but for the solid tide. Their plates' motion since the coordinates' epoch (centimetres a
   year) is the caller's to add, and the load of the ocean's tides (a centimetre, a few near a coast) is left out.
-- Tracking is not in the run files. From files, CCSDS Tracking Data Messages are read, in their key-value form.
+- Tracking is not in the run files. CCSDS Tracking Data Messages are read and written in their key-value form.
 - The estimator is a batch. There is no sequential filter and no process noise; empirical accelerations per segment
   stand in for it.
-- One arc of one spacecraft about the Earth is fitted at a time.
+- One arc of one spacecraft is fitted at a time.
 - The antenna's offset is constant in the orbit's axes, not in those of a turning spacecraft. Its along-track part is
   nearly the same as a shift of the orbit in time: 12 hours of 1 m fixes give the radial and cross-track parts to
   2.6 cm and the along-track part to 67 m. Estimate `"RN"`, or give an a priori $\sigma$.

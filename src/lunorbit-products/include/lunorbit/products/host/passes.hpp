@@ -240,8 +240,9 @@ struct Interval
         {
             continue;
         }
+        // Two microseconds: each segment covers one beyond its ends (Orbit::covers).
         const bool joined =
-            !out.empty() && out.back().segment + 1 == k && !( out.back().end + Duration::from_microseconds( 1 ) < a );
+            !out.empty() && out.back().segment + 1 == k && !( out.back().end + Duration::from_microseconds( 2 ) < a );
         if ( !out.empty() && !joined )
         {
             out.back().block_end = true;
@@ -255,7 +256,8 @@ struct Interval
     return out;
 }
 
-// The light time's margin at a block's end: the satellite's epoch t -+ tau must stay inside the block.
+// The light time's margin at a block's end: the satellite's epoch t -+ tau must stay inside the block, which may have
+// segments shorter than that at its ends.
 [[nodiscard]] inline std::expected< Duration, Error > margin(
     const Orbit& orbit, const Site& site, std::size_t segment, const Tdb& t )
 {
@@ -276,25 +278,37 @@ struct Interval
     {
         return {};
     }
-    for ( Interval& i : intervals )
+    const bool receive = light_time == LightTime::Receive;
+    // From the end that is shortened: the block's first interval on, or backward from its last.
+    std::optional< Tdb > limit;
+    const auto cut = [&]( Interval& i ) -> std::expected< void, Error >
     {
-        if ( light_time == LightTime::Receive && i.block_start )
+        if ( receive ? i.block_start : i.block_end )
         {
-            const auto m = margin( orbit, site, i.segment, i.start );
+            const auto m = margin( orbit, site, i.segment, receive ? i.start : i.end );
             if ( !m )
             {
                 return std::unexpected{ m.error() };
             }
-            i.start = i.start + *m;
+            limit = receive ? i.start + *m : i.end - *m;
         }
-        if ( light_time == LightTime::Transmit && i.block_end )
+        if ( limit && receive && !( *limit < i.start ) )
         {
-            const auto m = margin( orbit, site, i.segment, i.end );
-            if ( !m )
-            {
-                return std::unexpected{ m.error() };
-            }
-            i.end = i.end - *m;
+            i.start = *limit;
+            i.block_start = true;
+        }
+        if ( limit && !receive && !( i.end < *limit ) )
+        {
+            i.end = *limit;
+            i.block_end = true;
+        }
+        return {};
+    };
+    for ( std::size_t k = 0; k < intervals.size(); ++k )
+    {
+        if ( auto r = cut( intervals[receive ? k : intervals.size() - 1 - k] ); !r )
+        {
+            return r;
         }
     }
     std::erase_if( intervals, []( const Interval& i ) { return !( i.start < i.end ); } );

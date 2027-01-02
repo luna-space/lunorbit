@@ -148,6 +148,42 @@ Signal powers, weather and the like are passed over. Ambiguous ranges, range uni
 and ramped uplinks are refused by name. The standard asks stations not to correct for the atmosphere, so such a file
 usually wants `troposphere=True` in the estimate.
 
+`save` writes such a message, and `write` gives its text:
+
+<!-- example: examples/station_tracking.py#save -->
+```python
+# The other way: tracking written as such a message, for somebody else to read. The names in it are the reader's.
+mine.save(
+    work / "kiruna.tdm", spacecraft="2026-001A", originator="LUNORBIT", two_way="whole", stations={"kiruna": "KIR-1"}
+)
+print("\n".join((work / "kiruna.tdm").read_text().splitlines()[5:22]))
+```
+
+```
+COMMENT Two-way values are of the whole way, up and down.
+TIME_SYSTEM          = UTC
+START_TIME           = 2026-03-01T04:10:00.000000000
+STOP_TIME            = 2026-03-01T04:10:20.000000000
+PARTICIPANT_1        = KIR-1
+PARTICIPANT_2        = 2026-001A
+MODE                 = SEQUENTIAL
+PATH                 = 1,2,1
+TIMETAG_REF          = RECEIVE
+RANGE_UNITS          = km
+META_STOP
+
+DATA_START
+RANGE                = 2026-03-01T04:10:00.000000000 3368.442
+RANGE                = 2026-03-01T04:10:10.000000000 3236.808
+RANGE                = 2026-03-01T04:10:20.000000000 3106.54
+DATA_STOP
+```
+
+`spacecraft` is the participant's name, by custom the international designator, and `two_way` says which two-way values
+the reader is to have; a comment in the message says it too. The tags are UTC, at the reception, to a nanosecond
+(`epoch_digits`). A message has no place for standard deviations, so the reader is told them another way, and none for a
+laser's light: laser ranges are not written.
+
 ### By hand
 
 A few conversions, for what stations deliver in other ways:
@@ -164,9 +200,10 @@ next step.
 
 ## 4. The estimate
 
-Tracking gives no first state by itself, so `x0` is given: the state at the arc's start about the Earth's centre, in
-ICRF. A launcher's injection report or the spacecraft's TLE is near enough. A station's equipment often has a delay that
-nobody knows exactly: `biases` estimates a constant offset for a station's measurements of one kind, with the orbit:
+Tracking gives no first state by itself, so `x0` is given: the state at the arc's start about the Earth's centre (the
+dynamics' centre, [section 8](#8-about-the-moon)), in ICRF. A launcher's injection report or the spacecraft's TLE is
+near enough. A station's equipment often has a delay that nobody knows exactly: `biases` estimates a constant offset for
+a station's measurements of one kind, with the orbit:
 
 <!-- example: examples/station_tracking.py#estimate -->
 ```python
@@ -195,6 +232,7 @@ out for data that a station has corrected.
 segments, the empirical accelerations and the manoeuvres are as [the page on fixes](od.md) has them.
 
 Every measurement lies inside the arc, its signal's way included: `tracking.within( start, end )` keeps those that do.
+It leaves two seconds for the way, enough to 600 000 km; farther out give it more, `margin=34.0` to 10 million km.
 
 ## 5. What is left
 
@@ -374,6 +412,134 @@ km high) the universe wants a gravity field to degree 30 or so, the solid tides,
 radiation pressure with `Cr` near 1.13, and an empirical acceleration once a revolution for what is left. Low satellites
 ask for far more of the field and of the air.
 
+## 8. About the Moon
+
+The same stations follow a spacecraft about the Moon. What changes is the universe: its dynamics are about the Moon, and
+it has the ephemerides of the Moon, the Earth and the Sun, and the Earth's orientation for the stations:
+
+<!-- example: examples/scenario/lunar_tracking/universe.yaml#universe -->
+```yaml
+schema_version: 1
+kind: universe
+name: lunar-tracking
+constants:
+  - ../../../oracle/cache/gm_de440.tpc
+  - ../../../oracle/cache/pck00011.tpc
+  - ../../../oracle/cache/moon_de440_250416.tf
+ephemerides:
+  - ../../../oracle/cache/de440s.bsp
+orientations:
+  - ../../../oracle/cache/moon_pa_de440_200625.bpc
+earth_orientation:
+  precession_nutation:
+    - ../../../oracle/cache/tab5.2a.txt
+    - ../../../oracle/cache/tab5.2b.txt
+    - ../../../oracle/cache/tab5.2d.txt
+  eop: ../../../oracle/independent/data/finals2000A_2026.txt
+bodies:
+  - Earth
+  - Moon
+  - Sun
+axes:
+  - name: itrf
+    type: body_fixed
+    body: Earth
+dynamics:
+  - name: orbiter
+    center: Moon
+    span:
+      start: 2026-02-28T00:00:00 TDB
+      end: 2026-03-05T00:00:00 TDB
+    forces:
+      - type: point_mass
+        body: Moon
+      - type: spherical_harmonics
+        body: Moon
+        field: ../../../oracle/cache/gl1800f_200_sha.tab
+        degree: 8
+        order: 8
+        model: pa
+      - type: third_body
+        body: Earth
+      - type: third_body
+        body: Sun
+stations:
+  - name: canberra
+    body: Earth
+    axes: itrf
+    latitude: -35.398 deg
+    longitude: 148.982 deg
+    height: 692 m
+    mask: 10 deg
+  - name: goldstone
+    body: Earth
+    axes: itrf
+    latitude: 35.338 deg
+    longitude: -116.875 deg
+    height: 960 m
+    mask: 10 deg
+  - name: madrid
+    body: Earth
+    axes: itrf
+    latitude: 40.426 deg
+    longitude: -4.254 deg
+    height: 837 m
+    mask: 10 deg
+```
+
+On this orbit the Moon hides the spacecraft for nearly half an hour of each two. `simulate_tracking` leaves those
+measurements out: the body an orbit is about hides what is behind it, and `hidden_by=` names others, or none with `()`.
+
+<!-- example: examples/lunar_tracking.py#simulate -->
+```python
+# Half a day of a polar orbit 100 km above the Moon, and what three stations measure of it each minute: ranges to 2 m,
+# range rates counted over the minute to 0.1 mm/s. Behind the Moon the spacecraft is not seen.
+uni = lo.Universe.load(examples / "scenario" / "lunar_tracking" / "universe.yaml")
+START = lo.Epoch("2026-03-01T00:00:00 UTC")
+END = START + 12 * lo.HOUR
+orbit = KeplerianOrbit(
+    center="Moon", frame="icrf", semi_major_axis=1837.4, eccentricity=0.001, inclination=math.radians(85.0),
+    node=math.radians(40.0), argument_of_perigee=0.0, true_anomaly=0.0,
+)  # fmt: skip
+flight = lo.propagate(uni, orbit, START, END)
+tracking = od.simulate_tracking(
+    flight, ["canberra", "goldstone", "madrid"], lo.time.grid(START, END, step=60.0),
+    sigma={"range": 2e-3, "range_rate": 1e-7}, count=60.0, seed=5,
+)  # fmt: skip
+print(tracking)
+```
+
+```
+Tracking(1879 measurements from canberra, goldstone, madrid, 2026-03-01T00:01:00 UTC to 2026-03-01T12:00:00 UTC)
+```
+
+The state to start from is about the Moon's centre, and so are the estimate's:
+
+<!-- example: examples/lunar_tracking.py#estimate -->
+```python
+# The first state is about the Moon's centre, a kilometre off.
+first = orbit.state(uni, START) + np.array([1.0, -0.5, 0.7, 5e-4, -3e-4, 2e-4])
+fit = od.estimate(uni, START, END, tracking, x0=first)
+print(f"converged: {fit.converged} in {fit.iterations} iterations, {fit.measurements} measurements used, "
+      f"{fit.edited} edited, rms {fit.rms:.3f}")
+times = lo.time.grid(START, END, step=300.0)
+apart = np.linalg.norm(fit.state(times)[:, :3] - flight.state(times)[:, :3], axis=1)
+print(f"position error over the arc: {apart.max() * 1e3:.2f} m at most")
+```
+
+```
+converged: True in 5 iterations, 1879 measurements used, 0 edited, rms 0.974
+position error over the arc: 0.19 m at most
+```
+
+The stations' coordinates are the Earth's and the orbit's are the Solar System's: the two frames' lengths and clocks
+differ enough to make a range to the Moon about 10 m longer than the ephemerides' plain difference. `estimate` and
+`simulate_tracking` have that in them ([the methods](../methods/orbit-determination.md#about-another-body)); the
+products' `pointing` gives the plain distance.
+
+Here the truth and the estimate fly in the same forces. A real orbiter's tracking is fitted only as well as its forces
+are known, above all the Moon's field, of which a low orbit feels many degrees more than the eight taken here.
+
 ## Things to know
 
 - A campaign names its stations; the universe of the `estimate` has their places. The same measurements fit in another
@@ -389,4 +555,4 @@ ask for far more of the field and of the air.
 - The climate's delay is good to about 5 cm straight up and half a metre at 5° of elevation; below 3° no model of this
   kind holds, so leave such measurements out. The ionosphere is not modelled: in S band it adds metres to a range by
   day, in X band a tenth of that.
-- The estimate is of an orbit about the Earth.
+- The stations are on the Earth. An orbit about another body is taken within 10 million km of the Earth.

@@ -216,19 +216,24 @@ class ProductsOfAnEstimate(unittest.TestCase):
         self.assertAlmostEqual(ours.rms, flown.rms, delta=1e-4)
         self.assertAlmostEqual(ours.tle.mean_motion, flown.tle.mean_motion, delta=1e-7)
 
-    def test_a_manoeuvre_breaks_the_message(self):
-        # At a whole minute of UTC: the tag there has the state before the burn, as the estimate's own state has, and
-        # closes its segment.
-        burn = lo.Epoch("2026-03-01T01:30:00 UTC")
-        given = od.Manoeuvre(burn, delta_v=np.array([0.0, 1e-4, 0.0]), estimated=False)
+    def test_through_a_manoeuvre(self):
+        """A burn inside a pass: the pass runs through it, each side of it the estimate's own (spec 0042 4.14)."""
+        burn = START + 1.5 * lo.HOUR
+        under = self.flight.value(["Earth.longitude(itrf)", "Earth.latitude(itrf)"], [burn - 60.0])[0]
+        below = self.uni.stations["perth"].copy()
+        below.name, below.longitude, below.latitude = "below", float(under[0]), float(under[1])
+        uni = self.uni.copy()
+        uni.stations.append(below)
+        given = od.Manoeuvre(burn, delta_v=np.array([0.0, 1e-2, 0.0]), estimated=False)
         fit = od.estimate(self.uni, START, END, self.fixes, mass=MASS, manoeuvres=[given], edit=0.0)
         for orbit in (fit, fit.predict(lo.HOUR)):
-            message = products._estimated(orbit, self.uni)
-            first, second = message.segments
-            self.assertTrue(first.metadata.stop_time.startswith("2026-03-01T01:30:00"))
-            self.assertTrue(second.metadata.start_time.startswith("2026-03-01T01:31:00"))
-            for t in (burn - 30.0, burn, burn + 90.0):
-                np.testing.assert_allclose(message.state(t), orbit.state(t), rtol=0, atol=1e-7)
+            seen = products.passes(orbit, "below", universe=uni)
+            (through,) = [p for p in seen if p.start.epoch < burn < p.end.epoch]
+            self.assertFalse(through.cut_start or through.cut_end)
+            rows = products.pointing(orbit, "below", [burn - 1e-3, burn, burn + 1e-3], universe=uni)
+            self.assertLess(np.ptp(rows[:, 1]), 1e-4)
+            self.assertGreater(abs(rows[1, 3] - rows[0, 3]), 1e-3)
+            self.assertLess(abs(rows[2, 3] - rows[1, 3]), 1e-4)
 
     def test_what_is_refused(self):
         with self.assertRaisesRegex(TypeError, "given as OdResult needs `universe`"):

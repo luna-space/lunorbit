@@ -11,8 +11,8 @@ import numpy.typing
 from numpy.typing import NDArray
 
 import lunorbit._lunorbit
-import lunorbit._lunorbit._od
 import lunorbit._lunorbit._orbits
+import lunorbit._lunorbit._products
 import lunorbit._lunorbit.universe
 
 
@@ -1198,7 +1198,7 @@ class Flight:
     @overload
     def state(self, epoch: Sequence[lunorbit._lunorbit.Epoch | str], *, center: str | None = ..., axes: str = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='C')]: ...
 
-    def _states(self, earth: str) -> lunorbit._lunorbit._od._OrbitStates: ...
+    def _states(self, earth: str, seen: bool = ...) -> lunorbit._lunorbit._products._OrbitStates: ...
 
     @overload
     def mass(self, epoch: lunorbit._lunorbit.Epoch | str) -> float:

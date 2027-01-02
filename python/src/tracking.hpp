@@ -7,14 +7,18 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
+#include "lunorbit/dynamics/host/model.hpp"
 #include "lunorbit/dynamics/host/universe.hpp"
+#include "lunorbit/estimation/host/geocentric.hpp"
 #include "lunorbit/estimation/host/od.hpp"
 #include "lunorbit/estimation/host/tracking.hpp"
 
 #include "common.hpp"
+#include "universe.hpp"
 
 namespace lunorbit_python
 {
@@ -60,5 +64,10 @@ struct PyTrackingFit
 // The biases by the campaign's stations.
 [[nodiscard]] std::vector< lunorbit::estimation::TrackingBias > placed_biases(
     const std::vector< PyBias >& biases, const PyTracking& t );
+
+// What turns an orbit in the model's dynamics into what the Earth's stations see (spec 0043, "About another body");
+// none where the dynamics' centre is the Earth. The centre is the universe's body of its name.
+[[nodiscard]] std::optional< lunorbit::estimation::Geocentre > geocentre_of(
+    const UniverseArg& universe, const lunorbit::dynamics::Model& model );
 
 } // namespace lunorbit_python

@@ -6,6 +6,7 @@
 // the orbit's ends.
 #include <cmath>
 #include <cstddef>
+#include <expected>
 #include <numbers>
 #include <optional>
 #include <string>
@@ -16,8 +17,10 @@
 #include "lunorbit/dynamics/host/universe.hpp"
 #include "lunorbit/products/host/passes.hpp"
 #include "lunorbit/products/host/universe.hpp"
+#include "lunorbit/time_frames/host/earth_orientation.hpp"
 #include "lunorbit/time_frames/host/oem.hpp"
 #include "lunorbit/time_frames/station.hpp"
+#include "lunorbit/time_frames/utc.hpp"
 
 namespace lunorbit_unity_id
 {
@@ -174,6 +177,103 @@ TEST_CASE( "Passes: a burn inside a pass, no interpolation across it (spec 0022 
     const Tdb near = burn - Duration::from_seconds( 20 );
     const auto x = orbit.itrf( 0, near ).value();
     CHECK( ( x - before.state( near ) ).head< 3 >().norm() < 1e-9 );
+}
+
+TEST_CASE(
+    "Passes: an orbit's own states, its stretches meeting at an impulse (spec 0042 section 4.14)",
+    "[products][passes]" )
+{
+    // The Earth orientation from the 2026 excerpt of finals2000A, 2026-01-09 to 2026-01-12.
+    const Tdb from = Tdb::from_offset( Duration::from_days( 9506 ) );
+    const std::string d{ LUNORBIT_IERS_TABLES_DIR };
+    const auto series =
+        time_frames::read_cip_series( d + "/tab5.2a.txt", d + "/tab5.2b.txt", d + "/tab5.2d.txt" ).value();
+    const auto eop = time_frames::read_finals2000a( LUNORBIT_EOP_2026_PATH ).value();
+    const auto built = time_frames::build_earth_orientation(
+        series, eop, time_frames::LeapSecondTable::iers(), from - Duration::from_days( 1 ),
+        from + Duration::from_days( 2 ) );
+    REQUIRE( built );
+    const auto table = built->view();
+    const Circle before{ .theta0 = -1.0, .n = n0, .epoch = from };
+    const Tdb burn = before.at( 1.35 ); // inside the pass, at no whole second
+    const Circle after{ .theta0 = 1.35, .n = 1.01 * n0, .epoch = burn };
+    const Tdb end = burn + seconds_of( 3600.4 );
+    // ICRF's states of the ITRF circles; at the impulse the one after it, as a flight gives it.
+    int outside = 0;
+    const OrbitStateAt state = [&]( const Tdb& t ) -> std::expected< Vec6d, Error >
+    {
+        outside += t < from || end < t ? 1 : 0;
+        const Vec6d x = t < burn ? before.state( t ) : after.state( t );
+        const auto rot = time_frames::itrf_to_icrf( table, t ).value();
+        const Vec3d r = x.head< 3 >();
+        const Vec3d v = x.tail< 3 >();
+        Vec6d out;
+        out << rot.r * r, rot.r_dot * r + rot.r * v;
+        return out;
+    };
+    const auto orbit = Orbit::of( state, { { .start = from, .stop = burn }, { .start = burn, .stop = end } }, table );
+    REQUIRE( orbit );
+    // The impulse's epoch on either side of it.
+    CHECK( ( orbit->itrf( 0, burn ).value() - before.state( burn ) ).head< 3 >().norm() < 1e-9 );
+    CHECK( ( orbit->itrf( 0, burn ).value() - before.state( burn ) ).tail< 3 >().norm() < 2e-8 );
+    CHECK( ( orbit->itrf( 1, burn ).value() - after.state( burn ) ).tail< 3 >().norm() < 2e-8 );
+    CHECK( orbit->covering( burn, 0 ) == 0 ); // a neighbour's, for a sight that crosses it
+    CHECK( orbit->covering( burn ) == 1 );    // and by itself the one it starts
+    CHECK_FALSE( orbit->covering( end + seconds_of( 1.0 ) ) );
+    const double m = 5.0 * deg;
+    for ( const LightTime light : { LightTime::None, LightTime::Receive, LightTime::Transmit } )
+    {
+        INFO( to_string( light ) );
+        const auto passes = find_passes( *orbit, pole( m ), PassSettings{ .light_time = light } );
+        REQUIRE( passes );
+        REQUIRE( passes->size() == 1 ); // one pass through the burn, with its rise and its set
+        const Pass& p = passes->front();
+        REQUIRE( p.aos );
+        REQUIRE( p.los );
+        const double off = light == LightTime::None ? 1e-3 : 0.01; // the light's way, 9 ms at 2700 km
+        CHECK( seconds_between( p.aos.value_or( PassPoint{} ).epoch, before.at( rising_theta( m ) ) ) < off );
+        CHECK( seconds_between( p.highest.epoch, after.at( pi / 2.0 ) ) < off );
+        CHECK( seconds_between( p.los.value_or( PassPoint{} ).epoch, after.at( pi - rising_theta( m ) ) ) < off );
+    }
+    CHECK( outside == 0 ); // the states are asked for inside the orbit alone
+    // A gap between two stretches cuts a pass on both sides of it.
+    const auto gapped = Orbit::of(
+        state, { { .start = from, .stop = burn }, { .start = burn + Duration::from_seconds( 20 ), .stop = end } },
+        table );
+    REQUIRE( gapped );
+    CHECK( find_passes( *gapped, pole( m ) ).value().size() == 2 );
+    // A stretch at the orbit's end that is shorter than the light's way, and one too short to be seen.
+    for ( const double near : { 1e-6, 0.005 } )
+    {
+        INFO( near );
+        const Duration by = seconds_of( near );
+        const std::vector< OrbitStretch > ends{ { .start = from, .stop = from + by },
+                                                { .start = from + by, .stop = end - by },
+                                                { .start = end - by, .stop = end } };
+        const std::vector< OrbitStretch > middle{ { .start = from, .stop = burn },
+                                                  { .start = burn, .stop = burn + by },
+                                                  { .start = burn + by, .stop = end } };
+        for ( const auto& stretches : { ends, middle } )
+        {
+            const auto cut = Orbit::of( state, stretches, table );
+            REQUIRE( cut );
+            for ( const LightTime light : { LightTime::None, LightTime::Receive, LightTime::Transmit } )
+            {
+                INFO( to_string( light ) );
+                const auto passes = find_passes( *cut, pole( m ), PassSettings{ .light_time = light } );
+                REQUIRE( passes );
+                REQUIRE( passes->size() == 1 );
+                CHECK( passes->front().aos.has_value() );
+                CHECK( passes->front().los.has_value() );
+            }
+        }
+    }
+    CHECK( outside == 0 );
+    // What is no orbit.
+    CHECK_FALSE( Orbit::of( state, {}, table ) );
+    CHECK_FALSE( Orbit::of( OrbitStateAt{}, { { .start = from, .stop = burn } }, table ) );
+    CHECK_FALSE( Orbit::of( state, { { .start = burn, .stop = burn } }, table ) );
+    CHECK_FALSE( Orbit::of( state, { { .start = burn, .stop = end }, { .start = from, .stop = burn } }, table ) );
 }
 
 TEST_CASE( "Passes: cut by the orbit's start and end, no AOS or LOS invented (spec 0022 test 7)", "[products][passes]" )

@@ -32,8 +32,10 @@
 #include <nanobind/stl/vector.h>
 
 #include "lunorbit/estimation/host/crd.hpp"
+#include "lunorbit/estimation/host/geocentric.hpp"
 #include "lunorbit/estimation/host/laser.hpp"
 #include "lunorbit/estimation/host/od.hpp"
+#include "lunorbit/estimation/host/run.hpp"
 #include "lunorbit/estimation/host/tdm.hpp"
 #include "lunorbit/estimation/host/tide_raisers.hpp"
 #include "lunorbit/host/config/suggest.hpp"
@@ -105,6 +107,18 @@ lunorbit::estimation::Tracking placed_tracking(
         out.stations.push_back( std::move( placed ) );
     }
     return out;
+}
+
+std::optional< lunorbit::estimation::Geocentre > geocentre_of(
+    const UniverseArg& universe, const lunorbit::dynamics::Model& model )
+{
+    const auto& d = model.description();
+    const auto center = std::ranges::find( d.bodies, d.dynamics.center, &lunorbit::dynamics::BodyDescription::name );
+    if ( center == d.bodies.end() || center->naif_id == 399 )
+    {
+        return std::nullopt;
+    }
+    return unwrap( lunorbit::estimation::Geocentre::from( *universe, center->name, universe.kept ) );
 }
 
 std::vector< lunorbit::estimation::TrackingBias > placed_biases(
@@ -280,6 +294,20 @@ std::array< double, est::tracking_kinds.size() > sigmas( const std::map< std::st
     return out;
 }
 
+// What a two-way value is, as is agreed with the other side of a message.
+est::TdmTwoWay way_named( const std::optional< std::string >& two_way )
+{
+    if ( !two_way )
+    {
+        return est::TdmTwoWay::Unsaid;
+    }
+    if ( *two_way != "whole" && *two_way != "half" )
+    {
+        fail( std::format( "two_way = '{}': 'whole' (the way up and down) or 'half' of it", *two_way ) );
+    }
+    return *two_way == "whole" ? est::TdmTwoWay::Whole : est::TdmTwoWay::Half;
+}
+
 // What a message leaves to an agreement with its station, as Python gives it.
 est::TdmSettings tdm_settings(
     const std::map< std::string, double >& sigma, const std::optional< std::string >& two_way,
@@ -288,18 +316,11 @@ est::TdmSettings tdm_settings(
     const std::vector< std::string >& skip )
 {
     est::TdmSettings out{ .sigma = sigmas( sigma ),
+                          .two_way = way_named( two_way ),
                           .turnaround = turnaround.value_or( 0.0 ),
                           .stations = stations,
                           .spacecraft = spacecraft.value_or( "" ),
                           .skip = { skip.begin(), skip.end() } };
-    if ( two_way )
-    {
-        if ( *two_way != "whole" && *two_way != "half" )
-        {
-            fail( std::format( "two_way = '{}': 'whole' (the way up and down) or 'half' of it", *two_way ) );
-        }
-        out.two_way = *two_way == "whole" ? est::TdmTwoWay::Whole : est::TdmTwoWay::Half;
-    }
     if ( delays )
     {
         if ( *delays != "included" && *delays != "removed" )
@@ -312,6 +333,42 @@ est::TdmSettings tdm_settings(
     if ( turnaround && !( *turnaround > 0.0 ) )
     {
         fail( std::format( "turnaround = {}: the transponder's ratio, as 240 / 221", *turnaround ) );
+    }
+    return out;
+}
+
+// What a message written says beside its measurements.
+est::TdmHeader tdm_header(
+    const std::string& spacecraft, const std::string& originator, const std::optional< std::string >& two_way,
+    const std::optional< std::string >& creation_date, int epoch_digits )
+{
+    return { .spacecraft = spacecraft,
+             .originator = originator,
+             .creation_date = creation_date ? unwrap( tf::parse_time_tag( *creation_date ) ) : est::utc_now(),
+             .two_way = way_named( two_way ),
+             .epoch_digits = epoch_digits };
+}
+
+// A message's names of the stations, where they differ from one's own.
+std::vector< std::string > names_sent( const PyTracking& t, const std::map< std::string, std::string >& stations )
+{
+    for ( const auto& [own, sent] : stations )
+    {
+        if ( !std::ranges::contains( t.stations, own ) )
+        {
+            fail( std::format( "stations['{}']: no station of the tracking", own ) );
+        }
+    }
+    std::vector< std::string > out;
+    for ( const std::string& own : t.stations )
+    {
+        const auto sent = stations.find( own );
+        const std::string& name = sent == stations.end() ? own : sent->second;
+        if ( std::ranges::contains( out, name ) )
+        {
+            fail( std::format( "two stations named '{}' in the message", name ) );
+        }
+        out.push_back( name );
     }
     return out;
 }
@@ -501,28 +558,28 @@ void bind_points( nb::class_< PyTracking >& tracking )
             "The laser ranges' light and weather; None for the other kinds." );
 }
 
-void bind_measurements( nb::module_& od )
+PyTracking within( const PyTracking& t, const GivenEpoch& start, const GivenEnd& end, double margin )
 {
-    nb::class_< PyTracking > tracking(
-        od, "Tracking",
-        "Measurements of a spacecraft by ground stations, each at the epoch its signal was received: 'range' (two-way: "
-        "half the way up and down) and 'range_one_way' (the way down) [km]; 'range_rate', the mean rate of the "
-        "two-way range over the `count` seconds that end at the epoch, or the instant's with a count of 0 [km/s]; "
-        "'azimuth' (from north towards east) and 'elevation' [rad]; 'laser_range', a two-way range by light [km]. The "
-        "stations are a universe's, by name. `a + b` joins two." );
+    if ( !std::isfinite( margin ) || margin < 0.0 )
+    {
+        fail( std::format( "margin {}: seconds, 0 or more", margin ) );
+    }
+    const auto last = end_from( start.epoch, end );
+    if ( !last )
+    {
+        fail( last.error() );
+    }
+    const est::Tracking kept = est::tracking_within(
+        { .stations = {}, .measurements = t.measured }, engine_epoch< tf::TimeScale::TDB >( start.epoch ),
+        engine_epoch< tf::TimeScale::TDB >( *last ), margin );
+    return chosen(
+        PyTracking{ .stations = t.stations, .measured = kept.measurements }, []( const auto& ) { return true; } );
+}
+
+// A station's message: read, and written.
+void bind_messages( nb::class_< PyTracking >& tracking )
+{
     tracking
-        .def(
-            "__init__",
-            []( PyTracking* self, const TdbEpochs& epochs, const Names& station, const Names& kind,
-                const Numbers& values, const Numbers& sigma, const Numbers& count, const std::optional< Names >& uplink,
-                const std::optional< Lights >& light )
-            { new ( self ) PyTracking{ tracking_of( epochs, station, kind, values, sigma, count, uplink, light ) }; },
-            "epochs"_a, "station"_a, "kind"_a, "values"_a, "sigma"_a, nb::kw_only(), "count"_a = 0.0,
-            "uplink"_a = nb::none(), "light"_a = nb::none(),
-            "One measurement an epoch. `station`, `kind`, `sigma` (the standard deviation, in the value's unit) and "
-            "`count` are one for all, or one an epoch; `uplink` names the station that sent the signal up where it is "
-            "not the one that received it; `light` (LaserLight) is the laser ranges' light and weather, which the "
-            "air's delay needs." )
         .def_static(
             "load",
             []( const std::filesystem::path& path, const std::map< std::string, double >& sigma,
@@ -563,7 +620,70 @@ void bind_measurements( nb::module_& od )
             "text"_a, nb::kw_only(), "sigma"_a, "two_way"_a = nb::none(), "delays"_a = nb::none(),
             "turnaround"_a = nb::none(), "stations"_a = std::map< std::string, std::string >{},
             "spacecraft"_a = nb::none(), "skip"_a = std::vector< std::string >{}, "As load, from the message's text." )
-        .def( "__len__", []( const PyTracking& t ) { return t.measured.size(); } )
+        .def(
+            "write",
+            []( const PyTracking& t, const std::string& spacecraft, const std::string& originator,
+                const std::optional< std::string >& two_way, const std::map< std::string, std::string >& stations,
+                const std::optional< std::string >& creation_date, int epoch_digits )
+            {
+                return unwrap(
+                    est::format_tdm(
+                        names_sent( t, stations ), t.measured,
+                        tdm_header( spacecraft, originator, two_way, creation_date, epoch_digits ) ) );
+            },
+            nb::kw_only(), "spacecraft"_a, "originator"_a, "two_way"_a = nb::none(),
+            "stations"_a = std::map< std::string, std::string >{}, "creation_date"_a = nb::none(), "epoch_digits"_a = 9,
+            "The tracking as the text of a CCSDS Tracking Data Message (KVN, version 2.0), which `read` takes back: "
+            "ranges [km], range rates [km/s], azimuths and elevations [deg], tagged in UTC at their reception with "
+            "`epoch_digits` decimals of a second. `spacecraft` is the participant's name, by custom its international "
+            "designator. With two-way ranges or range rates, `two_way` says which values the reader is to have, "
+            "'whole' "
+            "(the way up and down) or 'half' of it: the standard leaves it to an agreement. `stations`: the message's "
+            "names of one's own, {'goldstone': 'DSS-25'}, where they differ; `creation_date` (UTC, text) defaults to "
+            "now. A message has no standard deviations, and no place for a laser's light: laser ranges are refused." )
+        .def(
+            "save",
+            []( const PyTracking& t, const std::filesystem::path& path, const std::string& spacecraft,
+                const std::string& originator, const std::optional< std::string >& two_way,
+                const std::map< std::string, std::string >& stations, const std::optional< std::string >& creation_date,
+                int epoch_digits )
+            {
+                const auto written = est::write_tdm(
+                    path, names_sent( t, stations ), t.measured,
+                    tdm_header( spacecraft, originator, two_way, creation_date, epoch_digits ) );
+                if ( !written )
+                {
+                    raise( written.error() );
+                }
+            },
+            "path"_a, nb::kw_only(), "spacecraft"_a, "originator"_a, "two_way"_a = nb::none(),
+            "stations"_a = std::map< std::string, std::string >{}, "creation_date"_a = nb::none(), "epoch_digits"_a = 9,
+            "The message written as a file, which `load` takes back: see write." );
+}
+
+void bind_measurements( nb::module_& od )
+{
+    nb::class_< PyTracking > tracking(
+        od, "Tracking",
+        "Measurements of a spacecraft by ground stations, each at the epoch its signal was received: 'range' (two-way: "
+        "half the way up and down) and 'range_one_way' (the way down) [km]; 'range_rate', the mean rate of the "
+        "two-way range over the `count` seconds that end at the epoch, or the instant's with a count of 0 [km/s]; "
+        "'azimuth' (from north towards east) and 'elevation' [rad]; 'laser_range', a two-way range by light [km]. The "
+        "stations are a universe's, by name. `a + b` joins two." );
+    tracking.def(
+        "__init__",
+        []( PyTracking* self, const TdbEpochs& epochs, const Names& station, const Names& kind, const Numbers& values,
+            const Numbers& sigma, const Numbers& count, const std::optional< Names >& uplink,
+            const std::optional< Lights >& light )
+        { new ( self ) PyTracking{ tracking_of( epochs, station, kind, values, sigma, count, uplink, light ) }; },
+        "epochs"_a, "station"_a, "kind"_a, "values"_a, "sigma"_a, nb::kw_only(), "count"_a = 0.0,
+        "uplink"_a = nb::none(), "light"_a = nb::none(),
+        "One measurement an epoch. `station`, `kind`, `sigma` (the standard deviation, in the value's unit) and "
+        "`count` are one for all, or one an epoch; `uplink` names the station that sent the signal up where it is "
+        "not the one that received it; `light` (LaserLight) is the laser ranges' light and weather, which the "
+        "air's delay needs." );
+    bind_messages( tracking );
+    tracking.def( "__len__", []( const PyTracking& t ) { return t.measured.size(); } )
         .def(
             "__add__", []( const PyTracking& a, const PyTracking& b ) { return joined( a, b ); }, nb::is_operator() )
         .def_prop_ro(
@@ -629,24 +749,11 @@ void bind_measurements( nb::module_& od )
             },
             "The station that sent each two-way signal up; the receiving one where no other was named." )
         .def(
-            "within",
-            []( const PyTracking& t, const GivenEpoch& start, const GivenEnd& end )
-            {
-                const auto last = end_from( start.epoch, end );
-                if ( !last )
-                {
-                    fail( last.error() );
-                }
-                const est::Tracking kept = est::tracking_within(
-                    { .stations = {}, .measurements = t.measured }, engine_epoch< tf::TimeScale::TDB >( start.epoch ),
-                    engine_epoch< tf::TimeScale::TDB >( *last ) );
-                return chosen(
-                    PyTracking{ .stations = t.stations, .measured = kept.measurements },
-                    []( const auto& ) { return true; } );
-            },
-            "start"_a, "end"_a,
+            "within", &within, "start"_a, "end"_a, nb::kw_only(), "margin"_a = 2.0,
             "The measurements an arc from `start` to `end` (an epoch, or a duration from the start) holds: received "
-            "by its end, their signal at the spacecraft after its start (two seconds are left for the way)." )
+            "by its end, their signal at the spacecraft after its start. `margin` [s] is left for the signal's way "
+            "from "
+            "the spacecraft: 2 hold to 600 000 km, and 34 to 10 million km." )
         .def(
             "of",
             []( const PyTracking& t, const std::optional< std::string >& station,
@@ -878,23 +985,69 @@ PyTracking named_stations( const std::vector< std::string >& stations )
     return out;
 }
 
+// An orbit in a model's dynamics from the Earth: as it is about it, or in the coordinates its stations see it in.
+PyOrbitStates about_earth(
+    est::StateAt at, const Tdb& start, const lunorbit::dynamics::Model& model, const UniverseArg& universe, bool seen )
+{
+    const auto from = geocentre_of( universe, model );
+    if ( !from )
+    {
+        return { .at = std::move( at ), .start = start };
+    }
+    est::StateAt out;
+    if ( seen )
+    {
+        out = from->seen( std::move( at ) );
+    }
+    else
+    {
+        out = [geocentre = *from, at = std::move( at )]( const Tdb& t )
+        {
+            const auto x = at( t );
+            return x ? geocentre.about_earth( t, *x ) : x;
+        };
+    }
+    return { .at = std::move( out ), .start = start, .about = { model.description().dynamics.center } };
+}
+
+// What may hide the spacecraft: the bodies named, or those its orbit is about, the Earth apart: a station's mask is
+// its.
+std::vector< est::Occulter > occulters(
+    const UniverseArg& universe, const std::optional< std::vector< std::string > >& named, const PyOrbitStates& orbit )
+{
+    std::vector< est::Occulter > out;
+    for ( const std::string& name : named ? *named : orbit.about )
+    {
+        const auto body = std::ranges::find( ( *universe ).bodies, name, &lunorbit::dynamics::UniverseBody::name );
+        if ( body == ( *universe ).bodies.end() || body->naif_id != 399 )
+        {
+            out.push_back( unwrap( est::occulter( *universe, name, universe.kept ) ) );
+        }
+    }
+    return out;
+}
+
 // The simulator on an orbit's states: lunorbit.od.simulate_tracking's natives.
 void bind_simulator( nb::module_& od )
 {
-    [[maybe_unused]] const nb::class_< PyOrbitStates > states(
-        od, "_OrbitStates", "An orbit read at any epoch it covers." );
     od.def(
         "_orbit_states",
-        []( const PyOdResult& o )
+        []( const PyOdResult& o, const UniverseArg& universe, bool seen )
         {
-            return PyOrbitStates{ .at = [o]( const Tdb& t ) { return o.r().arc.values( t ); },
-                                  .start = o.r().arc.epochs.front() };
+            return about_earth(
+                [o]( const Tdb& t ) { return o.r().arc.values( t ); }, o.r().arc.epochs.front(), *o.model, universe,
+                seen );
         },
-        "orbit"_a, "An estimate's." );
+        "orbit"_a, "universe"_a, "seen"_a = false,
+        "An estimate's; `seen`: in the coordinates of the Earth's stations, where it is about another body." );
     od.def(
-        "_orbit_states", []( const PyPrediction& p )
-        { return PyOrbitStates{ .at = [p]( const Tdb& t ) { return p.p().state( t ); }, .start = p.p().t0 }; },
-        "orbit"_a, "A prediction's." );
+        "_orbit_states",
+        []( const PyPrediction& p, const UniverseArg& universe, bool seen )
+        {
+            return about_earth(
+                [p]( const Tdb& t ) { return p.p().state( t ); }, p.p().t0, *p.od.model, universe, seen );
+        },
+        "orbit"_a, "universe"_a, "seen"_a = false, "A prediction's." );
     od.def(
         "_orbit_states",
         []( const tf::Oem& oem, const UniverseArg& universe )
@@ -910,13 +1063,17 @@ void bind_simulator( nb::module_& od )
         []( const PyOrbitStates& orbit, const UniverseArg& universe, const std::vector< std::string >& stations,
             const TdbEpochs& epochs, const std::map< std::string, double >& sigma, double count,
             const std::vector< PyBias >& biases, bool troposphere, bool station_tides,
-            const std::optional< est::LaserLight >& light, std::uint64_t seed )
+            const std::optional< est::LaserLight >& light, const std::optional< std::vector< std::string > >& hidden_by,
+            std::uint64_t seed )
         {
             const nb::gil_scoped_release release;
             const PyTracking named = named_stations( stations );
-            est::TrackingNoise noise{
-                .sigma = {}, .count = count, .troposphere = troposphere, .station_tides = station_tides, .light = light
-            };
+            est::TrackingNoise noise{ .sigma = {},
+                                      .count = count,
+                                      .troposphere = troposphere,
+                                      .station_tides = station_tides,
+                                      .light = light,
+                                      .hidden_by = occulters( universe, hidden_by, orbit ) };
             if ( sigma.empty() )
             {
                 fail( "`sigma` names no kind to measure: {'range': 5e-3}" );
@@ -947,7 +1104,7 @@ void bind_simulator( nb::module_& od )
             return PyTracking{ .stations = stations, .measured = std::move( campaign.measurements ) };
         },
         "orbit"_a, "universe"_a, "stations"_a, "epochs"_a, nb::kw_only(), "sigma"_a, "count"_a, "biases"_a,
-        "troposphere"_a, "station_tides"_a, "light"_a.none(), "seed"_a,
+        "troposphere"_a, "station_tides"_a, "light"_a.none(), "hidden_by"_a.none(), "seed"_a,
         "What the stations measure of an orbit: see lunorbit.od.simulate_tracking." );
 }
 

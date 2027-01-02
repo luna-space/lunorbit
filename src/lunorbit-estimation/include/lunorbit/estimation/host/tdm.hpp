@@ -10,6 +10,11 @@
 //   TdmSettings s{ .two_way = TdmTwoWay::Half };
 //   s.sigma[std::size_t( TrackingKind::Range )] = 5e-3;                       // km
 //   const auto pass = read_tdm( "pass.tdm", s ).value();                      // pass.stations, pass.measurements
+//
+// And measurements as such a message, which reads back as them:
+//
+//   write_tdm( "sent.tdm", pass.stations, pass.measurements,
+//              { .spacecraft = "2026-010A", .originator = "ME", .creation_date = now, .two_way = TdmTwoWay::Whole } );
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -17,12 +22,14 @@
 #include <filesystem>
 #include <map>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "lunorbit/estimation/host/tracking.hpp"
 #include "lunorbit/host/error.hpp"
+#include "lunorbit/time_frames/calendar.hpp"
 
 namespace lunorbit::estimation
 {
@@ -65,11 +72,32 @@ struct TdmTracking
     std::map< std::string, std::size_t > passed_over{}; // the records left out, by keyword
 };
 
+// What a message says beside its measurements.
+struct TdmHeader
+{
+    std::string spacecraft{}; // the participant's name: the international designator is the custom
+    std::string originator{};
+    time_frames::DateTime creation_date{};  // UTC
+    TdmTwoWay two_way{ TdmTwoWay::Unsaid }; // as is agreed with who reads it: needed for two-way values
+    int epoch_digits{ 9 };                  // fraction digits of the time tags, 0 .. 9
+};
+
 // NOLINTEND(readability-redundant-member-init)
 
 [[nodiscard]] std::expected< TdmTracking, Error > parse_tdm( std::string_view text, const TdmSettings& settings );
 
 [[nodiscard]] std::expected< TdmTracking, Error > read_tdm(
     const std::filesystem::path& path, const TdmSettings& settings );
+
+// Measurements as a message of version 2.0, the tags in UTC and of the reception, a segment for each receiving and
+// sending station, way and count: two-way ranges and range rates, one-way ranges [km], azimuths and elevations [deg].
+// No standard deviations, which a message does not have, and no laser ranges, whose light it has no place for.
+[[nodiscard]] std::expected< std::string, Error > format_tdm(
+    const std::vector< std::string >& stations, std::span< const TrackingMeasurement > measurements,
+    const TdmHeader& header );
+
+[[nodiscard]] std::expected< void, Error > write_tdm(
+    const std::filesystem::path& path, const std::vector< std::string >& stations,
+    std::span< const TrackingMeasurement > measurements, const TdmHeader& header );
 
 } // namespace lunorbit::estimation

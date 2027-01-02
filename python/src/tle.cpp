@@ -294,11 +294,10 @@ void bind_tle_class( nb::module_& m )
 
     m.def(
         "_fit_tle",
-        []( const lunorbit::time_frames::Oem& oem, const UniverseArg& universe, const std::optional< Tdb >& epoch,
-            const std::optional< Tdb >& start, const std::optional< Tdb >& end, double step, bool estimate_bstar,
-            double bstar, int max_iterations, const std::string& name, std::int32_t catalog,
-            const std::string& classification, const std::string& international_designator, std::int32_t element_set,
-            std::int32_t revolution )
+        []( const PyOrbit& orbit, const std::optional< Tdb >& epoch, const std::optional< Tdb >& start,
+            const std::optional< Tdb >& end, double step, bool estimate_bstar, double bstar, int max_iterations,
+            const std::string& name, std::int32_t catalog, const std::string& classification,
+            const std::string& international_designator, std::int32_t element_set, std::int32_t revolution )
         {
             if ( !( step > 0.0 ) || !( step < 1e9 ) )
             {
@@ -328,18 +327,16 @@ void bind_tle_class( nb::module_& m )
                           .element_set = element_set,
                           .revolution = revolution };
             const nb::gil_scoped_release release;
-            const UniverseOrbit orbit = universe_orbit( universe, oem );
-            pr::TleFit fit = unwrap( pr::universe_tle_fit( orbit.orbit, *orbit.model, settings ) );
+            pr::TleFit fit = unwrap( pr::universe_tle_fit( orbit.in.orbit, *orbit.in.model, settings ) );
             pr::Tle tle = unwrap( pr::fitted_tle( fit, std::move( base ) ) );
             // The identifiers checked against the format's columns here, not at the first write.
             static_cast< void >( lines_of( tle ) );
             return PyTleFit{ .fit = std::move( fit ), .tle = std::move( tle ) };
         },
-        "oem"_a, "universe"_a, nb::kw_only(), "epoch"_a = nb::none(), "start"_a = nb::none(), "end"_a = nb::none(),
-        "step"_a = 60.0, "estimate_bstar"_a = true, "bstar"_a = 0.0, "max_iterations"_a = 30, "name"_a = "",
-        "catalog"_a = 99999, "classification"_a = "U", "international_designator"_a = "", "element_set"_a = 1,
-        "revolution"_a = 0,
-        "SGP4's elements fitted to an orbit ephemeris message's orbit: see lunorbit.products.fit_tle." );
+        "orbit"_a, nb::kw_only(), "epoch"_a = nb::none(), "start"_a = nb::none(), "end"_a = nb::none(), "step"_a = 60.0,
+        "estimate_bstar"_a = true, "bstar"_a = 0.0, "max_iterations"_a = 30, "name"_a = "", "catalog"_a = 99999,
+        "classification"_a = "U", "international_designator"_a = "", "element_set"_a = 1, "revolution"_a = 0,
+        "SGP4's elements fitted to an orbit: see lunorbit.products.fit_tle." );
 }
 
 } // namespace

@@ -222,6 +222,8 @@ struct OdProblem
     Tracking tracking{};                   // spec 0043: beside the fixes, or alone
     std::vector< TrackingBias > biases{};  // of the tracking, one a station and kind at most
     TideRaisersAt raisers{};               // the Moon and the Sun, where the tracking's stations move with the tide
+    std::function< StateAt( StateAt ) > geocentric{}; // the arc's states as the Earth's stations see them, asked where
+                                                      // the dynamics' centre is another body (Geocentre::seen)
 };
 
 using Integrator = std::variant< dynamics::Options, dynamics::StormerCowellSettings >;
@@ -948,10 +950,21 @@ inline void merge_manoeuvres( const OdProblem& p, Prepared& out )
     const auto center = std::ranges::find( d.bodies, d.dynamics.center, &dynamics::BodyDescription::name );
     if ( center != d.bodies.end() && center->naif_id != 399 )
     {
-        return error(
-            std::format(
-                "the dynamics' centre is '{}': fixes and stations are the Earth's, and so is the orbit they determine",
-                center->name ) );
+        if ( !f.epochs.empty() )
+        {
+            return error(
+                std::format(
+                    "the dynamics' centre is '{}': a receiver's fixes are the Earth's, and so is the orbit they "
+                    "determine",
+                    center->name ) );
+        }
+        if ( !p.geocentric )
+        {
+            return error(
+                std::format(
+                    "the dynamics' centre is '{}': its orbit from the Earth is asked for (OdProblem::geocentric)",
+                    center->name ) );
+        }
     }
     if ( !f.epochs.empty() &&
          ( !( f.sigma_r > 0.0 ) || ( s.use_velocities && ( f.velocities.empty() || !( f.sigma_v > 0.0 ) ) ) ) )

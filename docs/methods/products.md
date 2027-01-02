@@ -42,10 +42,12 @@ times). The range rate has the light time's own rate in it: it is $c \dot\tau$. 
 $t$. There is no refraction, and no aberration from the station's motion.
 
 **The passes.** The mask is a constant elevation, or a horizon: straight lines in azimuth between given points, closed
-through north. The elevation above the mask is sampled every `step` (10 s) within each segment of the orbit. Each
+through north. The elevation above the mask is sampled every `step` (10 s) within each segment of the orbit. The
+segments of a flight, an estimate or a prediction are its stretches between two impulses, and its states are its own
+steps' at every epoch; those of a message are the message's, interpolated by its own degree. Each
 change of sign is refined by Brent's method to 1 ms: the rise and the set. The highest elevation and the least range
 are zeros of their rates, found the same way and compared with the pass's ends. A pass that the orbit or the window
-cuts has no rise, or no set; none is made up.
+cuts has no rise, or no set; none is made up. Two segments that meet, at an impulse, are one stretch to a pass.
 
 **The Doppler shift** is one way and of first order, for a carrier $f_0$:
 

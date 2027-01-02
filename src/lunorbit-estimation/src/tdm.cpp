@@ -28,8 +28,10 @@ namespace
 namespace kvn = time_frames::detail::oem_impl;
 using time_frames::speed_of_light;
 
-// An orbit about the Earth is nearer than this: a range modulus beyond it leaves nothing ambiguous [km].
-constexpr double farthest = 1e6;
+// What is tracked is nearer than this, as the estimator has it [km].
+constexpr double farthest = 1e7;
+// A range modulus beyond this leaves nothing ambiguous of an orbit about the Earth or the Moon [km].
+constexpr double widest_modulus = 1e6;
 // The uplink's frequency holds for the way up and down of what is received: the Moon's round trip is 2.6 s [s].
 constexpr double longest_round_trip = 5.0;
 // No spacecraft about the Earth is this fast: a wrong turnaround ratio is [km/s].
@@ -906,7 +908,7 @@ private:
             return fail( r.line, std::format( "RANGE_UNITS = {}: km or s is read", units ) );
         }
         const double unit = units == "S" ? speed_of_light : 1.0;
-        if ( *modulus != 0.0 && *modulus * unit < farthest )
+        if ( *modulus != 0.0 && *modulus * unit < widest_modulus )
         {
             return fail(
                 r.line,
@@ -918,7 +920,8 @@ private:
         const double whole = s_.one_way() ? given : 2.0 * half_ * given;
         if ( !( std::abs( whole ) < 2.0 * farthest ) )
         {
-            return fail( r.line, std::format( "a range of {:.4g} km: beyond any orbit's about the Earth", given ) );
+            return fail(
+                r.line, std::format( "a range of {:.4g} km: tracking is taken up to {:.0g} km", given, farthest ) );
         }
         const double way = whole - speed_of_light * delay_way_;
         return add(

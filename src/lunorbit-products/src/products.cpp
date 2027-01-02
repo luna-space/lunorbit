@@ -740,6 +740,18 @@ std::expected< Orbit, Error > universe_orbit( const time_frames::Oem& oem, const
         oem, table.count > 0 ? std::optional< time_frames::EarthOrientationTable >{ table } : std::nullopt );
 }
 
+std::expected< Orbit, Error > universe_orbit(
+    OrbitStateAt state, const std::vector< OrbitStretch >& stretches, const dynamics::Model& model )
+{
+    const time_frames::EarthOrientationTable table = model.earth_orientation();
+    if ( table.count == 0 )
+    {
+        return std::unexpected{ universe_error(
+            "earth_orientation", "what a station sees of an orbit needs the universe's earth_orientation" ) };
+    }
+    return Orbit::of( std::move( state ), stretches, table );
+}
+
 std::expected< TleFit, Error > universe_tle_fit(
     const Orbit& orbit, const dynamics::Model& model, const TleFitSettings& settings )
 {

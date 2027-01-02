@@ -10,10 +10,12 @@
 #include <cstddef>
 #include <filesystem>
 #include <format>
+#include <memory>
 #include <numbers>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <nanobind/eigen/dense.h>
@@ -35,6 +37,7 @@
 
 #include "common.hpp"
 #include "described.hpp"
+#include "orbit_states.hpp"
 #include "product_orbit.hpp"
 #include "universe.hpp"
 
@@ -160,10 +163,9 @@ void bind_pass_classes( nb::module_& m )
 [[nodiscard]] Rows6 itrf_states( const pr::Orbit& orbit, const std::vector< Tdb >& epochs )
 {
     Rows6 out( static_cast< Eigen::Index >( epochs.size() ), 6 );
-    std::size_t hint = 0;
     for ( std::size_t i = 0; i < epochs.size(); ++i )
     {
-        const auto segment = orbit.covering( epochs[i], hint );
+        const auto segment = orbit.covering( epochs[i] );
         if ( !segment )
         {
             raise(
@@ -171,19 +173,52 @@ void bind_pass_classes( nb::module_& m )
                                  .message = std::format( "{} is in none of the orbit's segments", epochs[i] ),
                                  .path = std::format( "epochs[{}]", i ) } );
         }
-        hint = *segment;
-        out.row( static_cast< Eigen::Index >( i ) ) = unwrap( orbit.itrf( hint, epochs[i] ) ).transpose();
+        out.row( static_cast< Eigen::Index >( i ) ) = unwrap( orbit.itrf( *segment, epochs[i] ) ).transpose();
     }
     return out;
 }
 
-// lunorbit.products.passes' and pointing's natives: the orbit an orbit ephemeris message's, the station and the Earth
-// orientation the universe's.
+// The orbits the products' natives take: a message's, or a flight's or an estimate's own states.
+void bind_orbits( nb::module_& m )
+{
+    [[maybe_unused]] const nb::class_< PyOrbitStates > bound_states(
+        m, "_OrbitStates", "An orbit read at any epoch it covers." );
+    [[maybe_unused]] const nb::class_< PyOrbit > bound_orbit(
+        m, "_Orbit", "An orbit in a universe, as the products read it." );
+    m.def(
+        "_orbit",
+        []( const lunorbit::time_frames::Oem& oem, const UniverseArg& universe )
+        {
+            const nb::gil_scoped_release release;
+            auto message = std::make_shared< const lunorbit::time_frames::Oem >( oem );
+            auto in = universe_orbit( universe, *message );
+            return PyOrbit{ .message = std::move( message ), .in = std::move( in ) };
+        },
+        "oem"_a, "universe"_a, "An orbit ephemeris message's, interpolated as it says." );
+    m.def(
+        "_orbit",
+        []( const PyOrbitStates& states, const UniverseArg& universe,
+            const std::vector< std::pair< Tdb, Tdb > >& stretches )
+        {
+            const nb::gil_scoped_release release;
+            std::vector< pr::OrbitStretch > spans;
+            spans.reserve( stretches.size() );
+            for ( const auto& [start, stop] : stretches )
+            {
+                spans.push_back( { .start = start, .stop = stop } );
+            }
+            return PyOrbit{ .message = nullptr, .in = universe_orbit( universe, states, spans ) };
+        },
+        "states"_a, "universe"_a, "stretches"_a,
+        "An orbit's own states, over its stretches between its impulses, in time order." );
+}
+
+// lunorbit.products.passes' and pointing's natives: the station and the Earth orientation are the universe's.
 void bind_pass_functions( nb::module_& m )
 {
     m.def(
         "_passes",
-        []( const lunorbit::time_frames::Oem& oem, const UniverseArg& universe, std::string_view station,
+        []( const PyOrbit& orbit, const UniverseArg& universe, std::string_view station,
             const std::optional< Tdb >& start, const std::optional< Tdb >& end, double step,
             std::string_view light_time )
         {
@@ -191,28 +226,25 @@ void bind_pass_functions( nb::module_& m )
                 .step = step_of( step ), .light_time = light_time_named( light_time ), .start = start, .end = end
             };
             const nb::gil_scoped_release release;
-            const UniverseOrbit orbit = universe_orbit( universe, oem );
             const pr::Station site = unwrap( pr::universe_station( *universe, station ) );
-            return unwrap( pr::find_passes( orbit.orbit, site, settings ) );
+            return unwrap( pr::find_passes( orbit.in.orbit, site, settings ) );
         },
-        "oem"_a, "universe"_a, "station"_a, nb::kw_only(), "start"_a = nb::none(), "end"_a = nb::none(),
+        "orbit"_a, "universe"_a, "station"_a, nb::kw_only(), "start"_a = nb::none(), "end"_a = nb::none(),
         "step"_a = 10.0, "light_time"_a = "none",
-        "A station's passes over an orbit ephemeris message's orbit, in time order: see lunorbit.products.passes." );
+        "A station's passes over an orbit, in time order: see lunorbit.products.passes." );
     m.def(
         "_pointing",
-        []( const lunorbit::time_frames::Oem& oem, const UniverseArg& universe, std::string_view station,
-            const TdbEpochs& epochs, std::string_view light_time )
+        []( const PyOrbit& orbit, const UniverseArg& universe, std::string_view station, const TdbEpochs& epochs,
+            std::string_view light_time )
         {
             const pr::LightTime sight = light_time_named( light_time );
             const nb::gil_scoped_release release;
-            const UniverseOrbit orbit = universe_orbit( universe, oem );
             const pr::Station site = unwrap( pr::universe_station( *universe, station ) );
             Rows5 out( static_cast< Eigen::Index >( epochs.epochs.size() ), 5 );
-            std::size_t hint = 0;
             for ( std::size_t i = 0; i < epochs.epochs.size(); ++i )
             {
                 const Tdb& t = epochs.epochs[i];
-                const auto segment = orbit.orbit.covering( t, hint );
+                const auto segment = orbit.in.orbit.covering( t );
                 if ( !segment )
                 {
                     raise(
@@ -220,15 +252,14 @@ void bind_pass_functions( nb::module_& m )
                                          .message = std::format( "{} is in none of the orbit's segments", t ),
                                          .path = std::format( "epochs[{}]", i ) } );
                 }
-                hint = *segment;
-                const pr::PassPoint p = unwrap( pr::look_at( orbit.orbit, site, hint, t, sight ) );
+                const pr::PassPoint p = unwrap( pr::look_at( orbit.in.orbit, site, *segment, t, sight ) );
                 out.row( static_cast< Eigen::Index >( i ) ) << p.azimuth, p.elevation, p.range, p.range_rate,
                     p.light_time;
             }
             return out;
         },
-        "oem"_a, "universe"_a, "station"_a, "epochs"_a, nb::kw_only(), "light_time"_a = "none",
-        "What a station sees of an orbit ephemeris message's orbit at epochs: a row an epoch of azimuth, elevation "
+        "orbit"_a, "universe"_a, "station"_a, "epochs"_a, nb::kw_only(), "light_time"_a = "none",
+        "What a station sees of an orbit at epochs: a row an epoch of azimuth, elevation "
         "[rad], range [km], range rate [km/s] and light time [s]; see lunorbit.products.pointing." );
     m.def(
         "_itrf_states",
@@ -251,6 +282,7 @@ void bind_pass_functions( nb::module_& m )
 void bind_passes( nb::module_& m )
 {
     bind_pass_classes( m );
+    bind_orbits( m );
     bind_pass_functions( m );
     m.def( "passes_schema", &pr::passes_schema, "The JSON Schema of passes files." );
     m.def( "passes_result_schema", &pr::passes_result_schema, "The JSON Schema of passes documents." );

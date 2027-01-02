@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=../../../schema/universe.schema.json
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The universe behind docs/guide/tracking.md's section on the Moon: an orbiter's dynamics about the Moon, its field
+# GL1800F to degree and order 8 in its principal axes, and three stations on the Earth, which turns as the IERS has it.
+# [universe]
+schema_version: 1
+kind: universe
+name: lunar-tracking
+constants:
+  - ../../../oracle/cache/gm_de440.tpc
+  - ../../../oracle/cache/pck00011.tpc
+  - ../../../oracle/cache/moon_de440_250416.tf
+ephemerides:
+  - ../../../oracle/cache/de440s.bsp
+orientations:
+  - ../../../oracle/cache/moon_pa_de440_200625.bpc
+earth_orientation:
+  precession_nutation:
+    - ../../../oracle/cache/tab5.2a.txt
+    - ../../../oracle/cache/tab5.2b.txt
+    - ../../../oracle/cache/tab5.2d.txt
+  eop: ../../../oracle/independent/data/finals2000A_2026.txt
+bodies:
+  - Earth
+  - Moon
+  - Sun
+axes:
+  - name: itrf
+    type: body_fixed
+    body: Earth
+dynamics:
+  - name: orbiter
+    center: Moon
+    span:
+      start: 2026-02-28T00:00:00 TDB
+      end: 2026-03-05T00:00:00 TDB
+    forces:
+      - type: point_mass
+        body: Moon
+      - type: spherical_harmonics
+        body: Moon
+        field: ../../../oracle/cache/gl1800f_200_sha.tab
+        degree: 8
+        order: 8
+        model: pa
+      - type: third_body
+        body: Earth
+      - type: third_body
+        body: Sun
+stations:
+  - name: canberra
+    body: Earth
+    axes: itrf
+    latitude: -35.398 deg
+    longitude: 148.982 deg
+    height: 692 m
+    mask: 10 deg
+  - name: goldstone
+    body: Earth
+    axes: itrf
+    latitude: 35.338 deg
+    longitude: -116.875 deg
+    height: 960 m
+    mask: 10 deg
+  - name: madrid
+    body: Earth
+    axes: itrf
+    latitude: 40.426 deg
+    longitude: -4.254 deg
+    height: 837 m
+    mask: 10 deg
+# [universe]

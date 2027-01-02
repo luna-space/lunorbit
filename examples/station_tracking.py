@@ -3,10 +3,12 @@
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """An orbit determined from ground stations' tracking (docs/guide/tracking.md): ranges, range rates and angles measured
 by three stations through the air, the orbit, its drag and a station's range bias fitted to them, the residuals by
-station, the result against the truth, and the tracking beside a receiver's fixes; and a station's file read."""
+station, the result against the truth, and the tracking beside a receiver's fixes; a station's file read, and one
+written."""
 
 import math
 import pathlib
+import tempfile
 
 import numpy as np
 
@@ -15,6 +17,8 @@ from lunorbit import od
 from lunorbit.orbits import KeplerianOrbit
 
 examples = pathlib.Path(__file__).resolve().parent
+folder = tempfile.TemporaryDirectory()
+work = pathlib.Path(folder.name)
 
 # [stations]
 # The flights' universe has two stations, each a place on the Earth with a mask; a third is added here.
@@ -74,6 +78,16 @@ received = od.Tracking.load(
 print(received)
 # [message]
 assert len(received) == 76 and received.stations == ["kiruna"]
+
+# [save]
+# The other way: tracking written as such a message, for somebody else to read. The names in it are the reader's.
+mine.save(
+    work / "kiruna.tdm", spacecraft="2026-001A", originator="LUNORBIT", two_way="whole", stations={"kiruna": "KIR-1"}
+)
+print("\n".join((work / "kiruna.tdm").read_text().splitlines()[5:22]))
+# [save]
+back = od.Tracking.load(work / "kiruna.tdm", two_way="whole", sigma={"range": 5e-3, "range_rate": 1e-6})
+assert back.stations == ["KIR-1"] and np.allclose(back.values, mine.values, rtol=1e-14)
 
 # [estimate]
 # The first state: a few kilometres off, as an injection's or an old TLE's is. The bias of Perth's ranges is

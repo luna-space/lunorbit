@@ -4,13 +4,16 @@
 #pragma once
 // The orbit products are computed from (spec 0022, "The satellite" and "Light time"): an OEM's segments, each with its
 // span in TDB and its frame (GCRF, EME2000 or ITRF), interpolated with its own Lagrange degree (spec 0017) and never
-// across a segment break (a burn, spec 0019); the state in ICRF or ITRF through the Earth orientation table (spec 0011)
+// across a segment break (a burn, spec 0019); or an orbit's own states, its stretches between its impulses in the
+// segments' place (spec 0042 section 4.14); the state in ICRF or ITRF through the Earth orientation table (spec 0011)
 // when one is given; the line of sight from a station, geometric or with the light time solved, eqs. (2), (8), (9).
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <format>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -75,9 +78,19 @@ enum class LightTime : std::uint8_t
     return std::nullopt;
 }
 
+// An orbit's state at an epoch of it, about the Earth in ICRF [km, km/s]: a flight's or an estimate's own steps.
+using OrbitStateAt = std::function< std::expected< Vec6d, Error >( const Tdb& ) >;
+
 // NOLINTBEGIN(readability-redundant-member-init): explicit {} so that designated initialisers may omit them
 
-// A segment of the orbit: the OEM's, its span in TDB, its frame.
+// A stretch of an orbit in which its velocity does not jump.
+struct OrbitStretch
+{
+    Tdb start{};
+    Tdb stop{};
+};
+
+// A segment of the orbit: the OEM's (none: a stretch of the orbit's own states), its span in TDB, its frame.
 struct OrbitSegment
 {
     const time_frames::OemSegment* oem{ nullptr };
@@ -118,7 +131,7 @@ inline const Duration slack = Duration::from_microseconds( 1 );
 
 } // namespace detail::orbit_impl
 
-// The orbit of an OEM; it refers to the OEM, which must outlive it.
+// The orbit of an OEM, which it refers to and which must outlive it, or of the states it is given.
 class Orbit
 {
 public:
@@ -179,6 +192,36 @@ public:
         return out;
     }
 
+    // An orbit's own states over its stretches, in time order: two that meet at an impulse share its epoch, at which
+    // each gives its own side's state, whichever of them `state` gives there. A stretch of two microseconds or less is
+    // left out: its neighbours reach over it.
+    [[nodiscard]] static std::expected< Orbit, Error > of(
+        OrbitStateAt state, const std::vector< OrbitStretch >& stretches,
+        const time_frames::EarthOrientationTable& table )
+    {
+        using detail::orbit_impl::error;
+        using detail::orbit_impl::slack;
+        Orbit out;
+        out.state_ = std::move( state );
+        out.table_ = table;
+        for ( const OrbitStretch& s : stretches )
+        {
+            if ( s.stop < s.start || ( !out.segments_.empty() && s.start < out.segments_.back().stop ) )
+            {
+                return std::unexpected{ error( "the stretches are not in time order" ) };
+            }
+            if ( s.start + slack + slack < s.stop )
+            {
+                out.segments_.push_back( OrbitSegment{ .start = s.start, .stop = s.stop } );
+            }
+        }
+        if ( out.segments_.empty() || !out.state_ )
+        {
+            return std::unexpected{ error( "an orbit without a stretch" ) };
+        }
+        return out;
+    }
+
     [[nodiscard]] const std::vector< OrbitSegment >& segments() const noexcept { return segments_; }
 
     [[nodiscard]] bool has_orientation() const noexcept { return table_.has_value(); }
@@ -206,6 +249,12 @@ public:
         {
             return hint + 1;
         }
+        return covering( t );
+    }
+
+    // The last segment that covers an epoch: at an impulse's own epoch the one that it starts.
+    [[nodiscard]] std::optional< std::size_t > covering( const Tdb& t ) const noexcept
+    {
         for ( std::size_t k = segments_.size(); k-- > 0; )
         {
             if ( covers( k, t ) )
@@ -237,6 +286,10 @@ public:
     [[nodiscard]] std::expected< Vec6d, Error > own( std::size_t k, const Tdb& t ) const
     {
         const OrbitSegment& s = segments_[k];
+        if ( s.oem == nullptr )
+        {
+            return inside( s, t );
+        }
         const auto tag = time_frames::oem_time_tag( t, s.oem->metadata.time_system );
         if ( !tag )
         {
@@ -292,6 +345,23 @@ public:
     }
 
 private:
+    // A stretch's state; at its ends the one a microsecond inside, carried on by its velocity (the acceleration's part
+    // is below 1e-11 mm): an impulse's own epoch belongs to both of its sides.
+    [[nodiscard]] std::expected< Vec6d, Error > inside( const OrbitSegment& s, const Tdb& t ) const
+    {
+        using detail::orbit_impl::slack;
+        const Tdb first = s.start + slack;
+        const Tdb last = s.stop - slack;
+        const Tdb at = std::clamp( t, first, last );
+        auto x = state_( at );
+        if ( x )
+        {
+            x->head< 3 >() += ( t - at ).to_seconds() * x->tail< 3 >();
+        }
+        return x;
+    }
+
+    OrbitStateAt state_; // of the segments without an OEM
     std::vector< OrbitSegment > segments_;
     std::optional< time_frames::EarthOrientationTable > table_;
 };

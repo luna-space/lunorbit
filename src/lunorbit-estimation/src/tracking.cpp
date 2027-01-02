@@ -556,13 +556,12 @@ std::expected< TrackingValue, Error > tracking_value(
     return out;
 }
 
-Tracking tracking_within( const Tracking& t, const Tdb& t0, const Tdb& t1 )
+Tracking tracking_within( const Tracking& t, const Tdb& t0, const Tdb& t1, double way )
 {
-    constexpr double light = 2.0; // [s]
     Tracking out{ .stations = t.stations, .troposphere = t.troposphere, .station_tides = t.station_tides };
     for ( const TrackingMeasurement& m : t.measurements )
     {
-        if ( !( t1 < m.epoch ) && !( before( m.epoch, m.count + light ) < t0 ) )
+        if ( !( t1 < m.epoch ) && !( before( m.epoch, m.count + way ) < t0 ) )
         {
             out.measurements.push_back( m );
         }
@@ -579,11 +578,19 @@ double tracking_residual( TrackingKind kind, double observed, double computed ) 
 namespace
 {
 
-// Whether a station has the spacecraft above its mask at t, from the state at t itself, with an orbit that holds the
-// signal's way.
+// Whether a ball about b hides r from s, all from the Earth's centre: the line between them passes it that close.
+[[nodiscard]] bool behind( const Vec3d& r, const Vec3d& s, const Vec3d& b, double radius )
+{
+    const Vec3d way = r - s;
+    const double along = ( b - s ).dot( way ) / way.squaredNorm();
+    return along > 0.0 && along < 1.0 && ( s + along * way - b ).squaredNorm() < radius * radius;
+}
+
+// Whether a station has the spacecraft above its mask at t, behind none of what may hide it, from the state at t
+// itself, with an orbit that holds the signal's way.
 [[nodiscard]] std::expected< bool, Error > seen(
     const time_frames::EarthOrientationTable& table, const TrackingStation& station, const Tdb& first, const Tdb& t,
-    const StateAt& at )
+    const StateAt& at, std::span< const Occulter > hidden_by )
 {
     const auto x = at( t );
     const auto s = placed( table, station.position, t );
@@ -593,15 +600,42 @@ namespace
     }
     const Vec3d rho = s->rotation.transpose() * ( x->head< 3 >() - s->r );
     const auto angles = time_frames::look_angles< double >( rho, Vec3d::Zero(), Vec3d::Zero(), station.axes );
-    return angles.elevation >= time_frames::mask_elevation( angles.azimuth, station.mask, station.horizon ) &&
-           !( before( t, 1.01 * angles.range / speed_of_light ) < first ); // a hundredth for the way it moves
+    if ( angles.elevation < time_frames::mask_elevation( angles.azimuth, station.mask, station.horizon ) ||
+         before( t, 1.01 * angles.range / speed_of_light ) < first ) // a hundredth for the way it moves
+    {
+        return false;
+    }
+    if ( hidden_by.empty() )
+    {
+        return true;
+    }
+    // What is far and hides the spacecraft is near it: both where they were as the light left.
+    const Tdb left = before( t, angles.range / speed_of_light );
+    const auto sent = at( left );
+    if ( !sent )
+    {
+        return std::unexpected{ sent.error() };
+    }
+    for ( const Occulter& o : hidden_by )
+    {
+        const auto b = o.center( left );
+        if ( !b )
+        {
+            return std::unexpected{ b.error() };
+        }
+        if ( behind( sent->head< 3 >(), s->r, *b, o.radius ) )
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 // Whether a station had the spacecraft above its mask from where a count that ends at t began, looking each 30 s: two
 // passes are no count.
 [[nodiscard]] std::expected< bool, Error > seen_since(
     const time_frames::EarthOrientationTable& table, const TrackingStation& station, const Tdb& first, const Tdb& t,
-    double count, const StateAt& at )
+    double count, const StateAt& at, std::span< const Occulter > hidden_by )
 {
     if ( before( t, count ) < first )
     {
@@ -610,7 +644,7 @@ namespace
     const int looks = count > 0.0 ? static_cast< int >( std::ceil( count / 30.0 ) ) : 0;
     for ( int k = 1; k <= looks; ++k )
     {
-        const auto then = seen( table, station, first, before( t, count * k / looks ), at );
+        const auto then = seen( table, station, first, before( t, count * k / looks ), at, hidden_by );
         if ( !then || !*then )
         {
             return then;
@@ -702,7 +736,7 @@ std::expected< Tracking, Error > simulate_tracking(
         }
         for ( std::size_t k = 0; k < out.stations.size(); ++k )
         {
-            const auto now = seen( table, out.stations[k], first, t, at );
+            const auto now = seen( table, out.stations[k], first, t, at, noise.hidden_by );
             if ( !now )
             {
                 return std::unexpected{ now.error() };
@@ -711,7 +745,7 @@ std::expected< Tracking, Error > simulate_tracking(
             {
                 continue;
             }
-            const auto whole = rate ? seen_since( table, out.stations[k], first, t, noise.count, at )
+            const auto whole = rate ? seen_since( table, out.stations[k], first, t, noise.count, at, noise.hidden_by )
                                     : std::expected< bool, Error >{ false };
             if ( !whole )
             {

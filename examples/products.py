@@ -119,7 +119,7 @@ assert tle == fit.tle and np.linalg.norm(sgp4[:, :3] - flight.state(hours, cente
 
 # [message]
 # The products of an orbit that is no flight of ours: a message, with the universe whose station and Earth
-# orientation they use. For several products of one long flight, make its message once and give that.
+# orientation they use.
 perth = products.passes(read, "perth", universe=uni, start=t0 + lo.DAY, light_time="receive")
 print(len(perth), "passes;", perth[0].aos.epoch.utc().text(1), f"{perth[0].aos.light_time * 1e3:.2f} ms")
 again = products.fit_tle(read, universe=uni, start=t0, end=t0 + lo.DAY, estimate_bstar=False)

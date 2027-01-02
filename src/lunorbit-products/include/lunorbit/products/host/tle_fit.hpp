@@ -111,8 +111,8 @@ struct TleEpoch
     return out;
 }
 
-// Spec 0023, "The fit": the epoch the TLE writes nearest `wanted`, or the next one inward where that lies outside the
-// orbit (a day's eighth decimal is 864 us); the segment that covers it.
+// Spec 0023, "The fit": the epoch the TLE writes nearest `wanted` in the segment that `wanted` lies in (at a burn's own
+// epoch the one after it), or the next one inward where that one lies outside it (a day's eighth decimal is 864 us).
 struct EpochInOrbit
 {
     TleEpoch epoch;
@@ -126,14 +126,15 @@ struct EpochInOrbit
     {
         return std::unexpected{ nearest.error() };
     }
-    if ( const auto k = orbit.covering( nearest->epoch, 0 ) )
-    {
-        return EpochInOrbit{ .epoch = *nearest, .segment = *k };
-    }
-    const auto k = orbit.covering( wanted, 0 );
+    const auto in = orbit.covering( wanted );
+    const auto k = in ? in : orbit.covering( nearest->epoch ); // a message's orbit may begin just after `wanted`
     if ( !k )
     {
         return std::unexpected{ error( std::format( "the orbit does not reach the epoch {}", wanted ) ) };
+    }
+    if ( orbit.covers( *k, nearest->epoch ) )
+    {
+        return EpochInOrbit{ .epoch = *nearest, .segment = *k };
     }
     const Duration digit = Duration::from_microseconds( 864 );
     const OrbitSegment& s = orbit.segments()[*k];

@@ -3,12 +3,16 @@
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Tracking Data Messages read (spec 0043, "Tracking data messages"): each keyword's value, unit and tag as the standard
 // has them, against numbers by hand; what it leaves to an agreement asked for; what is not read refused by its line.
+// And measurements written as one, which reads back as them.
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <limits>
 #include <numbers>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -238,7 +242,7 @@ TEST_CASE( "tdm: a keyword's number and a word's spelling are the standard's", "
     { return refused( message( "PATH = 1,2,1\n", std::format( "{}\n", line ) ) ); };
     CHECK( says( data( "RANGE_3 = 2026-03-10T04:00:00 1" ), "without a number: RANGE" ) );
     CHECK( says( data( "TRANSMIT_FREQ = 2026-03-10T04:00:00 1" ), "TRANSMIT_FREQ_1" ) );
-    CHECK( says( data( "RANGE = 2026-03-10T04:00:00 1e300" ), "beyond any orbit's" ) );
+    CHECK( says( data( "RANGE = 2026-03-10T04:00:00 1e300" ), "taken up to 1e+07 km" ) );
     CHECK( says(
         refused( message(
             "PATH = 1,2,1\nINTEGRATION_INTERVAL = 9.2e18\nINTEGRATION_REF = START\n",
@@ -302,6 +306,142 @@ TEST_CASE( "tdm: the uplink of a received frequency is its segment's own first",
     const auto apart = parse_tdm( alone + down.substr( down.find( "META_START" ) ), all_sigmas() ).value();
     REQUIRE( apart.measurements.size() == 1 );
     CHECK( std::fabs( apart.measurements[0].value - 5.0 ) < 1e-9 );
+}
+
+TEST_CASE( "tdm: a message written reads back as its measurements", "[estimation][tracking][tdm]" )
+{
+    const Tdb t0 = utc( "2026-03-10T23:59:30" ) + time_frames::Duration::nearest( 0.123456789 ).value();
+    const auto at = [&]( double s ) { return t0 + time_frames::Duration::nearest( s ).value(); };
+    const std::vector< std::string > stations{ "NORTH", "SOUTH" };
+    const std::vector< TrackingMeasurement > sent{
+        { .epoch = at( 0.0 ), .station = 0, .kind = TrackingKind::Range, .value = 1234.5678901234, .sigma = 5e-3 },
+        { .epoch = at( 0.0 ),
+          .station = 0,
+          .kind = TrackingKind::RangeRate,
+          .value = -6.123456789,
+          .sigma = 1e-6,
+          .count = 10.0 },
+        { .epoch = at( 1.0 ), .station = 0, .kind = TrackingKind::RangeRate, .value = 1e-7, .sigma = 1e-6 },
+        { .epoch = at( 1.0 ), .station = 0, .kind = TrackingKind::Azimuth, .value = 6.2, .sigma = 1e-4 },
+        { .epoch = at( 1.0 ), .station = 0, .kind = TrackingKind::Elevation, .value = -0.01, .sigma = 2e-4 },
+        { .epoch = at( 2.0 ), .station = 1, .kind = TrackingKind::RangeOneWay, .value = 2000.25, .sigma = 6e-3 },
+        { .epoch = at( 60.0 ),
+          .station = 1,
+          .kind = TrackingKind::Range,
+          .value = 2000.125,
+          .sigma = 5e-3,
+          .uplink = std::size_t{ 0 } },
+        // received by the one that sent it, said so
+        { .epoch = at( 61.0 ),
+          .station = 1,
+          .kind = TrackingKind::Range,
+          .value = 2001.0,
+          .sigma = 5e-3,
+          .uplink = std::size_t{ 1 } }
+    };
+    for ( const TdmTwoWay two_way : { TdmTwoWay::Whole, TdmTwoWay::Half } )
+    {
+        const TdmHeader header{ .spacecraft = "2026-010A",
+                                .originator = "TEST",
+                                .creation_date = time_frames::parse_time_tag( "2026-03-11T08:00:00" ).value(),
+                                .two_way = two_way };
+        const auto text = format_tdm( stations, sent, header );
+        REQUIRE( text );
+        INFO( *text );
+        CHECK( text->contains( "PATH                 = 3,2,1" ) ); // up from the north, down to the south
+        CHECK( text->contains(
+            std::format(
+                "RANGE                = 2026-03-10T23:59:30.123456789 {}",
+                ( two_way == TdmTwoWay::Whole ? 2.0 : 1.0 ) * 1234.5678901234 ) ) );
+        TdmSettings s = all_sigmas();
+        s.two_way = two_way;
+        const auto back = parse_tdm( *text, s );
+        REQUIRE( back );
+        CHECK( back->spacecraft == "2026-010A" );
+        REQUIRE( back->measurements.size() == sent.size() );
+        for ( const TrackingMeasurement& m : sent )
+        {
+            const auto found = std::ranges::find_if(
+                back->measurements,
+                [&]( const TrackingMeasurement& b )
+                {
+                    return b.kind == m.kind && back->stations[b.station] == stations[m.station] && b.count == m.count &&
+                           std::abs( ( b.epoch - m.epoch ).to_seconds() ) < 1e-9;
+                } );
+            REQUIRE( found != back->measurements.end() );
+            CHECK( std::abs( found->value - m.value ) <= 1e-15 * std::abs( m.value ) );
+            CHECK( found->sigma == m.sigma );
+            const bool other = m.uplink && *m.uplink != m.station;
+            CHECK( found->uplink.has_value() == other );
+            CHECK( ( !other || back->stations[found->uplink.value_or( 0 )] == "NORTH" ) );
+        }
+    }
+}
+
+TEST_CASE( "tdm: a message written of far ranges, and beside a leap second", "[estimation][tracking][tdm]" )
+{
+    const TdmHeader header{ .spacecraft = "FAR", .originator = "TEST", .two_way = TdmTwoWay::Whole };
+    TdmSettings s = all_sigmas();
+    s.two_way = TdmTwoWay::Whole;
+    for ( const TrackingKind kind : { TrackingKind::Range, TrackingKind::RangeOneWay } )
+    {
+        const TrackingMeasurement far{ .epoch = utc( "2026-03-10T10:00:00" ), .kind = kind, .value = 9.5e6 };
+        const auto back = parse_tdm( format_tdm( { "NORTH" }, std::vector{ far }, header ).value(), s );
+        REQUIRE( back );
+        CHECK( back->measurements.front().value == far.value );
+    }
+    // The last second of 2016 is 23:59:60: what is rounded up into it, and out of it.
+    const auto at = []( std::string_view second, int digits )
+    {
+        const TdmHeader h{
+            .spacecraft = "FAR", .originator = "TEST", .two_way = TdmTwoWay::Whole, .epoch_digits = digits
+        };
+        const TrackingMeasurement m{ .epoch = utc( std::format( "2016-12-31T23:59:{}", second ) ), .value = 1000.0 };
+        const std::string text = format_tdm( { "NORTH" }, std::vector{ m }, h ).value();
+        const std::size_t from = text.find( "RANGE                = " ) + 23;
+        return text.substr( from, text.find( ' ', from ) - from );
+    };
+    CHECK( at( "59.51", 0 ) == "2016-12-31T23:59:60" );
+    CHECK( at( "59.9999999996", 9 ) == "2016-12-31T23:59:60.000000000" );
+    CHECK( at( "60.26", 1 ) == "2016-12-31T23:59:60.3" );
+    CHECK( at( "60.75", 0 ) == "2017-01-01T00:00:00" );
+    CHECK( at( "58.49", 0 ) == "2016-12-31T23:59:58" );
+}
+
+TEST_CASE( "tdm: what no message can say is refused", "[estimation][tracking][tdm]" )
+{
+    const TdmHeader header{ .spacecraft = "SAT", .originator = "TEST", .two_way = TdmTwoWay::Whole };
+    const TrackingMeasurement range{ .epoch = utc( "2026-03-10T10:00:00" ), .value = 1000.0 };
+    const auto why = [&]( const std::vector< std::string >& stations, TrackingMeasurement m, const TdmHeader& h )
+    {
+        const auto text = format_tdm( stations, std::vector{ m }, h );
+        return text ? std::string{ "written" } : text.error().message;
+    };
+    CHECK( why( { "NORTH" }, range, header ) == "written" );
+    TdmHeader h = header;
+    h.two_way = TdmTwoWay::Unsaid;
+    CHECK( says( why( { "NORTH" }, range, h ), "'whole'" ) );
+    TrackingMeasurement m = range;
+    m.kind = TrackingKind::Elevation;
+    CHECK( why( { "NORTH" }, m, h ) == "written" ); // no two-way value
+    m.kind = TrackingKind::LaserRange;
+    CHECK( says( why( { "NORTH" }, m, header ), "laser_range" ) );
+    m = range;
+    m.value = std::numeric_limits< double >::quiet_NaN();
+    CHECK( says( why( { "NORTH" }, m, header ), "no number" ) );
+    m = range;
+    m.station = 1;
+    CHECK( says( why( { "NORTH" }, m, header ), "not there" ) );
+    CHECK( says( why( { "SAT" }, range, header ), "station's name" ) );
+    CHECK( says( why( { "a\nb" }, range, header ), "station's name" ) );
+    h = header;
+    h.spacecraft = "";
+    CHECK( says( why( { "NORTH" }, range, h ), "spacecraft" ) );
+    h = header;
+    h.epoch_digits = 12;
+    CHECK( says( why( { "NORTH" }, range, h ), "epoch_digits" ) );
+    CHECK( says( format_tdm( { "NORTH" }, {}, header ).error().message, "no measurement" ) );
+    CHECK_FALSE( write_tdm( "/nowhere/at/all.tdm", { "NORTH" }, std::vector{ range }, header ) );
 }
 
 } // namespace lunorbit_unity_id

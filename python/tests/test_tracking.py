@@ -69,6 +69,9 @@ class Columns(unittest.TestCase):
         # An arc holds what its orbit answers for: two seconds after its start at the earliest.
         self.assertEqual(len(both.within(START, 60.0)), 4)
         self.assertEqual(both.within(START, "60 s").epochs, both.within(START, START + 60.0).epochs)
+        self.assertEqual([len(both.within(START, 60.0, margin=m)) for m in (0.0, 29.0, 31.0)], [6, 4, 2])
+        with self.assertRaisesRegex(lo.Error, "margin -1"):
+            both.within(START, 60.0, margin=-1.0)
         self.assertEqual(len(copy.deepcopy(both)), 8)
 
     def test_refused(self):
@@ -234,14 +237,6 @@ class Tracked(unittest.TestCase):
             od.simulate_tracking(self.flight, STATIONS, self.epochs, sigma={})
         with self.assertRaisesRegex(lo.Error, "above zero"):
             od.simulate_tracking(self.flight, STATIONS, self.epochs, sigma={"range": 0.0})
-        # An orbit about another body: the stations are the Earth's.
-        moon = self.uni.copy()
-        about = copy.deepcopy(moon.dynamics["leo"])
-        about.name, about.center, about.parameters = "moon", "Moon", []
-        about.forces = [lo.universe.PointMass(body="Moon")]
-        moon.dynamics.append(about)
-        with self.assertRaisesRegex(lo.Error, "centre is 'Moon'"):
-            fit(self.tracking, moon, dynamics="moon", mass=None)
 
 
 class Steps(unittest.TestCase):
@@ -360,6 +355,44 @@ DATA_START
             path.write_text(self.text.replace("PATH = 1,2,1", "PATH = 1,2,1,2"))
             with self.assertRaisesRegex(lo.Error, r"pass\.tdm.*PATH"):
                 od.Tracking.load(path, sigma=self.SIGMA, two_way="whole")
+
+    def test_written(self):
+        """Tracking written as a message and read back: the same measurements, tagged to a nanosecond."""
+        sent = {"spacecraft": "2026-001A", "originator": "TEST"}
+        for way in ("whole", "half"):
+            text = self.sent.write(**sent, two_way=way, stations={"kiruna": "KIR-1"})
+            self.assertRegex(text, r"PARTICIPANT_1 += KIR-1\n")
+            t = self.read(text, two_way=way, stations={"KIR-1": "kiruna"})
+            self.assertEqual((t.stations, len(t)), (["kiruna"], len(self.sent)))
+            for kind in self.SIGMA:
+                ours, back = self.sent.of(kind=kind), t.of(kind=kind)
+                np.testing.assert_allclose(back.values, ours.values, rtol=1e-14, atol=1e-14)
+                np.testing.assert_array_equal(back.count, ours.count)
+                self.assertLess(max(abs(a - b) for a, b in zip(back.epochs, ours.epochs)), 1e-9)
+        # Through a file, its date given; angles and one-way ranges alone leave nothing to agree on.
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "pass.tdm"
+            self.sent.save(path, **sent, two_way="whole", creation_date="2026-03-02T00:00:00")
+            self.assertRegex(path.read_text(), "CREATION_DATE += 2026-03-02T00:00:00")
+            self.assertEqual(len(od.Tracking.load(path, sigma=self.SIGMA, two_way="whole")), len(self.sent))
+        angles = self.sent.of(kind="azimuth") + self.sent.of(kind="elevation")
+        self.assertEqual(len(self.read(angles.write(**sent), two_way=None)), len(angles))
+
+    def test_not_written(self):
+        sent = {"spacecraft": "2026-001A", "originator": "TEST", "two_way": "whole"}
+        with self.assertRaisesRegex(lo.Error, "say two_way 'whole'"):
+            self.sent.write(**{**sent, "two_way": None})
+        with self.assertRaisesRegex(lo.Error, r"stations\['perth'\]: no station of the tracking"):
+            self.sent.write(**sent, stations={"perth": "PER-1"})
+        other = od.Tracking(self.sent.epochs[:2], "perth", "elevation", 0.2, 1e-4)
+        with self.assertRaisesRegex(lo.Error, "two stations named 'perth' in the message"):
+            (self.sent + other).write(**sent, stations={"kiruna": "perth"})
+        light = od.Tracking(self.sent.epochs[:1], "kiruna", "laser_range", 900.0, 1e-5,
+                            light=od.LaserLight(wavelength=0.532, pressure=1000.0, temperature=280.0, humidity=50.0))
+        with self.assertRaisesRegex(lo.Error, "laser_range"):
+            light.write(**sent)
+        with self.assertRaises(TypeError):
+            self.sent.write("2026-001A", "TEST")
 
     def test_asked_for(self):
         """What the message leaves open is asked for, never guessed."""

@@ -180,9 +180,10 @@ class Passes(Shared):
         ours = products.passes(self.flight, "perth")
         same = products.passes(self.message, "perth", universe=self.universe)
         self.assertEqual(len(ours), len(same))
+        # The flight's own states against the message's interpolated ones: a millimetre is a tenth of a microsecond.
         for a, b in zip(ours, same):
-            self.assertEqual(a.aos.epoch, b.aos.epoch)
-            self.assertEqual(a.highest.elevation, b.highest.elevation)
+            self.assertLess(abs(a.aos.epoch - b.aos.epoch), 1e-6)
+            self.assertAlmostEqual(a.highest.elevation, b.highest.elevation, delta=1e-8)
 
     def test_window_and_light_time(self):
         every = products.passes(self.flight, "kiruna")
@@ -242,6 +243,83 @@ class Passes(Shared):
         moon = products.oem(self.flight, START, START + lo.HOUR, object_name="SAT", originator="TEST", center="Moon")
         with self.assertRaisesRegex(lo.Error, "MOON"):
             products.passes(moon, "kiruna", universe=self.universe)
+
+
+class PassesThroughABurn(unittest.TestCase):
+    """Spec 0042 section 4.14: the flight's own states on either side of an impulse, in a pass of a station that stands
+    under the spacecraft two minutes before the burn."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.universe = lo.Universe.load(FOLDER / "universe.yaml")
+        trajectory = lo.trajectory.Trajectory.load(FOLDER / "burns.yaml", cls.universe)
+        flown = trajectory.fly(cls.universe)
+        cls.burn = flown.arcs["kick"].start.epoch
+        under = flown.value(["Earth.longitude(itrf)", "Earth.latitude(itrf)"], [cls.burn - 120.0])[0]
+        below = cls.universe.stations["kiruna"].copy()
+        below.name, below.longitude, below.latitude = "below", float(under[0]), float(under[1])
+        cls.universe.stations.append(below)
+        cls.flight = lo.trajectory.Trajectory.load(FOLDER / "burns.yaml", cls.universe).fly(cls.universe)
+        cls.passes = products.passes(cls.flight, "below")
+
+    def test_one_pass(self):
+        contacts = events.contacts(self.flight, ["below"], hidden_by=[])
+        self.assertEqual(len(self.passes), len(contacts))
+        p, c = self.passes[0], contacts[0]
+        self.assertLess(p.aos.epoch, self.burn)
+        self.assertLess(self.burn, p.los.epoch)
+        self.assertLess(abs(p.aos.epoch - c.start), 2e-3)
+        self.assertLess(abs(p.los.epoch - c.end), 2e-3)
+        # A message has a segment either side of the burn, and nothing between its last tag before and its first after.
+        message = products.oem(self.flight, object_name="SAT", originator="TEST")
+        before, after = products.passes(message, "below", universe=self.universe)[:2]
+        self.assertTrue(before.cut_end and after.cut_start)
+        self.assertLess(before.end.epoch, self.burn)
+        self.assertLess(self.burn, after.start.epoch)
+
+    def test_pointing_at_the_burn(self):
+        """Each side of the burn is the flight's; its own epoch is the state after it, whatever else is asked for."""
+        epochs = [self.burn - 1.0, self.burn - 1e-3, self.burn, self.burn + 1e-3, self.burn + 1.0]
+        rows = products.pointing(self.flight, "below", epochs)
+        flown = self.flight.value(["below.elevation", "below.range", "below.range_rate"], epochs)
+        np.testing.assert_allclose(rows[:, 1:4], flown, rtol=0, atol=1e-8)
+        self.assertGreater(abs(rows[2, 3] - rows[1, 3]), 5e-3)
+        np.testing.assert_array_equal(products.pointing(self.flight, "below", [self.burn])[0], rows[2])
+
+    def test_a_tle_stops_at_the_burn(self):
+        fit = products.fit_tle(self.flight, estimate_bstar=False)
+        self.assertTrue(fit.cut)
+        self.assertLessEqual(fit.end, self.burn)
+
+    def test_a_pass_cut_by_the_flights_ends(self):
+        """A flight from inside one pass to inside the same: the pass is from its first epoch to its last."""
+        first, last = self.passes[0].highest.epoch - 61.5, self.passes[0].highest.epoch + 32.25
+        orbit = lo.orbits.CartesianOrbit.of(self.flight.state(first, center="Earth"), center="Earth")
+        flight = lo.propagate(self.universe, orbit, first, last, mass=150.0)
+        (only,) = products.passes(flight, "below")
+        self.assertTrue(only.cut_start and only.cut_end)
+        self.assertLess(abs(only.start.epoch - first), 1e-6)
+        self.assertLess(abs(only.end.epoch - last), 1e-6)
+        rows = products.pointing(flight, "below", [first, last])
+        np.testing.assert_allclose(rows[:, 1:4], self.flight.value(
+            ["below.elevation", "below.range", "below.range_rate"], [first, last]), rtol=0, atol=1e-7)  # fmt: skip
+
+
+class TleAtABurn(unittest.TestCase):
+    def test_it_is_of_the_orbit_after_it(self):
+        # A TLE's epoch is written to 864 us, so the one nearest a burn's may lie before it.
+        universe = lo.Universe.load(FOLDER / "universe.yaml")
+        timeline = (FOLDER / "burns.yaml").read_text().split("\n  - name: raise")[0]
+        for micro in (0, 200, 400, 600, 800):
+            with self.subTest(microseconds=micro):
+                text = timeline.replace("end: apogee", f"end: {3000.0 + 1e-6 * micro:.6f} s")
+                flight = lo.Trajectory.read(text, universe).fly(universe)
+                burn = flight.arcs["kick"].start.epoch
+                for given in ({"epoch": burn}, {"start": burn}):
+                    fit = products.fit_tle(flight, estimate_bstar=False, **given)
+                    self.assertLess(abs(fit.start - burn), 1e-9)
+                    self.assertLess(abs(fit.epoch - burn), 1e-3)
+                    self.assertGreaterEqual(fit.epoch, burn)
 
 
 class FittedTle(unittest.TestCase):

@@ -4,6 +4,27 @@ Versions follow the tags `vX.Y.Z`. Until 1.0.0 a release may change a public nam
 names of `python/public_api.yaml`), and its section here says so; from 1.0.0 on a name leaves only through a release
 that warns first. The C++ headers may change between releases.
 
+## 0.93.0 (2027-01-02)
+
+- **An orbit about the Moon from the Earth's stations** ([the guide](docs/guide/tracking.md#8-about-the-moon)):
+  `od.estimate` takes tracking in dynamics about another body than the Earth, within 10 million km of it, and
+  `od.simulate_tracking` measures such a flight, estimate or prediction. A range is the geocentric frame's, about 10 m
+  longer at the Moon than the plain difference of the ephemerides, which `simulate_tracking` gave until now
+  ([the methods](docs/methods/orbit-determination.md#about-another-body)).
+- `od.simulate_tracking` leaves out what the spacecraft does behind the body its orbit is about; `hidden_by=` names
+  other bodies, or none with `()`.
+- `tracking.within( start, end, margin=34.0 )`: the seconds left for the signal's way, 2 where not given, which hold to
+  600 000 km. A tracking data message is read with ranges to 10 million km; they ended at 1 million.
+- **`products.passes`, `pointing` and `fit_tle` read a flight, an estimate or a prediction itself**, at every epoch.
+  They read a message of a state a minute made from it, so that a pass during an impulse was cut in two, with up to a
+  minute between them, and one under way at the orbit's end stopped at its last whole minute. Elsewhere a rise or a set
+  moves by less than the millisecond that it is found to. An `Oem` is read as before, but for an epoch that two of its
+  segments share: `pointing` takes the state of the later one.
+- `products.fit_tle` at an epoch that a break of an `Oem`'s segments has fits the segment that begins there, not the one
+  that ends.
+- **Tracking written as a message**: `tracking.save( "pass.tdm", spacecraft="2026-001A", originator="ME",
+  two_way="whole" )` writes a CCSDS Tracking Data Message, which `od.Tracking.load` takes back; `write` gives its text.
+
 ## 0.92.0 (2027-01-02)
 
 - **Laser ranges** ([the guide](docs/guide/tracking.md#7-laser-ranges)): `od.Tracking` has the kind `"laser_range"`,

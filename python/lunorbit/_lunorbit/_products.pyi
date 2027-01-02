@@ -412,14 +412,30 @@ class Pass:
 
     def __repr__(self) -> str: ...
 
-def _passes(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, station: str, *, start: lunorbit._lunorbit.Epoch | str | None = ..., end: lunorbit._lunorbit.Epoch | str | None = ..., step: float = ..., light_time: str = ...) -> list[Pass]:
+class _OrbitStates:
+    """An orbit read at any epoch it covers."""
+
+class _Orbit:
+    """An orbit in a universe, as the products read it."""
+
+@overload
+def _orbit(oem: Oem, universe: lunorbit._lunorbit.universe.Universe) -> _Orbit:
+    """An orbit ephemeris message's, interpolated as it says."""
+
+@overload
+def _orbit(states: _OrbitStates, universe: lunorbit._lunorbit.universe.Universe, stretches: Sequence[tuple[lunorbit._lunorbit.Epoch | str, lunorbit._lunorbit.Epoch | str]]) -> _Orbit:
     """
-    A station's passes over an orbit ephemeris message's orbit, in time order: see lunorbit.products.passes.
+    An orbit's own states, over its stretches between its impulses, in time order.
     """
 
-def _pointing(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, station: str, epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, light_time: str = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 5), order='C')]:
+def _passes(orbit: _Orbit, universe: lunorbit._lunorbit.universe.Universe, station: str, *, start: lunorbit._lunorbit.Epoch | str | None = ..., end: lunorbit._lunorbit.Epoch | str | None = ..., step: float = ..., light_time: str = ...) -> list[Pass]:
     """
-    What a station sees of an orbit ephemeris message's orbit at epochs: a row an epoch of azimuth, elevation [rad], range [km], range rate [km/s] and light time [s]; see lunorbit.products.pointing.
+    A station's passes over an orbit, in time order: see lunorbit.products.passes.
+    """
+
+def _pointing(orbit: _Orbit, universe: lunorbit._lunorbit.universe.Universe, station: str, epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, light_time: str = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 5), order='C')]:
+    """
+    What a station sees of an orbit at epochs: a row an epoch of azimuth, elevation [rad], range [km], range rate [km/s] and light time [s]; see lunorbit.products.pointing.
     """
 
 def _itrf_states(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, epochs: Sequence[lunorbit._lunorbit.Epoch | str] | None = ...) -> tuple[list[lunorbit._lunorbit.Epoch], Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')]]:
@@ -681,10 +697,8 @@ class TleFit:
 
     def __repr__(self) -> str: ...
 
-def _fit_tle(oem: Oem, universe: lunorbit._lunorbit.universe.Universe, *, epoch: lunorbit._lunorbit.Epoch | str | None = ..., start: lunorbit._lunorbit.Epoch | str | None = ..., end: lunorbit._lunorbit.Epoch | str | None = ..., step: float = ..., estimate_bstar: bool = ..., bstar: float = ..., max_iterations: int = ..., name: str = ..., catalog: int = ..., classification: str = ..., international_designator: str = ..., element_set: int = ..., revolution: int = ...) -> TleFit:
-    """
-    SGP4's elements fitted to an orbit ephemeris message's orbit: see lunorbit.products.fit_tle.
-    """
+def _fit_tle(orbit: _Orbit, *, epoch: lunorbit._lunorbit.Epoch | str | None = ..., start: lunorbit._lunorbit.Epoch | str | None = ..., end: lunorbit._lunorbit.Epoch | str | None = ..., step: float = ..., estimate_bstar: bool = ..., bstar: float = ..., max_iterations: int = ..., name: str = ..., catalog: int = ..., classification: str = ..., international_designator: str = ..., element_set: int = ..., revolution: int = ...) -> TleFit:
+    """SGP4's elements fitted to an orbit: see lunorbit.products.fit_tle."""
 
 def tle_schema() -> str:
     """The JSON Schema of TLE descriptions."""

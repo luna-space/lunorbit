@@ -130,6 +130,14 @@ class Tracking:
     def read(text: str, *, sigma: Mapping[str, float], two_way: str | None = ..., delays: str | None = ..., turnaround: float | None = ..., stations: Mapping[str, str] = ..., spacecraft: str | None = ..., skip: Sequence[str] = ...) -> Tracking:
         """As load, from the message's text."""
 
+    def write(self, *, spacecraft: str, originator: str, two_way: str | None = ..., stations: Mapping[str, str] = ..., creation_date: str | None = ..., epoch_digits: int = ...) -> str:
+        """
+        The tracking as the text of a CCSDS Tracking Data Message (KVN, version 2.0), which `read` takes back: ranges [km], range rates [km/s], azimuths and elevations [deg], tagged in UTC at their reception with `epoch_digits` decimals of a second. `spacecraft` is the participant's name, by custom its international designator. With two-way ranges or range rates, `two_way` says which values the reader is to have, 'whole' (the way up and down) or 'half' of it: the standard leaves it to an agreement. `stations`: the message's names of one's own, {'goldstone': 'DSS-25'}, where they differ; `creation_date` (UTC, text) defaults to now. A message has no standard deviations, and no place for a laser's light: laser ranges are refused.
+        """
+
+    def save(self, path: str | os.PathLike, *, spacecraft: str, originator: str, two_way: str | None = ..., stations: Mapping[str, str] = ..., creation_date: str | None = ..., epoch_digits: int = ...) -> None:
+        """The message written as a file, which `load` takes back: see write."""
+
     def __len__(self) -> int: ...
 
     def __add__(self, arg: Tracking, /) -> Tracking: ...
@@ -168,9 +176,9 @@ class Tracking:
         The station that sent each two-way signal up; the receiving one where no other was named.
         """
 
-    def within(self, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str | float) -> Tracking:
+    def within(self, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str | float, *, margin: float = ...) -> Tracking:
         """
-        The measurements an arc from `start` to `end` (an epoch, or a duration from the start) holds: received by its end, their signal at the spacecraft after its start (two seconds are left for the way).
+        The measurements an arc from `start` to `end` (an epoch, or a duration from the start) holds: received by its end, their signal at the spacecraft after its start. `margin` [s] is left for the signal's way from the spacecraft: 2 hold to 600 000 km, and 34 to 10 million km.
         """
 
     def of(self, *, station: str | None = ..., kind: str | None = ...) -> Tracking:
@@ -313,22 +321,21 @@ class TrackingFit:
 
     def __repr__(self) -> str: ...
 
-class _OrbitStates:
-    """An orbit read at any epoch it covers."""
+@overload
+def _orbit_states(orbit: OdResult, universe: lunorbit._lunorbit.universe.Universe, seen: bool = ...) -> lunorbit._lunorbit._products._OrbitStates:
+    """
+    An estimate's; `seen`: in the coordinates of the Earth's stations, where it is about another body.
+    """
 
 @overload
-def _orbit_states(orbit: OdResult) -> _OrbitStates:
-    """An estimate's."""
-
-@overload
-def _orbit_states(orbit: Prediction) -> _OrbitStates:
+def _orbit_states(orbit: Prediction, universe: lunorbit._lunorbit.universe.Universe, seen: bool = ...) -> lunorbit._lunorbit._products._OrbitStates:
     """A prediction's."""
 
 @overload
-def _orbit_states(orbit: lunorbit._lunorbit._products.Oem, universe: lunorbit._lunorbit.universe.Universe) -> _OrbitStates:
+def _orbit_states(orbit: lunorbit._lunorbit._products.Oem, universe: lunorbit._lunorbit.universe.Universe) -> lunorbit._lunorbit._products._OrbitStates:
     """An ephemeris message's."""
 
-def _simulate_tracking(orbit: _OrbitStates, universe: lunorbit._lunorbit.universe.Universe, stations: Sequence[str], epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, sigma: Mapping[str, float], count: float, biases: Sequence[Bias], troposphere: bool, station_tides: bool, light: LaserLight | None, seed: int) -> Tracking:
+def _simulate_tracking(orbit: lunorbit._lunorbit._products._OrbitStates, universe: lunorbit._lunorbit.universe.Universe, stations: Sequence[str], epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, sigma: Mapping[str, float], count: float, biases: Sequence[Bias], troposphere: bool, station_tides: bool, light: LaserLight | None, hidden_by: Sequence[str] | None, seed: int) -> Tracking:
     """
     What the stations measure of an orbit: see lunorbit.od.simulate_tracking.
     """

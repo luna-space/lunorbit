@@ -151,11 +151,18 @@ struct TrackingValue
 [[nodiscard]] std::optional< Error > tracking_problem( const Tracking& t );
 
 // The measurements whose signal met a spacecraft within [ t0, t1 ], a count's from its beginning: received by t1, and
-// more than two seconds after t0 (the Moon is 1.3 light seconds away). The stations all stay, with their numbers.
-[[nodiscard]] Tracking tracking_within( const Tracking& t, const Tdb& t0, const Tdb& t1 );
+// more than `way` seconds after t0 (the Moon is 1.3 light seconds away). The stations all stay, with their numbers.
+[[nodiscard]] Tracking tracking_within( const Tracking& t, const Tdb& t0, const Tdb& t1, double way = 2.0 );
 
 // y - h, an azimuth's across north the short way.
 [[nodiscard]] double tracking_residual( TrackingKind kind, double observed, double computed ) noexcept;
+
+// What can stand between a station and a spacecraft: a ball about its centre, from the Earth's in ICRF [km].
+struct Occulter
+{
+    std::function< std::expected< Vec3d, Error >( const Tdb& ) > center;
+    double radius{ 0.0 };
+};
 
 // What a simulated campaign measures (spec 0043, "The simulator"): of each kind with a sigma above zero, one
 // measurement a station an epoch where the spacecraft is above the station's mask for the whole of its count.
@@ -167,6 +174,8 @@ struct TrackingNoise
     bool station_tides{ false };                         // as Tracking's
     // NOLINTNEXTLINE(readability-redundant-member-init): so that designated initialisers may omit it
     std::optional< LaserLight > light{}; // the laser ranges'
+    // NOLINTNEXTLINE(readability-redundant-member-init): as above
+    std::vector< Occulter > hidden_by{}; // no measurement of a spacecraft behind one of them as its signal left
 };
 
 // Epochs are the receptions; those whose signal met the spacecraft before `first` (the orbit's start) are left out, and

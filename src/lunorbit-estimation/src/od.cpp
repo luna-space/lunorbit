@@ -356,7 +356,8 @@ namespace
 {
     const std::vector< TrackingMeasurement >& measured = p.tracking.measurements;
     const auto table = p.model->earth_orientation();
-    const StateAt at = [&]( const Tdb& t ) { return out.arc.values( t ); };
+    const StateAt arc = [&]( const Tdb& t ) { return out.arc.values( t ); };
+    const StateAt at = p.geocentric ? p.geocentric( arc ) : arc;
     std::vector< TrackingValue > values;
     values.reserve( measured.size() );
     out.tracking.reserve( measured.size() );
@@ -369,7 +370,9 @@ namespace
             return std::unexpected{ error(
                 std::format(
                     "tracking measurement {} ({} at {}, received at {}): {}; keep those whose signal met the "
-                    "spacecraft inside the arc (tracking_within; in Python, tracking.within( start, end ))",
+                    "spacecraft inside the arc (tracking_within; in Python, tracking.within( start, end ), whose "
+                    "margin is the "
+                    "signal's way)",
                     i, tracking_kind_name( m.kind ), p.tracking.stations[m.station].name, m.epoch,
                     h.error().message ) ) };
         }

@@ -38,9 +38,10 @@ The fixes: `FixSet` (`load` and `save` its file; `within`), `Sp3File` and `Sp3Sa
 `simulate_fixes` (an orbit's fixes with noise and outliers), `initial_state` (a state from the fixes alone).
 
 The tracking: `Tracking` (ranges, range rates, azimuths, elevations and laser ranges by station; `within`, `of`, `+`;
-`load` a CCSDS Tracking Data Message, `load_crd` a laser ranging file), `LaserLight` (a laser range's light and
-weather), `Bias` (a constant offset of a station's measurements of one kind, estimated or applied), `simulate_tracking` (what
-stations measure of an orbit, with noise and biases). Tracking alone needs a first state, `estimate( x0= )`.
+`load` and `save` a CCSDS Tracking Data Message, `load_crd` a laser ranging file), `LaserLight` (a laser range's light
+and weather), `Bias` (a constant offset of a station's measurements of one kind, estimated or applied),
+`simulate_tracking` (what stations measure of an orbit, with noise and biases). Tracking alone needs a first state,
+`estimate( x0= )`.
 
 The estimate: `estimate`, `Estimated` (a parameter per arc, per segment or per step, with an a priori sigma),
 `segment_boundaries`, `Manoeuvre` (an impulse inside the arc, applied or estimated); the result `OdResult` with
@@ -214,6 +215,7 @@ def simulate_tracking(
     troposphere: bool = False,
     station_tides: bool = False,
     light: LaserLight | None = None,
+    hidden_by: str | Iterable[str] | None = None,
     seed: int = 0,
 ) -> Tracking:
     """What `stations` measure of an orbit: at each of `epochs` (a list or a grid, the epochs of reception) where the
@@ -225,14 +227,19 @@ def simulate_tracking(
     Gaussian noise, and the `biases` added to their station's measurements of their kind. Reproducible from the seed.
     `troposphere`: through the air, whose delay and bending are those of the climate of each station's place and day; a
     laser range's by its `light` and the weather in it. `station_tides`: from stations that move with the solid tide of
-    the Moon and the Sun, which the universe then has.
+    the Moon and the Sun, which the universe then has. `hidden_by`: the body, or the bodies, behind which the
+    spacecraft is not seen as its signal leaves; those its orbit is about where left out, the Earth apart, whose
+    horizon is the mask's. A message does not say what its orbit is about: an `Oem`'s is taken as one about the Earth,
+    hidden by what `hidden_by` names.
     A signal that met the spacecraft before the orbit's start is left out. Light times are solved. The universe needs
     its `earth_orientation`."""
     universe = _universe_of(orbit, universe)
     if isinstance(orbit, Flight):
-        states = orbit._states(_earth(universe))
+        states = orbit._states(_earth(universe), seen=True)
+    elif isinstance(orbit, Oem):
+        states = _od._orbit_states(orbit, universe)
     else:
-        states = _od._orbit_states(orbit, universe) if isinstance(orbit, Oem) else _od._orbit_states(orbit)
+        states = _od._orbit_states(orbit, universe, seen=True)
     given = [stations] if isinstance(stations, (str, Station)) else list(stations)
     return _od._simulate_tracking(
         states,
@@ -245,5 +252,6 @@ def simulate_tracking(
         troposphere=troposphere,
         station_tides=station_tides,
         light=light,
+        hidden_by=[hidden_by] if isinstance(hidden_by, str) else None if hidden_by is None else list(hidden_by),
         seed=seed,
     )

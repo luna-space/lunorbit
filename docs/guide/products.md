@@ -150,9 +150,12 @@ missed.
 `light_time="receive"` gives what the station receives at each epoch (sent a light time earlier), `"transmit"` where
 to send so that it arrives; the default is the geometry at one instant. There is no refraction.
 
-A flight's own events find the same times ([the flights' page](flights.md), section 8): `events.contacts` works on
-the flight's steps, with the bodies that can stand in the way, and needs no message. The passes here are the
-products' method, the one `lunorbit-passes` runs, and they take any orbit ephemeris.
+A pass in which the spacecraft burns is one pass: the flight's own states are read on either side of an impulse. At the
+impulse's own epoch `pointing` gives the range rate after it.
+
+A flight's own events find the same times ([the flights' page](flights.md), section 8): `events.contacts` has the
+bodies that can stand in the way too. The passes here are the products' method, the one `lunorbit-passes` runs, with the
+light's time, and they take any orbit.
 
 An orbit determination's `OdResult` and its `Prediction` are taken as a flight is, with the universe beside them, as
 they hold none: `products.passes( prediction, "kiruna", universe=uni )`. The result covers its arc, the prediction the
@@ -252,7 +255,7 @@ compare with a flight's.
 <!-- example: examples/products.py#message -->
 ```python
 # The products of an orbit that is no flight of ours: a message, with the universe whose station and Earth
-# orientation they use. For several products of one long flight, make its message once and give that.
+# orientation they use.
 perth = products.passes(read, "perth", universe=uni, start=t0 + lo.DAY, light_time="receive")
 print(len(perth), "passes;", perth[0].aos.epoch.utc().text(1), f"{perth[0].aos.light_time * 1e3:.2f} ms")
 again = products.fit_tle(read, universe=uni, start=t0, end=t0 + lo.DAY, estimate_bstar=False)
@@ -266,8 +269,9 @@ a day with B* held at zero: rms 0.680 km
 
 `passes`, `pointing` and `fit_tle` take an `Oem` in the flight's place, with `universe=`: the station, the Earth's shape
 and its orientation are the universe's. The message must be about the Earth (`CENTER_NAME = EARTH`), in GCRF, EME2000 or
-ITRF. Given a flight they make its message first, a state a minute about the Earth, so for several products of one long
-flight it is quicker to make the message once and give that.
+ITRF. A message holds only what it was given: between two of its segments, as on either side of a burn, it has no
+states, and a pass there ends with one segment and starts again with the next. A flight, an estimate or a prediction
+given itself has no such gap.
 
 ## 8. Runs from files
 

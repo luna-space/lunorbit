@@ -40,6 +40,10 @@ namespace lunorbit::products
 [[nodiscard]] std::expected< Orbit, Error > universe_orbit( const time_frames::Oem& oem, const dynamics::Model& model );
 std::expected< Orbit, Error > universe_orbit( const time_frames::Oem&& oem, const dynamics::Model& model ) = delete;
 
+// The same of an orbit's own states about the Earth in ICRF; the model has the Earth orientation and outlives it.
+[[nodiscard]] std::expected< Orbit, Error > universe_orbit(
+    OrbitStateAt state, const std::vector< OrbitStretch >& stretches, const dynamics::Model& model );
+
 // Spec 0023 (3) in a universe: SGP4's elements fitted to the orbit with the model's Earth orientation, which the fit
 // needs (TEME is the Earth's).
 [[nodiscard]] std::expected< TleFit, Error > universe_tle_fit(
