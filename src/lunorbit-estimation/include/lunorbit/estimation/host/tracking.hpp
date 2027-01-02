@@ -2,9 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #pragma once
-// Tracking from ground stations (spec 0043), tier H: range, range rate (Doppler counted), azimuth and elevation of a
-// spacecraft about the Earth, each with its light time solved and its partials to the spacecraft's state where the
-// signal met it; the measurements of a campaign as the estimator takes them (od.hpp), and a simulator.
+// Tracking from ground stations (spec 0043), tier H: range (radio's and a laser's), range rate (Doppler counted),
+// azimuth and elevation of a spacecraft about the Earth, each with its light time solved and its partials to the
+// spacecraft's state where the signal met it; the measurements of a campaign as the estimator takes them (od.hpp), and
+// a simulator.
 //
 //   Tracking t{ .stations = { tracking_station( "kiruna", place ) } };
 //   t.measurements.push_back( { .epoch = received, .kind = TrackingKind::Range, .value = 1234.5, .sigma = 0.005 } );
@@ -21,6 +22,7 @@
 #include <vector>
 
 #include "lunorbit/estimation/host/fixes.hpp"
+#include "lunorbit/estimation/host/laser.hpp"
 #include "lunorbit/host/error.hpp"
 #include "lunorbit/math/eigen.hpp"
 #include "lunorbit/time_frames/earth_orientation.hpp"
@@ -37,11 +39,12 @@ enum class TrackingKind : std::uint8_t
     RangeRate,   // the mean rate of (3) over the count, (5) [km/s]
     Azimuth,     // from north towards east [rad]
     Elevation,   // above the horizontal plane [rad]
+    LaserRange,  // two-way, a laser's: (3), its air the light's [km]
 };
 
-inline constexpr std::array< TrackingKind, 5 > tracking_kinds{ TrackingKind::Range, TrackingKind::RangeOneWay,
+inline constexpr std::array< TrackingKind, 6 > tracking_kinds{ TrackingKind::Range,     TrackingKind::RangeOneWay,
                                                                TrackingKind::RangeRate, TrackingKind::Azimuth,
-                                                               TrackingKind::Elevation };
+                                                               TrackingKind::Elevation, TrackingKind::LaserRange };
 
 [[nodiscard]] constexpr std::string_view tracking_kind_name( TrackingKind k ) noexcept
 {
@@ -57,6 +60,8 @@ inline constexpr std::array< TrackingKind, 5 > tracking_kinds{ TrackingKind::Ran
         return "azimuth";
     case TrackingKind::Elevation:
         return "elevation";
+    case TrackingKind::LaserRange:
+        return "laser_range";
     }
     return "";
 }
@@ -89,13 +94,16 @@ struct TrackingMeasurement
     double sigma{ 0.0 };
     double count{ 0.0 }; // range_rate: the count's length, which ends at `epoch` [s]; 0: the instant's
     std::optional< std::size_t > uplink{}; // the station that sent the signal up; none: the one that received it
+    std::optional< LaserLight > light{};   // laser_range: its light and the weather, which its air needs
 };
 
 struct Tracking
 {
     std::vector< TrackingStation > stations{};
     std::vector< TrackingMeasurement > measurements{};
-    bool troposphere{ false }; // the signals' delay and bending in the air, by the climate (troposphere.hpp)
+    bool troposphere{ false };   // the signals' delay and bending in the air, by the climate (troposphere.hpp), a
+                                 // laser's by its weather (laser.hpp)
+    bool station_tides{ false }; // the stations moved by the solid tide (laser.hpp), which needs the raisers
 };
 
 // The bias of a station's measurements of a kind, which the model of each holds beside (3) to (5), in the kind's unit:
@@ -111,6 +119,9 @@ struct TrackingBias
 
 // A spacecraft's state about the Earth in ICRF at an epoch [km, km/s].
 using StateAt = std::function< std::expected< Vec6d, Error >( const Tdb& ) >;
+
+// The Moon and the Sun from the Earth's centre in ICRF [km] at an epoch, with their masses over the Earth's.
+using TideRaisersAt = std::function< std::expected< std::array< TideRaiser, 2 >, Error >( const Tdb& ) >;
 
 // A measurement as an orbit gives it: its value; its partials to the spacecraft's state where a signal met it, one
 // such place, or two for a count (the value's change is the sum of gradient . dx over them, (6), (7)); the elevation
@@ -130,9 +141,11 @@ struct TrackingValue
 
 // NOLINTEND(readability-redundant-member-init)
 
-// Eqs. (1) to (5) for measurement i of the campaign on the orbit `at`, its own value and sigma unread.
+// Eqs. (1) to (5) for measurement i of the campaign on the orbit `at`, its own value and sigma unread. The raisers are
+// asked where the campaign's stations move with the tide.
 [[nodiscard]] std::expected< TrackingValue, Error > tracking_value(
-    const Tracking& t, std::size_t i, const time_frames::EarthOrientationTable& table, const StateAt& at );
+    const Tracking& t, std::size_t i, const time_frames::EarthOrientationTable& table, const StateAt& at,
+    const TideRaisersAt& raisers = {} );
 
 // The campaign's own faults: a station's number, a sigma, a count. The message names the measurement; none: sound.
 [[nodiscard]] std::optional< Error > tracking_problem( const Tracking& t );
@@ -151,6 +164,9 @@ struct TrackingNoise
     std::array< double, tracking_kinds.size() > sigma{}; // by kind, its unit; 0: the kind is not measured
     double count{ 1.0 };                                 // range_rate's [s]
     bool troposphere{ false };                           // through the air, as Tracking's
+    bool station_tides{ false };                         // as Tracking's
+    // NOLINTNEXTLINE(readability-redundant-member-init): so that designated initialisers may omit it
+    std::optional< LaserLight > light{}; // the laser ranges'
 };
 
 // Epochs are the receptions; those whose signal met the spacecraft before `first` (the orbit's start) are left out, and
@@ -159,6 +175,6 @@ struct TrackingNoise
 [[nodiscard]] std::expected< Tracking, Error > simulate_tracking(
     std::vector< TrackingStation > stations, std::span< const Tdb > epochs,
     const time_frames::EarthOrientationTable& table, const Tdb& first, const StateAt& at, const TrackingNoise& noise,
-    std::uint64_t seed );
+    std::uint64_t seed, const TideRaisersAt& raisers = {} );
 
 } // namespace lunorbit::estimation

@@ -27,6 +27,7 @@ using Local = math::Dual< double, math::Static< 6 > >;
 // Newton's steps on a light time: each leaves an error of the order of ( v / c )^2 of the one before.
 constexpr int light_time_steps = 10;
 constexpr double light_time_tolerance = 1e-15; // [s]
+constexpr double earth_gm = 398600.4418;       // [km^3/s^2], of the light's delay (20)
 constexpr double longest_count = 86400.0;      // [s]
 
 // A range rate's count, zero the instant's; false for a NaN.
@@ -56,7 +57,7 @@ struct Placed
 };
 
 [[nodiscard]] std::expected< Placed, Error > placed(
-    const time_frames::EarthOrientationTable& table, const TrackingStation& s, const Tdb& t )
+    const time_frames::EarthOrientationTable& table, const Vec3d& position, const Tdb& t )
 {
     const auto rot = time_frames::itrf_to_icrf( table, t );
     if ( !rot )
@@ -64,9 +65,41 @@ struct Placed
         return std::unexpected{ error( std::format( "no Earth orientation at {}: {}", t, describe( rot.error() ) ) ) };
     }
     return Placed{
-        .r = rot->r * s.position, .v = rot->r_dot * s.position, .rotation = rot->r, .rotation_rate = rot->r_dot
+        .r = rot->r * position, .v = rot->r_dot * position, .rotation = rot->r, .rotation_rate = rot->r_dot
     };
 }
+
+// The Earth the stations stand on: its rotation, and the bodies that raise its tide, where the stations move with it.
+struct Ground
+{
+    const time_frames::EarthOrientationTable* table{ nullptr };
+    const TideRaisersAt* raisers{ nullptr };
+
+    // A station's place in ITRF at an epoch. The tide moves it by less than a micrometre in a signal's way.
+    [[nodiscard]] std::expected< Vec3d, Error > place( const TrackingStation& s, const Tdb& t ) const
+    {
+        if ( raisers == nullptr )
+        {
+            return s.position;
+        }
+        const auto bodies = ( *raisers )( t );
+        const auto rot = time_frames::itrf_to_icrf( *table, t );
+        if ( !bodies || !rot )
+        {
+            return std::unexpected{
+                bodies ? error( std::format( "no Earth orientation at {}: {}", t, describe( rot.error() ) ) )
+                       : bodies.error()
+            };
+        }
+        Vec3d out = s.position;
+        for ( const TideRaiser& b : *bodies )
+        {
+            out += solid_tide_displacement(
+                s.position, { .position = rot->r.transpose() * b.position, .mass_ratio = b.mass_ratio } );
+        }
+        return out;
+    }
+};
 
 // A signal's way solved, (1) and (2): it was received at t, met the spacecraft `down` before, and was sent up `up`
 // before that.
@@ -81,10 +114,12 @@ struct Way
 };
 
 [[nodiscard]] std::expected< Way, Error > way_of(
-    const time_frames::EarthOrientationTable& table, const TrackingStation& receiver, const TrackingStation* sender,
-    const Tdb& t, const StateAt& at )
+    const Ground& ground, const TrackingStation& receiver, const TrackingStation* sender, const Tdb& t,
+    const StateAt& at )
 {
-    const auto s = placed( table, receiver, t );
+    const time_frames::EarthOrientationTable& table = *ground.table;
+    const auto place = ground.place( receiver, t );
+    const auto s = place ? placed( table, *place, t ) : std::unexpected{ place.error() };
     if ( !s )
     {
         return std::unexpected{ s.error() };
@@ -112,10 +147,15 @@ struct Way
     {
         return out;
     }
+    const auto from = sender == &receiver ? place : ground.place( *sender, t );
+    if ( !from )
+    {
+        return std::unexpected{ from.error() };
+    }
     out.up = out.down;
     for ( int k = 0; k < light_time_steps; ++k )
     {
-        const auto u = placed( table, *sender, before( out.met, out.up ) );
+        const auto u = placed( table, *from, before( out.met, out.up ) );
         if ( !u )
         {
             return std::unexpected{ u.error() };
@@ -209,14 +249,34 @@ struct Near
     return ( rho[0] * up[0] + rho[1] * up[1] + rho[2] * up[2] ) / math::norm( rho );
 }
 
-// The air's delay of a way [km], and its rate where the way changes by `rate`, both by the epoch of reception. The
-// light's longer time moves nothing else: 25 m of it are 0.1 us, in which a spacecraft goes a millimetre.
-[[nodiscard]] Local delay_of( const Vec3< Local >& rho, const Placed& at, const TrackingStation& s, const Tdb& t )
+// What makes a way `rho` from a station longer than its geometry [km]: the Earth's field (20), and the air where the
+// campaign counts it. The light's longer time moves nothing else: 25 m of it are 0.1 us, in which a spacecraft goes a
+// millimetre.
+[[nodiscard]] Local field_of( const Vec3< Local >& rho, const Placed& at )
+{
+    const Vec3< Local > r{ rho[0] + at.r[0], rho[1] + at.r[1], rho[2] + at.r[2] };
+    return field_delay( earth_gm, math::norm( r ), Local{ at.r.norm() }, math::norm( rho ) );
+}
+
+// Its rate where the spacecraft and the way change by `velocity` and `rate`; the station stays as far from the centre.
+[[nodiscard]] Local field_rate_of(
+    const Vec3< Local >& rho, const Vec3< Local >& rate, const Vec3< Local >& velocity, const Placed& at )
+{
+    using Along = math::Dual< Local, math::Static< 1 > >;
+    const Vec3< Local > r{ rho[0] + at.r[0], rho[1] + at.r[1], rho[2] + at.r[2] };
+    Along distance{ math::norm( r ) };
+    Along way{ math::norm( rho ) };
+    distance.d[0] = math::dot( r, velocity ) / distance.v;
+    way.d[0] = math::dot( rho, rate ) / way.v;
+    return field_delay( earth_gm, distance, Along{ Local{ at.r.norm() } }, way ).d[0];
+}
+
+[[nodiscard]] Local air_delay_of( const Vec3< Local >& rho, const Placed& at, const TrackingStation& s, const Tdb& t )
 {
     return path_delay( air_over( s, t ), sine_of( rho, at, s ) );
 }
 
-[[nodiscard]] Local delay_rate_of(
+[[nodiscard]] Local air_delay_rate_of(
     const Vec3< Local >& rho, const Vec3< Local >& rate, const Local& turned, const Placed& at,
     const TrackingStation& s, const Tdb& t )
 {
@@ -266,28 +326,58 @@ struct InstantRate
     return { .value = 0.5 * speed_of_light * ( a + b ), .a = a, .b = b };
 }
 
-// What the air adds to (3), half the delays down and up, and to the instant's rate of it.
-[[nodiscard]] Local two_way_delay(
-    const Way& w, const Near& s, const TrackingStation& receiver, const TrackingStation& sender, const Tdb& t )
+// The stations of a measurement, and what their signals go through.
+struct Link
 {
-    return 0.5 * ( delay_of( s.down, w.receiver, receiver, t ) + delay_of( s.up, w.sender, sender, t ) );
+    const TrackingStation* receiver{ nullptr };
+    const TrackingStation* sender{ nullptr };
+    const LaserLight* light{ nullptr }; // a laser's
+    bool air{ false };
+};
+
+// What the field and the air add to (3), half the delays down and up, and to the instant's rate of it.
+[[nodiscard]] Local two_way_delay( const Way& w, const Near& s, const Link& link, const Tdb& t )
+{
+    const Local field = 0.5 * ( field_of( s.down, w.receiver ) + field_of( s.up, w.sender ) );
+    if ( !link.air )
+    {
+        return field;
+    }
+    if ( link.light != nullptr )
+    {
+        const auto leg = [&]( const Vec3< Local >& rho, const Placed& at, const TrackingStation& station )
+        {
+            const OpticalAir air = optical_air( *link.light, station.place.latitude, station.place.height );
+            return path_delay( air, sine_of( rho, at, station ) );
+        };
+        return field + 0.5 * ( leg( s.down, w.receiver, *link.receiver ) + leg( s.up, w.sender, *link.sender ) );
+    }
+    return field + 0.5 * ( air_delay_of( s.down, w.receiver, *link.receiver, t ) +
+                           air_delay_of( s.up, w.sender, *link.sender, t ) );
 }
 
 [[nodiscard]] Local two_way_delay_rate(
-    const Way& w, const Near& s, const InstantRate& y, const TrackingStation& receiver, const TrackingStation& sender,
-    const Tdb& t )
+    const Way& w, const Near& s, const InstantRate& y, const Link& link, const Tdb& t )
 {
     const Local met = 1.0 - y.a;  // the epoch of meeting by that of reception
     const Local sent = met - y.b; // and that of sending
+    Vec3< Local > velocity;
     Vec3< Local > down;
     Vec3< Local > up;
     for ( int i = 0; i < 3; ++i )
     {
-        down[i] = s.v[i] * met - w.receiver.v[i];
-        up[i] = s.v[i] * met - w.sender.v[i] * sent;
+        velocity[i] = s.v[i] * met;
+        down[i] = velocity[i] - w.receiver.v[i];
+        up[i] = velocity[i] - w.sender.v[i] * sent;
     }
-    return 0.5 * ( delay_rate_of( s.down, down, Local{ 1.0 }, w.receiver, receiver, t ) +
-                   delay_rate_of( s.up, up, sent, w.sender, sender, t ) );
+    const Local field =
+        0.5 * ( field_rate_of( s.down, down, velocity, w.receiver ) + field_rate_of( s.up, up, velocity, w.sender ) );
+    if ( !link.air )
+    {
+        return field;
+    }
+    return field + 0.5 * ( air_delay_rate_of( s.down, down, Local{ 1.0 }, w.receiver, *link.receiver, t ) +
+                           air_delay_rate_of( s.up, up, sent, w.sender, *link.sender, t ) );
 }
 
 // The spacecraft's place from the receiver in its own axes: the azimuth and the elevation.
@@ -321,6 +411,38 @@ TrackingStation tracking_station(
              .place = place };
 }
 
+namespace
+{
+
+// What is wrong with a laser range's light and weather, or nothing.
+[[nodiscard]] std::string light_problem( const TrackingMeasurement& m, bool troposphere )
+{
+    if ( !m.light )
+    {
+        return troposphere && m.kind == TrackingKind::LaserRange
+                   ? "its air needs its light's wavelength and the weather at the station"
+                   : "";
+    }
+    const LaserLight& l = *m.light;
+    if ( m.kind != TrackingKind::LaserRange )
+    {
+        return "light and weather are a laser range's";
+    }
+    const bool a_lasers = l.wavelength >= 0.2 && l.wavelength <= 2.0; // false for a NaN
+    if ( !a_lasers )
+    {
+        return std::format( "a wavelength of {} um, not within [0.2, 2]", l.wavelength );
+    }
+    if ( !on_the_ground( l ) )
+    {
+        return std::format(
+            "the weather {} hPa, {} K, {} %: none on the ground", l.pressure, l.temperature, l.humidity );
+    }
+    return "";
+}
+
+} // namespace
+
 std::optional< Error > tracking_problem( const Tracking& t )
 {
     for ( std::size_t i = 0; i < t.measurements.size(); ++i )
@@ -340,18 +462,32 @@ std::optional< Error > tracking_problem( const Tracking& t )
         {
             return at( std::format( "a count of {} s: a range rate's, 0 to {}", m.count, longest_count ) );
         }
+        if ( const std::string why = light_problem( m, t.troposphere ); !why.empty() )
+        {
+            return at( why );
+        }
     }
     return std::nullopt;
 }
 
 std::expected< TrackingValue, Error > tracking_value(
-    const Tracking& t, std::size_t i, const time_frames::EarthOrientationTable& table, const StateAt& at )
+    const Tracking& t, std::size_t i, const time_frames::EarthOrientationTable& table, const StateAt& at,
+    const TideRaisersAt& raisers )
 {
+    if ( t.station_tides && !raisers )
+    {
+        return std::unexpected{ error( "the stations' tide needs the Moon and the Sun (the raisers)" ) };
+    }
+    const Ground ground{ .table = &table, .raisers = t.station_tides ? &raisers : nullptr };
     const TrackingMeasurement& m = t.measurements[i];
     const TrackingStation& receiver = t.stations[m.station];
-    const bool up = m.kind == TrackingKind::Range || m.kind == TrackingKind::RangeRate;
+    const bool up =
+        m.kind == TrackingKind::Range || m.kind == TrackingKind::LaserRange || m.kind == TrackingKind::RangeRate;
     const TrackingStation* sender = up ? &t.stations[m.uplink.value_or( m.station )] : nullptr;
-    const auto way = way_of( table, receiver, sender, m.epoch, at );
+    const Link link{
+        .receiver = &receiver, .sender = sender, .light = m.light ? &*m.light : nullptr, .air = t.troposphere
+    };
+    const auto way = way_of( ground, receiver, sender, m.epoch, at );
     if ( !way )
     {
         return std::unexpected{ way.error() };
@@ -361,37 +497,30 @@ std::expected< TrackingValue, Error > tracking_value(
     TrackingValue out{ .elevation = angles.elevation.v };
     Local y{ 0.0 };
     const bool counted = m.kind == TrackingKind::RangeRate && m.count > 0.0;
-    Local delay{ 0.0 }; // the air's part of a count's range at its end
+    Local delay{ 0.0 }; // the field's and the air's part of a count's range at its end
     switch ( m.kind )
     {
     case TrackingKind::Range:
-        y = two_way( s );
-        if ( t.troposphere )
-        {
-            y = y + two_way_delay( *way, s, receiver, *sender, m.epoch );
-        }
+    case TrackingKind::LaserRange:
+        y = two_way( s ) + two_way_delay( *way, s, link, m.epoch );
         break;
     case TrackingKind::RangeOneWay:
-        y = speed_of_light * s.a;
+        y = speed_of_light * s.a + field_of( s.down, way->receiver );
         if ( t.troposphere )
         {
-            y = y + delay_of( s.down, way->receiver, receiver, m.epoch );
+            y = y + air_delay_of( s.down, way->receiver, receiver, m.epoch );
         }
         break;
     case TrackingKind::RangeRate:
         if ( counted )
         {
-            delay = t.troposphere ? two_way_delay( *way, s, receiver, *sender, m.epoch ) : delay;
+            delay = two_way_delay( *way, s, link, m.epoch );
             y = ( two_way( s ) + delay ) / m.count;
         }
         else
         {
             const InstantRate rate = instant_rate( *way, s );
-            y = rate.value;
-            if ( t.troposphere )
-            {
-                y = y + two_way_delay_rate( *way, s, rate, receiver, *sender, m.epoch );
-            }
+            y = rate.value + two_way_delay_rate( *way, s, rate, link, m.epoch );
         }
         break;
     case TrackingKind::Azimuth:
@@ -411,13 +540,13 @@ std::expected< TrackingValue, Error > tracking_value(
     {
         // (5): less the range where the count began.
         const Tdb began = before( m.epoch, m.count );
-        const auto start = way_of( table, receiver, sender, began, at );
+        const auto start = way_of( ground, receiver, sender, began, at );
         if ( !start )
         {
             return std::unexpected{ start.error() };
         }
         const Near z = near_of( *start );
-        const Local first = t.troposphere ? two_way_delay( *start, z, receiver, *sender, began ) : Local{ 0.0 };
+        const Local first = two_way_delay( *start, z, link, began );
         const Local from = ( two_way( z ) + first ) / m.count;
         out.value =
             ( 0.5 * speed_of_light * ( ( s.a.v - z.a.v ) + ( s.b.v - z.b.v ) ) + ( delay.v - first.v ) ) / m.count;
@@ -430,7 +559,7 @@ std::expected< TrackingValue, Error > tracking_value(
 Tracking tracking_within( const Tracking& t, const Tdb& t0, const Tdb& t1 )
 {
     constexpr double light = 2.0; // [s]
-    Tracking out{ .stations = t.stations, .troposphere = t.troposphere };
+    Tracking out{ .stations = t.stations, .troposphere = t.troposphere, .station_tides = t.station_tides };
     for ( const TrackingMeasurement& m : t.measurements )
     {
         if ( !( t1 < m.epoch ) && !( before( m.epoch, m.count + light ) < t0 ) )
@@ -457,7 +586,7 @@ namespace
     const StateAt& at )
 {
     const auto x = at( t );
-    const auto s = placed( table, station, t );
+    const auto s = placed( table, station.position, t );
     if ( !x || !s )
     {
         return std::unexpected{ x ? s.error() : x.error() };
@@ -490,10 +619,35 @@ namespace
     return true;
 }
 
+[[nodiscard]] bool measures( const TrackingNoise& noise, TrackingKind kind )
+{
+    return noise.sigma[static_cast< std::size_t >( kind )] > 0.0;
+}
+
+// What is wrong with a campaign's noise, or nothing.
+[[nodiscard]] std::string noise_problem( const TrackingNoise& noise )
+{
+    if ( measures( noise, TrackingKind::RangeRate ) && !a_count( noise.count ) )
+    {
+        return std::format( "a count of {} s: a range rate's, 0 (the instant's) to {}", noise.count, longest_count );
+    }
+    if ( !std::ranges::all_of( noise.sigma, []( double s ) { return s >= 0.0 && std::isfinite( s ); } ) )
+    {
+        return "a standard deviation that is negative or no number";
+    }
+    if ( noise.troposphere && measures( noise, TrackingKind::LaserRange ) )
+    {
+        const std::string why =
+            light_problem( { .kind = TrackingKind::LaserRange, .light = noise.light }, noise.troposphere );
+        return why.empty() ? why : std::format( "laser_range: {}", why );
+    }
+    return {};
+}
+
 // What station k measures at t, each kind with a sigma, added to the campaign; a range rate where its count is `whole`.
 [[nodiscard]] std::expected< void, Error > measure(
     Tracking& out, std::size_t k, const Tdb& t, const time_frames::EarthOrientationTable& table, const StateAt& at,
-    const TrackingNoise& noise, bool whole, Gaussian& gaussian )
+    const TrackingNoise& noise, bool whole, const TideRaisersAt& raisers, Gaussian& gaussian )
 {
     for ( const TrackingKind kind : tracking_kinds )
     {
@@ -507,8 +661,9 @@ namespace
               .station = k,
               .kind = kind,
               .sigma = sigma,
-              .count = kind == TrackingKind::RangeRate ? noise.count : 0.0 } );
-        const auto h = tracking_value( out, out.measurements.size() - 1, table, at );
+              .count = kind == TrackingKind::RangeRate ? noise.count : 0.0,
+              .light = kind == TrackingKind::LaserRange ? noise.light : std::nullopt } );
+        const auto h = tracking_value( out, out.measurements.size() - 1, table, at, raisers );
         if ( !h )
         {
             return std::unexpected{ h.error() };
@@ -528,19 +683,16 @@ namespace
 std::expected< Tracking, Error > simulate_tracking(
     std::vector< TrackingStation > stations, std::span< const Tdb > epochs,
     const time_frames::EarthOrientationTable& table, const Tdb& first, const StateAt& at, const TrackingNoise& noise,
-    std::uint64_t seed )
+    std::uint64_t seed, const TideRaisersAt& raisers )
 {
-    const bool rate = noise.sigma[static_cast< std::size_t >( TrackingKind::RangeRate )] > 0.0;
-    if ( rate && !a_count( noise.count ) )
+    if ( const std::string why = noise_problem( noise ); !why.empty() )
     {
-        return std::unexpected{ error(
-            std::format( "a count of {} s: a range rate's, 0 (the instant's) to {}", noise.count, longest_count ) ) };
+        return std::unexpected{ error( why ) };
     }
-    if ( !std::ranges::all_of( noise.sigma, []( double s ) { return s >= 0.0 && std::isfinite( s ); } ) )
-    {
-        return std::unexpected{ error( "a standard deviation that is negative or no number" ) };
-    }
-    Tracking out{ .stations = std::move( stations ), .troposphere = noise.troposphere };
+    const bool rate = measures( noise, TrackingKind::RangeRate );
+    Tracking out{ .stations = std::move( stations ),
+                  .troposphere = noise.troposphere,
+                  .station_tides = noise.station_tides };
     Gaussian gaussian{ seed };
     for ( const Tdb& t : epochs )
     {
@@ -565,7 +717,7 @@ std::expected< Tracking, Error > simulate_tracking(
             {
                 return std::unexpected{ whole.error() };
             }
-            if ( const auto ok = measure( out, k, t, table, at, noise, *whole, gaussian ); !ok )
+            if ( const auto ok = measure( out, k, t, table, at, noise, *whole, raisers, gaussian ); !ok )
             {
                 return std::unexpected{ ok.error() };
             }

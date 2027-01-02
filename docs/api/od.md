@@ -13,7 +13,7 @@ reference](../reference/run.md).
 
 [Orbits from ground stations](../guide/tracking.md) in the guide shows these at work.
 
-<!-- api: lunorbit.od: Tracking Bias simulate_tracking TrackingFit TrackingStatistics BiasResult -->
+<!-- api: lunorbit.od: Tracking LaserLight Bias simulate_tracking TrackingFit TrackingStatistics BiasResult -->
 
 ## The estimation
 

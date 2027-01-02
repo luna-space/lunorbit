@@ -2,7 +2,8 @@
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 lunorbit_add_test(lunorbit_estimation_tests UNITY_BATCH 3
-    SOURCES test_srif.cpp test_fixes.cpp test_fixes_file.cpp test_od.cpp test_tracking.cpp test_od_tracking.cpp test_troposphere.cpp test_tdm.cpp
+    SOURCES test_srif.cpp test_fixes.cpp test_fixes_file.cpp test_od.cpp test_tracking.cpp test_od_tracking.cpp test_troposphere.cpp test_laser.cpp test_tdm.cpp
+            test_crd.cpp test_tide_raisers.cpp
             test_products.cpp
             test_run.cpp test_plan_run.cpp
     LIBS lunorbit::estimation_host)

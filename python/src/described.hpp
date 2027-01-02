@@ -28,6 +28,7 @@
 #include "lunorbit/host/config/describe.hpp"
 #include "lunorbit/host/config/node.hpp"
 #include "lunorbit/host/config/scalars.hpp"
+#include "lunorbit/host/config/suggest.hpp"
 #include "lunorbit/host/config/tables.hpp"
 #include "lunorbit/time_frames/host/config.hpp"
 
@@ -727,6 +728,54 @@ nb::class_< T > bind_described( nb::module_& m, const char* name, const Options&
     c.def( "__repr__", [name]( const T& v ) { return repr( v, name ); } );
     bind_table_methods( c );
     return c;
+}
+
+// A list of named entries by a name (spec 0042 section 4.2): its entry, whether it has one, the names.
+template< class T >
+void bind_names( nb::class_< std::vector< T > >& list, const char* what )
+{
+    list.def(
+            "__getitem__",
+            [what]( std::vector< T >& entries, std::string_view name ) -> T&
+            {
+                const auto found = std::ranges::find( entries, name, &T::name );
+                if ( found == entries.end() )
+                {
+                    std::vector< std::string > names;
+                    std::string defined;
+                    for ( const T& e : entries )
+                    {
+                        defined += defined.empty() ? e.name : ", " + e.name;
+                        names.push_back( e.name );
+                    }
+                    throw nb::key_error(
+                        std::format(
+                            "no {} named '{}' ({}){}", what, name,
+                            defined.empty() ? "none defined" : "defined: " + defined, cfg::did_you_mean( name, names ) )
+                            .c_str() );
+                }
+                return *found;
+            },
+            "name"_a, nb::rv_policy::reference_internal, "The entry of that name." )
+        .def(
+            "__contains__", []( const std::vector< T >& entries, std::string_view name )
+            { return std::ranges::find( entries, name, &T::name ) != entries.end(); }, "name"_a )
+        .def(
+            "__contains__", []( const std::vector< T >& /*entries*/, nb::handle /*other*/ ) { return false; },
+            "other"_a )
+        .def(
+            "names",
+            []( const std::vector< T >& entries )
+            {
+                std::vector< std::string > names;
+                names.reserve( entries.size() );
+                for ( const T& e : entries )
+                {
+                    names.push_back( e.name );
+                }
+                return names;
+            },
+            "The entries' names, in their order." );
 }
 
 } // namespace lunorbit_python

@@ -363,7 +363,7 @@ namespace
     for ( std::size_t i = 0; i < measured.size(); ++i )
     {
         const TrackingMeasurement& m = measured[i];
-        auto h = tracking_value( p.tracking, i, table, at );
+        auto h = tracking_value( p.tracking, i, table, at, p.raisers );
         if ( !h )
         {
             return std::unexpected{ error(

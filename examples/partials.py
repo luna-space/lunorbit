@@ -51,7 +51,7 @@ print(f"a Cd of 2.3 for 2.2: the end {1e3 * 0.1 * np.linalg.norm(by[:3, 0]):.1f}
 print(f"a start a second later: the end {np.linalg.norm(by[:3, 1]):.3f} km away")
 # [parameter]
 thicker = uni.copy()
-thicker.dynamics["leo"].parameters[0].value = 2.3
+thicker.dynamics["leo"].parameters["Cd"].value = 2.3
 other = lo.propagate(thicker, orbit, t0, 6 * lo.HOUR, mass=150.0)
 assert by.shape == (6, 3)
 assert np.linalg.norm(other.end.x[:3] - flight.end.x[:3] - 0.1 * by[:3, 0]) < 1e-3 * 0.1 * np.linalg.norm(by[:3, 0])

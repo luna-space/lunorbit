@@ -5,7 +5,7 @@
 cmake_minimum_required(VERSION 3.30)
 
 project(lunorbit
-    VERSION 0.91.0
+    VERSION 0.92.0
     DESCRIPTION "lunorbit: flight dynamics (prototype)"
     LANGUAGES CXX)
 

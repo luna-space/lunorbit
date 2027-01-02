@@ -4,6 +4,19 @@ Versions follow the tags `vX.Y.Z`. Until 1.0.0 a release may change a public nam
 names of `python/public_api.yaml`), and its section here says so; from 1.0.0 on a name leaves only through a release
 that warns first. The C++ headers may change between releases.
 
+## 0.92.0 (2027-01-02)
+
+- **Laser ranges** ([the guide](docs/guide/tracking.md#7-laser-ranges)): `od.Tracking` has the kind `"laser_range"`,
+  whose delay in the air is light's, by the weather that the station measures with it (`od.LaserLight`).
+  `od.Tracking.load_crd( "points.crd", sigma=... )` reads the normal points of a Consolidated Laser Ranging Data file,
+  each with its weather.
+- **`station_tides=True`** in `od.estimate` and `od.simulate_tracking` moves the stations with the solid tide that the
+  Moon and the Sun raise, by up to 0.4 m.
+- **A station by its coordinates**: `universe.station_at( "7090", [ x, y, z ] )` gives the station at a position in the
+  Earth-fixed axes, as the station solutions have them.
+- Every range has the light's delay by the Earth's gravity, 4 to 20 mm.
+- A dynamics' parameter by its name: `universe.dynamics["leo"].parameters["Cd"].value = 2.6`.
+
 ## 0.91.0 (2027-01-02)
 
 - **Orbits from ground stations' tracking** ([the guide](docs/guide/tracking.md)): `od.estimate` takes an `od.Tracking`,

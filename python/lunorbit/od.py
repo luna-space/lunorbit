@@ -37,9 +37,10 @@ The fixes: `FixSet` (`load` and `save` its file; `within`), `Sp3File` and `Sp3Sa
 `fixes_of` (an orbit's, a flight's or an ephemeris message's: an operator's ephemeris fitted as a receiver's data are),
 `simulate_fixes` (an orbit's fixes with noise and outliers), `initial_state` (a state from the fixes alone).
 
-The tracking: `Tracking` (ranges, range rates, azimuths and elevations by station; `within`, `of`, `+`), `Bias` (a
-constant offset of a station's measurements of one kind, estimated or applied), `simulate_tracking` (what stations
-measure of an orbit, with noise and biases). Tracking alone needs a first state, `estimate( x0= )`.
+The tracking: `Tracking` (ranges, range rates, azimuths, elevations and laser ranges by station; `within`, `of`, `+`;
+`load` a CCSDS Tracking Data Message, `load_crd` a laser ranging file), `LaserLight` (a laser range's light and
+weather), `Bias` (a constant offset of a station's measurements of one kind, estimated or applied), `simulate_tracking` (what
+stations measure of an orbit, with noise and biases). Tracking alone needs a first state, `estimate( x0= )`.
 
 The estimate: `estimate`, `Estimated` (a parameter per arc, per segment or per step, with an a priori sigma),
 `segment_boundaries`, `Manoeuvre` (an impulse inside the arc, applied or estimated); the result `OdResult` with
@@ -74,6 +75,7 @@ from ._lunorbit._od import (
     Fixes,
     FixSet,
     Iteration,
+    LaserLight,
     Manoeuvre,
     ManoeuvreDescription,
     ManoeuvreResult,
@@ -128,6 +130,7 @@ __all__ = [
     "FixSet",
     "Fixes",
     "Iteration",
+    "LaserLight",
     "Manoeuvre",
     "ManoeuvreDescription",
     "ManoeuvreResult",
@@ -209,6 +212,8 @@ def simulate_tracking(
     count: float = 1.0,
     biases: Iterable[Bias] = (),
     troposphere: bool = False,
+    station_tides: bool = False,
+    light: LaserLight | None = None,
     seed: int = 0,
 ) -> Tracking:
     """What `stations` measure of an orbit: at each of `epochs` (a list or a grid, the epochs of reception) where the
@@ -218,7 +223,9 @@ def simulate_tracking(
     `count`: the range rates' count [s], the spacecraft above the mask for the whole of it (looked at each 30 s), or
     there is no range rate; 0: the instant's rate.
     Gaussian noise, and the `biases` added to their station's measurements of their kind. Reproducible from the seed.
-    `troposphere`: through the air, whose delay and bending are those of the climate of each station's place and day.
+    `troposphere`: through the air, whose delay and bending are those of the climate of each station's place and day; a
+    laser range's by its `light` and the weather in it. `station_tides`: from stations that move with the solid tide of
+    the Moon and the Sun, which the universe then has.
     A signal that met the spacecraft before the orbit's start is left out. Light times are solved. The universe needs
     its `earth_orientation`."""
     universe = _universe_of(orbit, universe)
@@ -236,5 +243,7 @@ def simulate_tracking(
         count=count,
         biases=list(biases),
         troposphere=troposphere,
+        station_tides=station_tides,
+        light=light,
         seed=seed,
     )

@@ -80,6 +80,9 @@ print(f"the Earth from the south pole: {elevation.min():.2f} to {elevation.max()
 print(np.linalg.norm(uni.state("canberra", t, center="south")[:3]))
 ```
 
+Where a station comes by its coordinates, as the station solutions give them, `uni.station_at( "7090", [ x, y, z ] )`
+makes the same object from a position in km along the body-fixed axes.
+
 A station's name stands wherever a body's does, as the point or as the centre. It sits at its geodetic place on its
 body's shape and turns with its body-fixed axes: along those axes it is at rest. What a station sees of a flight
 (elevation above its mask, range, Doppler) is the flight's to answer; the scenario documents' page has it

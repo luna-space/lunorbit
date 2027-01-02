@@ -44,6 +44,7 @@
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 
+#include "lunorbit/dynamics/drag.hpp"
 #include "lunorbit/dynamics/host/arc_plan.hpp"
 #include "lunorbit/dynamics/host/state_jacobians.hpp"
 #include "lunorbit/dynamics/host/trajectory_config.hpp"
@@ -379,54 +380,6 @@ template< Eigen::Index N >
     return Stack< N >{ data, { n, side, side }, owner };
 }
 
-// A list of named entries by a name (spec 0042 section 4.2): its entry, whether it has one, the names.
-template< class T >
-void bind_names( nb::class_< std::vector< T > >& list, const char* what )
-{
-    list.def(
-            "__getitem__",
-            [what]( std::vector< T >& entries, std::string_view name ) -> T&
-            {
-                const auto found = std::ranges::find( entries, name, &T::name );
-                if ( found == entries.end() )
-                {
-                    std::vector< std::string > names;
-                    std::string defined;
-                    for ( const T& e : entries )
-                    {
-                        defined += defined.empty() ? e.name : ", " + e.name;
-                        names.push_back( e.name );
-                    }
-                    throw nb::key_error(
-                        std::format(
-                            "no {} named '{}' ({}){}", what, name,
-                            defined.empty() ? "none defined" : "defined: " + defined, cfg::did_you_mean( name, names ) )
-                            .c_str() );
-                }
-                return *found;
-            },
-            "name"_a, nb::rv_policy::reference_internal, "The entry of that name." )
-        .def(
-            "__contains__", []( const std::vector< T >& entries, std::string_view name )
-            { return std::ranges::find( entries, name, &T::name ) != entries.end(); }, "name"_a )
-        .def(
-            "__contains__", []( const std::vector< T >& /*entries*/, nb::handle /*other*/ ) { return false; },
-            "other"_a )
-        .def(
-            "names",
-            []( const std::vector< T >& entries )
-            {
-                std::vector< std::string > names;
-                names.reserve( entries.size() );
-                for ( const T& e : entries )
-                {
-                    names.push_back( e.name );
-                }
-                return names;
-            },
-            "The entries' names, in their order." );
-}
-
 // What a universe prints as (spec 0042 section 4.9 (8)): its name and the names of what it holds; its whole document is
 // write()'s.
 [[nodiscard]] std::string universe_repr( const dyn::UniverseDescription& u )
@@ -450,6 +403,66 @@ void bind_names( nb::class_< std::vector< T > >& list, const char* what )
     names( "spacecraft", u.spacecraft );
     names( "dynamics", u.dynamics );
     return std::format( "Universe('{}'{}{})", u.name, held.empty() ? "" : ": ", held );
+}
+
+// The body-fixed axes a position is given in: the ones named, or the only ones the universe has.
+[[nodiscard]] const dyn::UniverseAxes& body_fixed_axes(
+    const dyn::UniverseDescription& u, const std::optional< std::string >& named )
+{
+    const auto fixed = [&named]( const dyn::UniverseAxes& a )
+    { return a.type == dyn::AxesType::BodyFixed && ( !named || a.name == *named ); };
+    const auto found = std::ranges::find_if( u.axes, fixed );
+    if ( found == u.axes.end() )
+    {
+        throw nb::value_error(
+            ( named ? std::format( "the universe has no body-fixed axes '{}'", *named )
+                    : std::string{ "the universe has no body-fixed axes, which a station's position is given in" } )
+                .c_str() );
+    }
+    if ( !named && std::find_if( std::next( found ), u.axes.end(), fixed ) != u.axes.end() )
+    {
+        throw nb::value_error( "the universe has several body-fixed axes: name the position's, axes=" );
+    }
+    return *found;
+}
+
+// The station at a position along a body's axes: geodetic on the body's own shape, which its place is computed from
+// again, so that the position is the one given whatever the shape.
+[[nodiscard]] dyn::UniverseStation station_at(
+    const dyn::UniverseDescription& u, const std::string& name, const lunorbit::Vec3d& position,
+    const std::optional< std::string >& axes, double mask )
+{
+    const dyn::UniverseAxes& fixed = body_fixed_axes( u, axes );
+    const auto body = std::ranges::find( u.bodies, fixed.body.name, &dyn::UniverseBody::name );
+    const std::optional< dyn::ShapeDescription > shape = body == u.bodies.end() ? std::nullopt : body->shape;
+    if ( !shape )
+    {
+        throw nb::value_error(
+            std::format(
+                "'{}' has no shape to place a station on: give the body its shape, or its radii by a constants' kernel",
+                fixed.body.name )
+                .c_str() );
+    }
+    const double radius = position.norm();
+    const double size = shape->equatorial_radius;
+    if ( std::isnan( radius ) || radius <= 0.5 * size || radius >= 2.0 * size )
+    {
+        throw nb::value_error(
+            std::format(
+                "the position of '{}' is {:.6g} km from {}'s centre: coordinates in km?", name, radius,
+                fixed.body.name )
+                .c_str() );
+    }
+    const dyn::GeodeticPoint< double > g = dyn::geodetic_point< double >(
+        { position[0], position[1], position[2] }, { .equatorial_radius = size, .flattening = shape->flattening } );
+    return { .name = name,
+             .body = fixed.body,
+             .axes = { .name = fixed.name },
+             .latitude = std::atan2( g.sin_latitude, g.cos_latitude ),
+             .longitude = std::atan2( position[1], position[0] ),
+             .height = g.height,
+             .mask = mask,
+             .horizon = {} };
 }
 
 // The universe's classes and the stations' functions' neighbours in lunorbit.universe.
@@ -608,6 +621,13 @@ void bind_universe( nb::module_& m )
                 return out;
             },
             "point"_a, "epoch"_a, nb::kw_only(), "center"_a, "axes"_a = "icrf", "dynamics"_a = nb::none() );
+
+    universe.def(
+        "station_at", &station_at, "name"_a, "position"_a, nb::kw_only(), "axes"_a = nb::none(), "mask"_a = 0.0,
+        "The station at `position`, [x, y, z] in km along a body's body-fixed `axes` (the universe's only ones where "
+        "none are named), as the station solutions give them in ITRF: its latitude, longitude and height on that "
+        "body's own shape, to be added with `stations.append`. `mask` [rad], the lowest elevation it tracks at. The "
+        "universe resolved (load, resolved)." );
 
     const auto transforms = [through](
                                 const UniverseArg& u, std::string_view source, std::string_view target,

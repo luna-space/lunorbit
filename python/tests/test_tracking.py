@@ -4,7 +4,8 @@
 """Ground stations' tracking in Python (spec 0043): the measurements as columns, the simulator against the products'
 pointing and on a flight's own steps (a burn, an impulse, its ends), an orbit from tracking alone, a station's bias,
 tracking beside fixes, through the air, a CCSDS message read, what is refused. The measurements themselves against
-independent references are the engine's tests (test_tracking.cpp). On the flights' universe (examples/scenario/orbit)."""
+independent references are the engine's tests (test_tracking.cpp). On the flights' universe (examples/scenario/orbit).
+"""
 
 import copy
 import math
@@ -257,14 +258,17 @@ class Steps(unittest.TestCase):
         cls.flight = lo.Trajectory.read(text, cls.universe).fly(cls.universe)
 
     def one_way(self, epoch):
-        """The way down from the flight's states alone: where the signal left, from where the station is at the end."""
+        """The way down from the flight's states alone: where the signal left, from where the station is at the end, and
+        what the Earth's field adds to it."""
         station = self.universe.stations["kiruna"]
         place = lo.universe.station_position(station.latitude, station.longitude, station.height)
         turned = self.universe.rotation("itrf", "icrf", epoch) @ place
         light = 0.0
         for _ in range(8):
-            light = np.linalg.norm(self.flight.state(epoch - light, center="Earth")[:3] - turned) / 299792.458
-        return light * 299792.458
+            sent = self.flight.state(epoch - light, center="Earth")[:3]
+            light = np.linalg.norm(sent - turned) / 299792.458
+        way, both = light * 299792.458, np.linalg.norm(sent) + np.linalg.norm(turned)
+        return way + 2 * 398600.4415 / 299792.458**2 * math.log((both + way) / (both - way))
 
     def test_where_the_orbit_changes(self):
         arcs = self.flight.arcs

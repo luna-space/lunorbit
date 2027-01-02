@@ -59,8 +59,9 @@ as the YAML a file would hold and reads back the same, so a study can be kept, c
 ## What is not here
 
 - **Other observables.** The orbit determination fits navigation fixes and ground stations' ranges, range rates and
-  angles, of a spacecraft about the Earth, with the troposphere by climate. It reads CCSDS tracking data messages, has
-  no ionosphere, and takes no optical right ascension and declination, inter-satellite link or interferometry.
+  angles, and laser ranges, of a spacecraft about the Earth, with the troposphere by climate (light's by the measured
+  weather). It reads CCSDS tracking data messages and laser ranging files, has no ionosphere, and takes no optical right
+  ascension and declination, inter-satellite link or interferometry.
 - **Plotting helpers.** The guide plots with matplotlib from the arrays.
 - **Other platforms.** The wheels are for Linux on x86-64.
 

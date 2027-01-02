@@ -30,6 +30,7 @@ Before 1.0.0 a release may change a name; [`CHANGELOG.md`](../../CHANGELOG.md) s
 | solve Lambert's problem over a grid of dates: a porkchop table | [Orbits](orbits.md), sections 5 and 6 | `porkchop.py` |
 | determine an orbit from navigation fixes, read its residuals and covariance, predict it | [Orbit determination in Python](od.md) | `orbit_determination.py` |
 | determine an orbit from stations' ranges, Doppler and angles, with a station's bias | [Orbits from ground stations](tracking.md) | `station_tracking.py` |
+| determine an orbit to centimetres from laser ranges, a laser ranging file read | [Orbits from ground stations](tracking.md), section 7 | `laser_ranging.py` |
 | write an orbit file, find a station's passes, fit a TLE | [Orbit files, passes and TLEs](products.md) | `products.py` |
 | plan the burns that keep a height, turn a plane or meet a phase | [The manoeuvre planner](planning.md) | `planning.py` |
 | write a first guess by a tool of your own, solve it at many departures, turn its impulses into burns | [First guesses, scans and finite burns](guesses.md) | `scenario_guess.py` |

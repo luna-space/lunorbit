@@ -50,6 +50,7 @@ each file says how it is run).
 |---|---|---|
 | [`orbit_determination.py`](../../examples/orbit_determination.py) | An orbit determined from navigation fixes, its residuals, covariance and prediction | [Orbit determination in Python](od.md) |
 | [`station_tracking.py`](../../examples/station_tracking.py) | An orbit, its drag and a station's bias from ranges, range rates and angles | [Orbits from ground stations](tracking.md) |
+| [`laser_ranging.py`](../../examples/laser_ranging.py) | An orbit from laser ranges, with the air of light and the stations' tide | [Orbits from ground stations](tracking.md) |
 | [`planning.py`](../../examples/planning.py) | Two burns that raise a low orbit, the plane turned with and without the height | [The manoeuvre planner](planning.md) |
 | [`products.py`](../../examples/products.py) | An orbit ephemeris message, a station's passes, a TLE fitted to the orbit | [Orbit files, passes and TLEs](products.md) |
 

@@ -31,7 +31,7 @@ uni.stations.append(lo.universe.Station(
 
 # The truth, which the estimation does not know: another drag coefficient.
 truth = uni.copy()
-truth.dynamics["leo"].parameters[0].value = 2.6
+truth.dynamics["leo"].parameters["Cd"].value = 2.6
 ```
 
 ## 2. What they measure
@@ -79,6 +79,7 @@ The kinds are:
 | `range_one_way` | the length of the way down | km |
 | `range_rate` | the mean rate of the two-way range over the `count` seconds that end at the epoch; with a count of 0 the instant's | km/s |
 | `azimuth`, `elevation` | where the antenna points: from north towards east, above the horizon | rad |
+| `laser_range` | a laser's two-way range, as `range` ([section 7](#7-laser-ranges)) | km |
 
 The epoch is the one at which the station receives the signal. The light's time is solved on the way up and down, so a
 range is that of a spacecraft that moved meanwhile.
@@ -279,6 +280,99 @@ print(f"fixes alone {error(alone):.1f} m, with the tracking {error(both):.1f} m"
 ```
 fixes alone 64.2 m, with the tracking 0.1 m
 ```
+
+## 7. Laser ranges
+
+A laser station times a pulse of light to a satellite with reflectors and back, to millimetres. Two things change at
+that level. The air delays light by the weather, which the station measures with its ranges. And the station itself
+moves, by up to 0.4 m in a day, with the tide that the Moon and the Sun raise in the solid Earth.
+
+The stations come with their coordinates rather than a latitude and a longitude. `station_at` turns them into a station
+on the universe's own ellipsoid:
+
+<!-- example: examples/laser_ranging.py#stations -->
+```python
+# Laser stations by their coordinates [km] in the Earth-fixed axes, as a station solution gives them (ITRF, at the
+# epoch of the arc). The names are the numbers the files call them by.
+uni = lo.Universe.load(examples / "scenario" / "orbit" / "universe.yaml")
+places = {
+    "9001": [3513.6, 778.9, 5248.2],
+    "9002": [-2389.0, 5043.3, -3078.5],
+    "9003": [1130.7, -4831.4, 3994.1],
+}
+for name, position in places.items():
+    uni.stations.append(uni.station_at(name, position))
+```
+
+The coordinates are those of the arc's days: a station solution gives a velocity with them, centimetres a year.
+
+`load_crd` reads the normal points of a Consolidated Laser Ranging Data file (CRD, versions 1 and 2), the form in which
+the International Laser Ranging Service hands them out. Every station in it is taken, under its number, unless
+`stations={"7090": "yarragadee"}` names those wanted:
+
+<!-- example: examples/laser_ranging.py#file -->
+```python
+# Half a day's normal points of a sphere covered in reflectors, 25 cm of which are between the surface they answer
+# from and the centre of mass. The sigma is the data's and the models' together: 1 cm.
+points = od.Tracking.load_crd(examples / "laser_points.crd", sigma=1e-5, centre_of_mass=2.51e-4)
+print(points)
+print(points.light[0])
+```
+
+```
+Tracking(68 measurements from 9001, 9002, 9003, 2026-03-02T00:01:00.000000 UTC to 2026-03-02T11:57:00.000000 UTC)
+LaserLight(wavelength=0.532, pressure=1009, temperature=284, humidity=55)
+```
+
+This file is a simulated one. The estimate is the one of section 4, with `station_tides=True` beside the air; the
+universe then needs the Moon and the Sun and their ephemerides:
+
+<!-- example: examples/laser_ranging.py#estimate -->
+```python
+START = lo.Epoch("2026-03-02T00:00:00 UTC")
+END = START + 12 * lo.HOUR
+first = np.array([-2200.0, 3592.0, 11494.0, 5.307, 2.084, 0.386])  # ICRF, a few kilometres off
+fit = od.estimate(uni, START, END, points, x0=first, mass=400.0, max_step=120.0, troposphere=True, station_tides=True)
+print(f"converged: {fit.converged} in {fit.iterations} iterations, rms {fit.rms:.2f}, {fit.edited} edited")
+for name, s in fit.tracking.statistics.items():
+    print(f"  {name}: {s.measurements} points, rms {s.rms * 1e6:.1f} mm")
+print(f"position at the start: +- {np.linalg.norm(fit.sigma[:3]) * 1e6:.0f} mm")
+```
+
+```
+converged: True in 4 iterations, rms 0.92, 0 edited
+  9001.laser_range: 17 points, rms 7.0 mm
+  9002.laser_range: 22 points, rms 9.0 mm
+  9003.laser_range: 29 points, rms 10.4 mm
+position at the start: +- 13 mm
+```
+
+What the two corrections are worth:
+
+<!-- example: examples/laser_ranging.py#without -->
+```python
+# The same without the tide, and without the air.
+rigid = od.estimate(uni, START, END, points, x0=first, mass=400.0, max_step=120.0, troposphere=True)
+vacuum = od.estimate(uni, START, END, points, x0=first, mass=400.0, max_step=120.0, station_tides=True)
+for name, estimate in (("without the tide", rigid), ("without the air", vacuum)):
+    left = estimate.tracking.residuals[estimate.tracking.used]
+    print(f"{name}: residuals {np.sqrt((left**2).mean()) * 1e3:.3f} m, {estimate.edited} edited, "
+          f"the start moved by {np.linalg.norm(estimate.x0[:3] - fit.x0[:3]) * 1e3:.2f} m")
+```
+
+```
+without the tide: residuals 0.072 m, 0 edited, the start moved by 0.18 m
+without the air: residuals 4.128 m, 0 edited, the start moved by 14.88 m
+```
+
+Ranges of your own are a `Tracking` of the kind `"laser_range"` with their `light`, one for all or a list:
+`od.LaserLight( wavelength=0.532, pressure=985.0, temperature=297.0, humidity=35.0 )`, in µm, hPa, K and %.
+`simulate_tracking` takes the same `light`, and `station_tides`.
+
+With real data the forces decide what is reached. For residuals of two centimetres on a satellite such as LAGEOS (5900
+km high) the universe wants a gravity field to degree 30 or so, the solid tides, the Moon, the Sun and Venus, the
+radiation pressure with `Cr` near 1.13, and an empirical acceleration once a revolution for what is left. Low satellites
+ask for far more of the field and of the air.
 
 ## Things to know
 

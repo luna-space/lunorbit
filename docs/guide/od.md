@@ -31,7 +31,7 @@ uni = lo.Universe.load(examples / "scenario" / "orbit" / "universe.yaml")
 
 # The truth, which the estimation does not know: Cd 2.6 in a denser atmosphere.
 truth = uni.copy()
-truth.dynamics["leo"].parameters[0].value = 2.6
+truth.dynamics["leo"].parameters["Cd"].value = 2.6
 atmosphere = truth.dynamics["leo"].forces[4].atmosphere
 atmosphere.reference_density = lo.quantity("4.47e-12 kg/m^3", "kg/km^3")
 atmosphere.scale_height = 52.0

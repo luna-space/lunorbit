@@ -38,6 +38,7 @@
 #include "lunorbit/estimation/host/fixes_file.hpp"
 #include "lunorbit/estimation/host/od.hpp"
 #include "lunorbit/estimation/host/prediction.hpp"
+#include "lunorbit/estimation/host/tide_raisers.hpp"
 #include "lunorbit/host/error.hpp"
 #include "lunorbit/math/eigen.hpp"
 #include "lunorbit/time_frames/duration.hpp"
@@ -223,13 +224,22 @@ struct Tracked
 {
     est::Tracking tracking;
     std::vector< est::TrackingBias > biases;
+    est::TideRaisersAt raisers;
 };
 
 Tracked tracked(
-    const Measured& m, const std::vector< PyBias >& biases, bool troposphere, const dyn::UniverseDescription& universe )
+    const Measured& m, const std::vector< PyBias >& biases, bool troposphere, bool station_tides, const Tdb& start,
+    const Tdb& end, const UniverseArg& universe )
 {
-    Tracked out{ .tracking = placed_tracking( m.tracking, universe ), .biases = placed_biases( biases, m.tracking ) };
+    Tracked out{ .tracking = placed_tracking( m.tracking, *universe ),
+                 .biases = placed_biases( biases, m.tracking ),
+                 .raisers = {} };
     out.tracking.troposphere = troposphere;
+    out.tracking.station_tides = station_tides && !m.tracking.measured.empty(); // a receiver's fixes have no station
+    if ( out.tracking.station_tides )
+    {
+        out.raisers = unwrap( est::tide_raisers( *universe, start, end, universe.kept ) );
+    }
     return out;
 }
 
@@ -261,7 +271,8 @@ est::OdProblem od_problem(
                       .antenna = antenna,
                       .manoeuvres = manoeuvres,
                       .tracking = std::move( stations.tracking ),
-                      .biases = std::move( stations.biases ) };
+                      .biases = std::move( stations.biases ),
+                      .raisers = std::move( stations.raisers ) };
     for ( const auto& e : estimated )
     {
         p.estimated.push_back(
@@ -857,22 +868,25 @@ void bind_estimate( nb::module_& od )
             const UniverseArg& universe, const GivenEpoch& start, const GivenEnd& end,
             const MeasurementsArg& measurements, const std::optional< std::string >& dynamics,
             const std::optional< std::string >& spacecraft, std::optional< double > mass,
-            const std::vector< PyBias >& biases, bool troposphere, const std::optional< lunorbit::Vec6d >& x0,
-            const std::optional< lunorbit::Vec6d >& x0_sigma, const std::optional< lunorbit::Mat6d >& x0_covariance,
-            const std::vector< EstimatedItem >& estimated, const std::vector< Tdb >& boundaries,
-            const std::vector< est::Manoeuvre >& manoeuvres, std::optional< double > segment_length,
-            bool use_velocities, double edit, int max_iterations, double epsilon, const std::string& method,
-            std::optional< double > step, int order, std::optional< double > rtol, std::optional< double > atol,
-            std::optional< double > max_step, const std::optional< lunorbit::Vec3d >& antenna,
-            const std::string& estimate_antenna, const std::optional< lunorbit::Vec3d >& antenna_sigma,
-            int edit_iterations, double edit_cap )
+            const std::vector< PyBias >& biases, bool troposphere, bool station_tides,
+            const std::optional< lunorbit::Vec6d >& x0, const std::optional< lunorbit::Vec6d >& x0_sigma,
+            const std::optional< lunorbit::Mat6d >& x0_covariance, const std::vector< EstimatedItem >& estimated,
+            const std::vector< Tdb >& boundaries, const std::vector< est::Manoeuvre >& manoeuvres,
+            std::optional< double > segment_length, bool use_velocities, double edit, int max_iterations,
+            double epsilon, const std::string& method, std::optional< double > step, int order,
+            std::optional< double > rtol, std::optional< double > atol, std::optional< double > max_step,
+            const std::optional< lunorbit::Vec3d >& antenna, const std::string& estimate_antenna,
+            const std::optional< lunorbit::Vec3d >& antenna_sigma, int edit_iterations, double edit_cap )
         {
             const Measured given = measured( measurements );
             return fitted(
                 universe_model( universe, dynamics, spacecraft, mass, "estimate" ).model, start, end, given,
-                tracked( given, biases, troposphere, *universe ), x0, x0_sigma, x0_covariance, estimated, boundaries,
-                manoeuvres, segment_length, use_velocities, edit, max_iterations, epsilon, method, step, order, rtol,
-                atol, max_step, antenna, estimate_antenna, antenna_sigma, edit_iterations, edit_cap );
+                tracked(
+                    given, biases, troposphere, station_tides, engine_epoch< tf::TimeScale::TDB >( start.epoch ),
+                    span_end( start.epoch, end ), universe ),
+                x0, x0_sigma, x0_covariance, estimated, boundaries, manoeuvres, segment_length, use_velocities, edit,
+                max_iterations, epsilon, method, step, order, rtol, atol, max_step, antenna, estimate_antenna,
+                antenna_sigma, edit_iterations, edit_cap );
         },
         "Batch least-squares orbit determination over [start, end] in one of the universe's dynamics, `end` an epoch "
         "or a duration from `start` (seconds, or a text with its unit: '12 h'), from `measurements`: a receiver's "
@@ -898,10 +912,11 @@ void bind_estimate( nb::module_& od )
         "applied as given or estimated. `troposphere`: the tracking is as the antennas measured it, the air's delay "
         "and bending in it, and both are modelled by the climate of each station's place and day; False: they were "
         "taken "
-        "off it. The tracking is edited by kind, each with its own median.",
+        "off it. `station_tides`: the stations move with the solid tide the Moon and the Sun raise, up to 0.4 m; the "
+        "universe needs both and their ephemerides. The tracking is edited by kind, each with its own median.",
         "universe"_a, "start"_a, "end"_a, "measurements"_a, nb::kw_only(), "dynamics"_a = nb::none(),
         "spacecraft"_a = nb::none(), "mass"_a = nb::none(), "biases"_a = std::vector< PyBias >{},
-        "troposphere"_a = false );
+        "troposphere"_a = false, "station_tides"_a = false );
     define(
         [fitted](
             const dyn::Model& model, const GivenEpoch& start, const GivenEnd& end, const MeasurementsArg& measurements,

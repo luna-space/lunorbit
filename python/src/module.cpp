@@ -310,8 +310,9 @@ NB_MODULE( _lunorbit, m )
     bind_described< dyn::SpanDescription >( universe, "Span" );
     // Elements by reference, so that d.bodies[0].gm = ... changes d (a reference is valid until the list changes
     // size, as in C++).
-    nb::bind_vector< std::vector< dyn::ParameterDescription >, nb::rv_policy::reference_internal >(
+    auto named = nb::bind_vector< std::vector< dyn::ParameterDescription >, nb::rv_policy::reference_internal >(
         universe, "ParameterList" );
+    lunorbit_python::bind_names( named, "parameter" );
     nb::bind_vector< std::vector< dyn::ForceDescription >, nb::rv_policy::reference_internal >( universe, "ForceList" );
     nb::bind_vector< std::vector< std::filesystem::path > >( universe, "PathList" );
 

@@ -221,6 +221,7 @@ struct OdProblem
     std::vector< FiniteBurn > burns{};     // spec 0027; their epochs become boundaries
     Tracking tracking{};                   // spec 0043: beside the fixes, or alone
     std::vector< TrackingBias > biases{};  // of the tracking, one a station and kind at most
+    TideRaisersAt raisers{};               // the Moon and the Sun, where the tracking's stations move with the tide
 };
 
 using Integrator = std::variant< dynamics::Options, dynamics::StormerCowellSettings >;
@@ -938,6 +939,10 @@ inline void merge_manoeuvres( const OdProblem& p, Prepared& out )
     if ( const auto e = tracking_problem( p.tracking ) )
     {
         return e;
+    }
+    if ( p.tracking.station_tides && !p.raisers )
+    {
+        return error( "the stations' tide needs the Moon and the Sun (the raisers)" );
     }
     const auto& d = p.model->description();
     const auto center = std::ranges::find( d.bodies, d.dynamics.center, &dynamics::BodyDescription::name );

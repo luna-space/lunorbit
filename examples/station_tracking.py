@@ -26,7 +26,7 @@ uni.stations.append(lo.universe.Station(
 
 # The truth, which the estimation does not know: another drag coefficient.
 truth = uni.copy()
-truth.dynamics["leo"].parameters[0].value = 2.6
+truth.dynamics["leo"].parameters["Cd"].value = 2.6
 # [stations]
 
 # [simulate]

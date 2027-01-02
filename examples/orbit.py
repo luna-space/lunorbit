@@ -62,7 +62,7 @@ assert np.degrees(np.abs(track["latitude"]).max()) < 83.0
 # [drag]
 # What the drag does: the same orbit in a copy of the universe whose Cd is zero.
 vacuum = uni.copy()
-vacuum.dynamics["leo"].parameters[0].value = 0.0
+vacuum.dynamics["leo"].parameters["Cd"].value = 0.0
 without = lo.propagate(vacuum, orbit, t0, 3 * lo.DAY, mass=150.0)
 apart = orbits.rtn(flight.state(grid), without.state(grid))  # along the radius, the track and the orbit's normal
 print(f"after three days {apart[-1, 1]:.1f} km along the track, {apart[-1, 0]:.2f} km along the radius")

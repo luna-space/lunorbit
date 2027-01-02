@@ -44,7 +44,14 @@ $$
 c\, a = | r( t - a ) - S( t ) | , \qquad c\, b = | r( t - a ) - S_u( t - a - b ) | .
 $$
 
-Both are solved by Newton's method to $10^{-15}$ s, with the speed of light $c$ and straight paths.
+Both are solved by Newton's method to $10^{-15}$ s, with the speed of light $c$ and straight paths. The Earth's field
+slows light down. A leg of the length $d$ between the distances $r_1$ and $r_2$ from the Earth's centre takes longer by
+
+$$
+\frac{ 2 \mu }{ c^3 } \ln \frac{ r_1 + r_2 + d }{ r_1 + r_2 - d } ,
+$$
+
+4 to 20 mm of range, which is added to every range and to the range rate's (IERS Conventions 2010, 11.2).
 
 **The measurements:**
 
@@ -52,6 +59,7 @@ Both are solved by Newton's method to $10^{-15}$ s, with the speed of light $c$ 
 |---|---|---|
 | `range` | $\rho = c ( a + b ) / 2$, two-way: half the way up and down | km |
 | `range_one_way` | $\rho = c\, a$, the spacecraft's clock taken as exact | km |
+| `laser_range` | $\rho = c ( a + b ) / 2$ of a laser's light, which the spacecraft's reflectors send back | km |
 | `range_rate` | $( \rho( t ) - \rho( t - T ) ) / T$ with the two-way $\rho$ and the count $T$ that ends at $t$; the derivative $\dot \rho( t )$ for $T = 0$ | km/s |
 | `azimuth`, `elevation` | the angles of $r( t - a ) - S( t )$ in the station's axes at $t$: from north towards east, above the ellipsoid's horizon | rad |
 
@@ -92,6 +100,26 @@ $$
 
 with $n_0$ the refractive index at the station and the angles inside the cotangent in degrees: the plane layer's law,
 its two numbers fitted to rays traced through a spherical atmosphere. Below 2° both are held at their values there.
+
+**The air of light.** A laser's light is slowed by another air than a radio signal: the water vapour hardly matters, the
+colour does, and the pressure at the station says nearly all of it. The delay of a `laser_range` is therefore computed
+from the weather that the station measures with it (`od.LaserLight`: the wavelength, the pressure, the temperature and
+the humidity): the zenith's by Mendes and Pavlis (2004), its mapping to the elevation by Mendes et al. (2002, FCULa), as
+the IERS Conventions 2010 (9.1) recommend them for 0.355 to 1.064 µm and elevations above 3°.
+
+**The stations' tide** (`station_tides=True`). The Moon and the Sun raise the solid Earth by up to 0.4 m and a station
+with it. Its displacement in phase with them, of degree 2 and 3, is the Conventions' first step (7.1.1), with the two
+bodies' places from the universe's ephemerides:
+
+$$
+\delta s = \sum_{ j } \frac{ m_j }{ M } \frac{ a_e^4 }{ R_j^3 }
+\Bigl( h_2\, \hat s\, \tfrac{ 3 x^2 - 1 }{ 2 } + 3\, l_2\, x\, ( \hat R_j - x\, \hat s ) \Bigr) + \ldots ,
+\qquad x = \hat R_j \cdot \hat s ,
+$$
+
+$h_2$ and $l_2$ with their small dependence on the latitude. What it leaves out, the part out of phase and that of
+single tidal frequencies, is below 15 mm. The permanent part of the tide is in the displacement, as the coordinates of
+ITRF, a tide-free frame, want it.
 
 **Biases.** A constant offset of one station's measurements of one kind (`od.Bias`) is added to the computed value. It
 is held at its value, or is an unknown with that value as its a priori and its $\sigma$.
@@ -304,7 +332,15 @@ fixes are moved by `outlier_size` in a random direction. The same seed gives the
 times on it, and measures each kind asked at the epochs where the spacecraft stands above the station's mask, for the
 whole of the count. Its noise is made in the same way.
 
+`od.Tracking.load_crd` reads the normal points of a laser ranging file: twice the range over $c$ is the time of flight.
+A point tagged when its pulse was sent, or when it reached the satellite, is moved to its reception by that time. The
+weather is interpolated between the records of its session.
+
 ## Accuracy
+
+The laser's air, the delay by the Earth's field and the tide agree to 12 digits with computations of them in other
+forms (the group refractivity as a derivative, the delay as an integral along the way, the tide as the gradient of its
+potential), and the air with the published test case of the Conventions' routines.
 
 The tracking measurements against an independent computation (the light times solved in 40-digit arithmetic on a Kepler
 orbit, the stations turned by the ERFA library): ranges to 0.02 mm, range rates to $3 \cdot 10^{-8}$ m/s, angles to
@@ -331,9 +367,10 @@ the accuracy, and the residuals by segment, station and kind show it.
 ## Limits
 
 - A receiver's measurements are its navigation fixes: no pseudoranges or carrier phases, and no receiver clock.
-- The air's delay is the climate's: no measured pressure, temperature or humidity. The ionosphere is not modelled; it
-  adds metres to a range in S band. The delay by the Earth's gravity (up to 2 cm), the stations' tides (0.3 m) and
-  their plates' motion since the coordinates' epoch (centimetres a year) are left out too.
+- A radio signal's delay in the air is the climate's: the measured weather is used for light alone. The ionosphere is
+  not modelled; it adds metres to a range in S band, and nothing to a laser's.
+- The stations stand still but for the solid tide. Their plates' motion since the coordinates' epoch (centimetres a
+  year) is the caller's to add, and the load of the ocean's tides (a centimetre, a few near a coast) is left out.
 - Tracking is not in the run files. From files, CCSDS Tracking Data Messages are read, in their key-value form.
 - The estimator is a batch. There is no sequential filter and no process noise; empirical accelerations per segment
   stand in for it.

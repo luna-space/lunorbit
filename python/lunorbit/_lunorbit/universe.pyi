@@ -1216,6 +1216,10 @@ class ParameterList:
     @overload
     def __getitem__(self, arg: slice, /) -> ParameterList: ...
 
+    @overload
+    def __getitem__(self, name: str) -> Parameter:
+        """The entry of that name."""
+
     def clear(self) -> None:
         """Remove all items from list."""
 
@@ -1242,6 +1246,15 @@ class ParameterList:
 
     @overload
     def __delitem__(self, arg: slice, /) -> None: ...
+
+    @overload
+    def __contains__(self, name: str) -> bool: ...
+
+    @overload
+    def __contains__(self, other: object) -> bool: ...
+
+    def names(self) -> list[str]:
+        """The entries' names, in their order."""
 
 class ForceList:
     @overload
@@ -2556,6 +2569,11 @@ class Universe:
 
     @overload
     def state(self, point: str, epoch: Sequence[lunorbit._lunorbit.Epoch | str], *, center: str, axes: str = ..., dynamics: str | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')]: ...
+
+    def station_at(self, name: str, position: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')], *, axes: str | None = ..., mask: float = ...) -> Station:
+        """
+        The station at `position`, [x, y, z] in km along a body's body-fixed `axes` (the universe's only ones where none are named), as the station solutions give them in ITRF: its latitude, longitude and height on that body's own shape, to be added with `stations.append`. `mask` [rad], the lowest elevation it tracks at. The universe resolved (load, resolved).
+        """
 
     @overload
     def rotation(self, source: str, target: str, epoch: lunorbit._lunorbit.Epoch | str, *, dynamics: str | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='C')]:

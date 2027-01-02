@@ -66,14 +66,58 @@ class Prediction:
 
     def __repr__(self) -> str: ...
 
-class Tracking:
+class LaserLight:
     """
-    Measurements of a spacecraft by ground stations, each at the epoch its signal was received: 'range' (two-way: half the way up and down) and 'range_one_way' (the way down) [km]; 'range_rate', the mean rate of the two-way range over the `count` seconds that end at the epoch, or the instant's with a count of 0 [km/s]; 'azimuth' (from north towards east) and 'elevation' [rad]. The stations are a universe's, by name. `a + b` joins two.
+    A laser's light and the air it goes into, as the station measures it: what the air's delay of a 'laser_range' is computed from.
     """
 
-    def __init__(self, epochs: Sequence[lunorbit._lunorbit.Epoch | str], station: str | Sequence[str], kind: str | Sequence[str], values: float | Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | Sequence[float], sigma: float | Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | Sequence[float], *, count: float | Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | Sequence[float] = ..., uplink: str | Sequence[str] | None = ...) -> None:
+    def __init__(self, *, wavelength: float, pressure: float, temperature: float, humidity: float) -> None:
         """
-        One measurement an epoch. `station`, `kind`, `sigma` (the standard deviation, in the value's unit) and `count` are one for all, or one an epoch; `uplink` names the station that sent the signal up where it is not the one that received it.
+        `wavelength` [um] (0.532 a green laser's), `pressure` [hPa], `temperature` [K] and relative `humidity` [%] at the station.
+        """
+
+    @property
+    def wavelength(self) -> float:
+        """[um]"""
+
+    @wavelength.setter
+    def wavelength(self, arg: float, /) -> None: ...
+
+    @property
+    def pressure(self) -> float:
+        """[hPa]"""
+
+    @pressure.setter
+    def pressure(self, arg: float, /) -> None: ...
+
+    @property
+    def temperature(self) -> float:
+        """[K]"""
+
+    @temperature.setter
+    def temperature(self, arg: float, /) -> None: ...
+
+    @property
+    def humidity(self) -> float:
+        """Relative [%]."""
+
+    @humidity.setter
+    def humidity(self, arg: float, /) -> None: ...
+
+    def __repr__(self) -> str: ...
+
+    def __copy__(self) -> LaserLight: ...
+
+    def __deepcopy__(self, memo: object) -> LaserLight: ...
+
+class Tracking:
+    """
+    Measurements of a spacecraft by ground stations, each at the epoch its signal was received: 'range' (two-way: half the way up and down) and 'range_one_way' (the way down) [km]; 'range_rate', the mean rate of the two-way range over the `count` seconds that end at the epoch, or the instant's with a count of 0 [km/s]; 'azimuth' (from north towards east) and 'elevation' [rad]; 'laser_range', a two-way range by light [km]. The stations are a universe's, by name. `a + b` joins two.
+    """
+
+    def __init__(self, epochs: Sequence[lunorbit._lunorbit.Epoch | str], station: str | Sequence[str], kind: str | Sequence[str], values: float | Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | Sequence[float], sigma: float | Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | Sequence[float], *, count: float | Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | Sequence[float] = ..., uplink: str | Sequence[str] | None = ..., light: LaserLight | Sequence[LaserLight | None] | None = ...) -> None:
+        """
+        One measurement an epoch. `station`, `kind`, `sigma` (the standard deviation, in the value's unit) and `count` are one for all, or one an epoch; `uplink` names the station that sent the signal up where it is not the one that received it; `light` (LaserLight) is the laser ranges' light and weather, which the air's delay needs.
         """
 
     @staticmethod
@@ -133,6 +177,20 @@ class Tracking:
         """The measurements of a station, of a kind, or of both."""
 
     def __repr__(self) -> str: ...
+
+    @staticmethod
+    def load_crd(path: str | os.PathLike, *, sigma: float, stations: Mapping[str, str] = ..., satellite: str | None = ..., centre_of_mass: float = ...) -> Tracking:
+        """
+        The laser ranges ('laser_range') of a Consolidated Laser Ranging Data file (CRD, versions 1 and 2), one a normal point, at their reception, with their light and the weather of their pass. `sigma`: their standard deviation [km], the models' share in it. `stations`: the universe's names of the stations taken, by pad number, {'7090': 'yarragadee'}; without it all are, named by their numbers. `satellite`: the one to take of several. `centre_of_mass` [km], added: how far the satellite's centre of mass is beyond what its reflectors answer from. Sessions that their station marks as suspect are left out, one sent again counts once.
+        """
+
+    @staticmethod
+    def read_crd(text: str, *, sigma: float, stations: Mapping[str, str] = ..., satellite: str | None = ..., centre_of_mass: float = ...) -> Tracking:
+        """As load_crd, from the file's text."""
+
+    @property
+    def light(self) -> list[LaserLight | None]:
+        """The laser ranges' light and weather; None for the other kinds."""
 
     def __copy__(self) -> Tracking: ...
 
@@ -270,7 +328,7 @@ def _orbit_states(orbit: Prediction) -> _OrbitStates:
 def _orbit_states(orbit: lunorbit._lunorbit._products.Oem, universe: lunorbit._lunorbit.universe.Universe) -> _OrbitStates:
     """An ephemeris message's."""
 
-def _simulate_tracking(orbit: _OrbitStates, universe: lunorbit._lunorbit.universe.Universe, stations: Sequence[str], epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, sigma: Mapping[str, float], count: float, biases: Sequence[Bias], troposphere: bool, seed: int) -> Tracking:
+def _simulate_tracking(orbit: _OrbitStates, universe: lunorbit._lunorbit.universe.Universe, stations: Sequence[str], epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, sigma: Mapping[str, float], count: float, biases: Sequence[Bias], troposphere: bool, station_tides: bool, light: LaserLight | None, seed: int) -> Tracking:
     """
     What the stations measure of an orbit: see lunorbit.od.simulate_tracking.
     """
@@ -697,9 +755,9 @@ def _impulse_epochs(orbit: OdResult) -> list[lunorbit._lunorbit.Epoch]:
 def _impulse_epochs(orbit: Prediction) -> list[lunorbit._lunorbit.Epoch]: ...
 
 @overload
-def estimate(universe: lunorbit._lunorbit.universe.Universe, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str | float, measurements: FixSet | Tracking | Sequence[FixSet | Tracking], *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., biases: Sequence[Bias] = ..., troposphere: bool = ..., x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_sigma: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_covariance: Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')] | None = ..., estimated: Sequence[Estimated | str] = ..., boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., manoeuvres: Sequence[Manoeuvre] = ..., segment_length: float | None = ..., use_velocities: bool = ..., edit: float = ..., max_iterations: int = ..., epsilon: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., max_step: float | None = ..., antenna: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimate_antenna: str = ..., antenna_sigma: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., edit_iterations: int = ..., edit_cap: float = ...) -> OdResult:
+def estimate(universe: lunorbit._lunorbit.universe.Universe, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str | float, measurements: FixSet | Tracking | Sequence[FixSet | Tracking], *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., biases: Sequence[Bias] = ..., troposphere: bool = ..., station_tides: bool = ..., x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_sigma: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_covariance: Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')] | None = ..., estimated: Sequence[Estimated | str] = ..., boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., manoeuvres: Sequence[Manoeuvre] = ..., segment_length: float | None = ..., use_velocities: bool = ..., edit: float = ..., max_iterations: int = ..., epsilon: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., max_step: float | None = ..., antenna: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimate_antenna: str = ..., antenna_sigma: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., edit_iterations: int = ..., edit_cap: float = ...) -> OdResult:
     """
-    Batch least-squares orbit determination over [start, end] in one of the universe's dynamics, `end` an epoch or a duration from `start` (seconds, or a text with its unit: '12 h'), from `measurements`: a receiver's fixes (FixSet), ground stations' tracking (Tracking), or a list of them. `dynamics` and `spacecraft` the universe's first where none is named, `mass` [kg] at `start`, needed where a term of the dynamics has one (drag, radiation pressure); the model is the one a flight of the universe flies in, and the universe needs earth_orientation. Estimated: x0, the state at `start` about the dynamics' centre in ICRF (default: from the fixes, initial_state; tracking alone needs it given), and the `estimated` parameters of the dynamics (names or Estimated; `mass` where a term has one), in segments split at `boundaries` or every `segment_length` seconds (x0_sigma: diagonal a priori sigmas, or x0_covariance: a full 6x6 a priori covariance); positions only unless use_velocities; fixes edited beyond `edit` times the median-scaled normalised residual (0: no editing), decided in the first `edit_iterations` linearisations after the first and then frozen, at most `edit_cap` of them; a tracking's by kind, decided again at the orbit found, up to three times, each with iterations of its own. From a first state far off tracking corrects the state alone until it is near, and a step that raises the residuals is halved. After max_iterations the last iterate is the result with `converged` false. method ('dop853' or 'stormer_cowell'), step, order, rtol and atol: the integrator. `antenna`: the fixes' offset from the centre of mass in the orbit's RTN axes [km], known; the letters of `estimate_antenna` ("RN": radial and cross-track) estimated from it, with `antenna_sigma` as a priori sigmas (the along-track component is barely observable: known, or with a sigma). `manoeuvres`: impulsive manoeuvres (Manoeuvre) at epochs inside the arc, applied as given or estimated. `biases`: the tracking's (Bias), by station and kind, applied as given or estimated. `troposphere`: the tracking is as the antennas measured it, the air's delay and bending in it, and both are modelled by the climate of each station's place and day; False: they were taken off it. The tracking is edited by kind, each with its own median.
+    Batch least-squares orbit determination over [start, end] in one of the universe's dynamics, `end` an epoch or a duration from `start` (seconds, or a text with its unit: '12 h'), from `measurements`: a receiver's fixes (FixSet), ground stations' tracking (Tracking), or a list of them. `dynamics` and `spacecraft` the universe's first where none is named, `mass` [kg] at `start`, needed where a term of the dynamics has one (drag, radiation pressure); the model is the one a flight of the universe flies in, and the universe needs earth_orientation. Estimated: x0, the state at `start` about the dynamics' centre in ICRF (default: from the fixes, initial_state; tracking alone needs it given), and the `estimated` parameters of the dynamics (names or Estimated; `mass` where a term has one), in segments split at `boundaries` or every `segment_length` seconds (x0_sigma: diagonal a priori sigmas, or x0_covariance: a full 6x6 a priori covariance); positions only unless use_velocities; fixes edited beyond `edit` times the median-scaled normalised residual (0: no editing), decided in the first `edit_iterations` linearisations after the first and then frozen, at most `edit_cap` of them; a tracking's by kind, decided again at the orbit found, up to three times, each with iterations of its own. From a first state far off tracking corrects the state alone until it is near, and a step that raises the residuals is halved. After max_iterations the last iterate is the result with `converged` false. method ('dop853' or 'stormer_cowell'), step, order, rtol and atol: the integrator. `antenna`: the fixes' offset from the centre of mass in the orbit's RTN axes [km], known; the letters of `estimate_antenna` ("RN": radial and cross-track) estimated from it, with `antenna_sigma` as a priori sigmas (the along-track component is barely observable: known, or with a sigma). `manoeuvres`: impulsive manoeuvres (Manoeuvre) at epochs inside the arc, applied as given or estimated. `biases`: the tracking's (Bias), by station and kind, applied as given or estimated. `troposphere`: the tracking is as the antennas measured it, the air's delay and bending in it, and both are modelled by the climate of each station's place and day; False: they were taken off it. `station_tides`: the stations move with the solid tide the Moon and the Sun raise, up to 0.4 m; the universe needs both and their ephemerides. The tracking is edited by kind, each with its own median.
     """
 
 @overload

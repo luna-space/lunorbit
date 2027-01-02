@@ -119,6 +119,11 @@ const TrackingReferences& references()
             {
                 row.m.uplink = index.at( sender );
             }
+            if ( row.m.kind == TrackingKind::LaserRange )
+            {
+                LaserLight& light = row.m.light.emplace();
+                s >> light.wavelength >> light.pressure >> light.temperature >> light.humidity;
+            }
             r.rows.push_back( row );
         }
         return r;
@@ -142,16 +147,19 @@ const tf::EarthOrientation& tracked_earth()
     return t;
 }
 
+// Alone, a laser's through the air, as the reference has it.
 Tracking one_measurement( const TrackingMeasurement& m )
 {
-    return { .stations = references().stations, .measurements = { m } };
+    return { .stations = references().stations,
+             .measurements = { m },
+             .troposphere = m.kind == TrackingKind::LaserRange };
 }
 
 } // namespace
 
 TEST_CASE( "tracking: range, range rate and angles against an independent light time", "[estimation][tracking]" )
 {
-    REQUIRE( references().rows.size() == 84 );
+    REQUIRE( references().rows.size() == 138 );
     std::map< std::string, double > worst;
     for ( const TrackingReference& r : references().rows )
     {
@@ -168,6 +176,7 @@ TEST_CASE( "tracking: range, range rate and angles against an independent light 
     // The Earth orientation's table is the limit: 2e-11 rad of its matrix (spec 0011 test 5), 0.1 mm of a station.
     CHECK( worst.at( "range" ) < 1e-7 ); // km
     CHECK( worst.at( "range_one_way" ) < 1e-7 );
+    CHECK( worst.at( "laser_range" ) < 1e-7 );
     CHECK( worst.at( "range_rate.count" ) < 1e-10 ); // km/s
     CHECK( worst.at( "range_rate" ) < 1e-10 );
     CHECK( worst.at( "azimuth" ) < 4e-11 ); // rad
@@ -250,6 +259,10 @@ TEST_CASE(
                                    .station = static_cast< std::size_t >( k / 5 ) % references().stations.size(),
                                    .kind = tracking_kinds[static_cast< std::size_t >( k ) % tracking_kinds.size()],
                                    .sigma = 1.0 };
+            if ( m.kind == TrackingKind::LaserRange )
+            {
+                m.light = LaserLight{ .wavelength = 0.532, .pressure = 985.0, .temperature = 281.0, .humidity = 60.0 };
+            }
             const auto value = [&]( const TrackingMeasurement& of, bool troposphere )
             {
                 Tracking one = one_measurement( of );
@@ -269,10 +282,13 @@ TEST_CASE(
             const tf::Geodetic< double > place = references().stations[m.station].place;
             const Air air = climate( place.latitude, place.height, 10.0 + 60.0 * k / 86400.0 );
             INFO( tracking_kind_name( m.kind ) << " " << name << " at " << bare.elevation << ": " << added );
-            if ( m.kind == TrackingKind::Range || m.kind == TrackingKind::RangeOneWay )
+            if ( m.kind == TrackingKind::Range || m.kind == TrackingKind::RangeOneWay ||
+                 m.kind == TrackingKind::LaserRange )
             {
                 // The ways down and up leave the station within milliseconds of each other: one elevation.
-                const double delay = path_delay( air, std::sin( bare.elevation ) );
+                const double sine = std::sin( bare.elevation );
+                const double delay = m.light ? path_delay( optical_air( *m.light, place.latitude, place.height ), sine )
+                                             : path_delay( air, sine );
                 CHECK( delay > 2e-3 );
                 CHECK( std::fabs( added - delay ) < 3e-4 * delay );
             }
@@ -296,6 +312,95 @@ TEST_CASE(
         }
     }
     CHECK( std::ranges::all_of( seen, []( int n ) { return n > 5; } ) );
+}
+
+namespace
+{
+
+// The Moon and the Sun of the reference's day, near enough: still in ICRF.
+std::expected< std::array< TideRaiser, 2 >, Error > still_raisers( const Tdb& /*t*/ )
+{
+    return std::array{ TideRaiser{ .position = Vec3d{ -323000.0, -190000.0, -80000.0 }, .mass_ratio = 0.0123000371 },
+                       TideRaiser{ .position = Vec3d{ 4.9e7, -1.27e8, -5.5e7 }, .mass_ratio = 332946.0482 } };
+}
+
+} // namespace
+
+TEST_CASE( "tracking: stations that move with the solid tide", "[estimation][tracking]" )
+{
+    const auto view = tracked_earth().view();
+    double largest = 0.0;
+    for ( const TrackingReference& r : references().rows )
+    {
+        const StateAt at = states_of( references().orbits.at( r.orbit ) );
+        Tracking t = one_measurement( r.m );
+        t.station_tides = true;
+        CHECK( tracking_value( t, 0, view, at ).error().message.contains( "the Moon and the Sun" ) );
+        const auto moved = tracking_value( t, 0, view, at, still_raisers ).value();
+        // The stations put where the tide at reception moves them: a count began where the tide was then.
+        const auto tide = [&]( const Vec3d& station, const Tdb& when )
+        {
+            const Mat3d to_itrf = tf::itrf_to_icrf( view, when ).value().r.transpose();
+            Vec3d by = Vec3d::Zero();
+            for ( const TideRaiser& b : still_raisers( when ).value() )
+            {
+                by += solid_tide_displacement(
+                    station, { .position = to_itrf * b.position, .mass_ratio = b.mass_ratio } );
+            }
+            return by;
+        };
+        Tracking by_hand = one_measurement( r.m );
+        double went = 0.0; // km/s
+        for ( TrackingStation& s : by_hand.stations )
+        {
+            const Vec3d by = tide( s.position, r.m.epoch );
+            if ( r.m.count > 0.0 )
+            {
+                const Vec3d before = tide( s.position, r.m.epoch + tf::Duration::nearest( -r.m.count ).value() );
+                went = std::max( went, ( by - before ).norm() / r.m.count );
+            }
+            s.position += by;
+            largest = std::max( largest, by.norm() );
+        }
+        const auto h = tracking_value( by_hand, 0, view, at ).value();
+        INFO( tracking_kind_name( r.m.kind ) << " " << r.orbit << " count " << r.m.count );
+        CHECK( std::fabs( tracking_residual( r.m.kind, moved.value, h.value ) ) < went + 1e-9 ); // km, rad, km/s
+    }
+    CHECK( largest > 1e-4 ); // km
+    CHECK( largest < 5e-4 );
+}
+
+TEST_CASE( "tracking: a campaign of laser ranges, in the weather given", "[estimation][tracking]" )
+{
+    const StateAt at = states_of( references().orbits.at( "mid" ) );
+    std::vector< Tdb > epochs;
+    for ( int k = 0; k <= 2880; ++k )
+    {
+        epochs.push_back( tracked_epoch( tracked_start + 30.0 * k ) );
+    }
+    auto stations = references().stations;
+    for ( TrackingStation& s : stations )
+    {
+        s.mask = 20.0 * std::numbers::pi / 180.0;
+    }
+    TrackingNoise noise{ .troposphere = true, .station_tides = true };
+    noise.sigma[static_cast< std::size_t >( TrackingKind::LaserRange )] = 1e-5;
+    const auto simulated = [&]( const TrackingNoise& n )
+    { return simulate_tracking( stations, epochs, tracked_earth().view(), epochs[0], at, n, 3, still_raisers ); };
+    CHECK( simulated( noise ).error().message.contains( "wavelength" ) );
+    noise.light = LaserLight{ .wavelength = 0.532, .pressure = 985.0, .temperature = 281.0, .humidity = 60.0 };
+    const auto campaign = simulated( noise ).value();
+    CHECK( campaign.station_tides );
+    REQUIRE( campaign.measurements.size() > 200 );
+    double squares = 0.0;
+    for ( std::size_t i = 0; i < campaign.measurements.size(); ++i )
+    {
+        const TrackingMeasurement& m = campaign.measurements[i];
+        REQUIRE( m.light );
+        const auto h = tracking_value( campaign, i, tracked_earth().view(), at, still_raisers ).value();
+        squares += std::pow( ( m.value - h.value ) / m.sigma, 2 );
+    }
+    CHECK( std::fabs( squares / static_cast< double >( campaign.measurements.size() ) - 1.0 ) < 0.3 );
 }
 
 TEST_CASE( "tracking: a campaign simulated is what the stations see, with the noise asked", "[estimation][tracking]" )
@@ -405,6 +510,18 @@ TEST_CASE( "tracking: a campaign's faults are named", "[estimation][tracking]" )
     m = good;
     m.count = 10.0; // a range has none
     CHECK( message( m ).contains( "count" ) );
+    m = good;
+    m.light = LaserLight{ .wavelength = 0.532, .pressure = 985.0, .temperature = 281.0, .humidity = 60.0 };
+    CHECK( message( m ).contains( "a laser range's" ) );
+    m.kind = TrackingKind::LaserRange;
+    CHECK( message( m ).empty() );
+    m.light->wavelength = 532.0;
+    CHECK( message( m ).contains( "um" ) );
+    m.light->wavelength = 0.532;
+    m.light->temperature = 8.0;
+    CHECK( message( m ).contains( "none on the ground" ) );
+    m.light.reset();
+    CHECK( message( m ).contains( "the weather at the station" ) );
 }
 
 } // namespace lunorbit_unity_id

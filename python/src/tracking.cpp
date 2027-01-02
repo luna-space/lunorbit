@@ -31,8 +31,11 @@
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 
+#include "lunorbit/estimation/host/crd.hpp"
+#include "lunorbit/estimation/host/laser.hpp"
 #include "lunorbit/estimation/host/od.hpp"
 #include "lunorbit/estimation/host/tdm.hpp"
+#include "lunorbit/estimation/host/tide_raisers.hpp"
 #include "lunorbit/host/config/suggest.hpp"
 #include "lunorbit/host/error.hpp"
 #include "lunorbit/math/eigen.hpp"
@@ -143,6 +146,7 @@ using TdbEpochs = EpochList< tf::TimeScale::TDB >;
 using Names = std::variant< std::string, std::vector< std::string > >;
 using Numbers = std::variant< double, Eigen::VectorXd, std::vector< double > >;
 using Flags = Eigen::Array< bool, Eigen::Dynamic, 1 >;
+using Lights = std::variant< est::LaserLight, std::vector< std::optional< est::LaserLight > > >;
 
 est::TrackingKind kind_named( const std::string& name )
 {
@@ -202,9 +206,24 @@ void check_length( const std::variant< One, Many... >& column, std::size_t n, co
     }
 }
 
+// The light of a laser's i-th measurement: one given for all is the laser ranges' alone.
+std::optional< est::LaserLight > light_at(
+    const std::optional< Lights >& column, std::size_t i, est::TrackingKind kind )
+{
+    if ( !column )
+    {
+        return std::nullopt;
+    }
+    if ( const auto* const one = std::get_if< est::LaserLight >( &*column ) )
+    {
+        return kind == est::TrackingKind::LaserRange ? std::optional{ *one } : std::nullopt;
+    }
+    return std::get< std::vector< std::optional< est::LaserLight > > >( *column )[i];
+}
+
 PyTracking tracking_of(
     const TdbEpochs& epochs, const Names& station, const Names& kind, const Numbers& values, const Numbers& sigma,
-    const Numbers& count, const std::optional< Names >& uplink )
+    const Numbers& count, const std::optional< Names >& uplink, const std::optional< Lights >& light )
 {
     const std::size_t n = epochs.epochs.size();
     check_length( station, n, "station" );
@@ -216,6 +235,10 @@ PyTracking tracking_of(
     {
         check_length( *uplink, n, "uplink" );
     }
+    if ( light )
+    {
+        check_length( *light, n, "light" );
+    }
     PyTracking out;
     for ( std::size_t i = 0; i < n; ++i )
     {
@@ -225,6 +248,7 @@ PyTracking tracking_of(
                                     .value = number_at( values, i ),
                                     .sigma = number_at( sigma, i ) };
         m.count = m.kind == est::TrackingKind::RangeRate ? number_at( count, i ) : 0.0;
+        m.light = light_at( light, i, m.kind );
         if ( uplink )
         {
             m.uplink = out.number( text_at( *uplink, i ) );
@@ -295,6 +319,11 @@ est::TdmSettings tdm_settings(
 PyTracking of_message( est::TdmTracking t )
 {
     return { .stations = std::move( t.stations ), .measured = std::move( t.measurements ) };
+}
+
+PyTracking of_points( est::CrdRanges r )
+{
+    return { .stations = std::move( r.stations ), .measured = std::move( r.measurements ) };
 }
 
 // The measurements that `keep` takes, the stations those they name.
@@ -381,6 +410,97 @@ void bind_value_copies( nb::class_< T >& c )
     c.def( "__deepcopy__", []( const T& v, const nb::handle& /*memo*/ ) { return T{ v }; }, "memo"_a );
 }
 
+void bind_light( nb::module_& od )
+{
+    nb::class_< est::LaserLight > light(
+        od, "LaserLight",
+        "A laser's light and the air it goes into, as the station measures it: what the air's delay of a 'laser_range' "
+        "is computed from." );
+    light
+        .def(
+            "__init__",
+            []( est::LaserLight* self, double wavelength, double pressure, double temperature, double humidity )
+            {
+                new ( self ) est::LaserLight{
+                    .wavelength = wavelength, .pressure = pressure, .temperature = temperature, .humidity = humidity
+                };
+            },
+            nb::kw_only(), "wavelength"_a, "pressure"_a, "temperature"_a, "humidity"_a,
+            "`wavelength` [um] (0.532 a green laser's), `pressure` [hPa], `temperature` [K] and relative `humidity` "
+            "[%] at the station." )
+        .def_rw( "wavelength", &est::LaserLight::wavelength, "[um]" )
+        .def_rw( "pressure", &est::LaserLight::pressure, "[hPa]" )
+        .def_rw( "temperature", &est::LaserLight::temperature, "[K]" )
+        .def_rw( "humidity", &est::LaserLight::humidity, "Relative [%]." )
+        .def(
+            "__repr__",
+            []( const est::LaserLight& l )
+            {
+                return std::format(
+                    "LaserLight(wavelength={:.6g}, pressure={:.6g}, temperature={:.6g}, humidity={:.4g})", l.wavelength,
+                    l.pressure, l.temperature, l.humidity );
+            } );
+    bind_value_copies( light );
+}
+
+// The laser ranges of a file or of its text.
+void bind_points( nb::class_< PyTracking >& tracking )
+{
+    const auto settings = []( double sigma, std::map< std::string, std::string > stations,
+                              const std::optional< std::string >& satellite, double centre_of_mass )
+    {
+        return est::CrdSettings{ .sigma = sigma,
+                                 .stations = std::move( stations ),
+                                 .satellite = satellite.value_or( "" ),
+                                 .centre_of_mass = centre_of_mass };
+    };
+    tracking
+        .def_static(
+            "load_crd",
+            [settings](
+                const std::filesystem::path& path, double sigma, std::map< std::string, std::string > stations,
+                const std::optional< std::string >& satellite, double centre_of_mass )
+            {
+                const nb::gil_scoped_release release;
+                return of_points( unwrap(
+                    est::read_crd( path, settings( sigma, std::move( stations ), satellite, centre_of_mass ) ) ) );
+            },
+            "path"_a, nb::kw_only(), "sigma"_a, "stations"_a = std::map< std::string, std::string >{},
+            "satellite"_a = nb::none(), "centre_of_mass"_a = 0.0,
+            "The laser ranges ('laser_range') of a Consolidated Laser Ranging Data file (CRD, versions 1 and 2), one a "
+            "normal point, at their reception, with their light and the weather of their pass. `sigma`: their standard "
+            "deviation [km], the models' share in it. `stations`: the universe's names of the stations taken, by pad "
+            "number, {'7090': 'yarragadee'}; without it all are, named by their numbers. `satellite`: the one to take "
+            "of several. `centre_of_mass` [km], added: how far the satellite's centre of mass is beyond what its "
+            "reflectors answer from. Sessions that their station marks as suspect are left out, one sent again "
+            "counts once." )
+        .def_static(
+            "read_crd",
+            [settings](
+                const std::string& text, double sigma, std::map< std::string, std::string > stations,
+                const std::optional< std::string >& satellite, double centre_of_mass )
+            {
+                const nb::gil_scoped_release release;
+                return of_points( unwrap(
+                    est::parse_crd( text, settings( sigma, std::move( stations ), satellite, centre_of_mass ) ) ) );
+            },
+            "text"_a, nb::kw_only(), "sigma"_a, "stations"_a = std::map< std::string, std::string >{},
+            "satellite"_a = nb::none(), "centre_of_mass"_a = 0.0, "As load_crd, from the file's text." )
+        .def_prop_ro(
+            "light",
+            []( const PyTracking& t )
+            {
+                std::vector< std::optional< est::LaserLight > > out;
+                out.reserve( t.measured.size() );
+                for ( const est::TrackingMeasurement& m : t.measured )
+                {
+                    out.push_back( m.light );
+                }
+                return out;
+            },
+            "The laser ranges' light and weather; None for the other kinds." );
+}
+
 void bind_measurements( nb::module_& od )
 {
     nb::class_< PyTracking > tracking(
@@ -388,20 +508,21 @@ void bind_measurements( nb::module_& od )
         "Measurements of a spacecraft by ground stations, each at the epoch its signal was received: 'range' (two-way: "
         "half the way up and down) and 'range_one_way' (the way down) [km]; 'range_rate', the mean rate of the "
         "two-way range over the `count` seconds that end at the epoch, or the instant's with a count of 0 [km/s]; "
-        "'azimuth' (from north towards east) and 'elevation' [rad]. The stations are a universe's, by name. `a + b` "
-        "joins two." );
+        "'azimuth' (from north towards east) and 'elevation' [rad]; 'laser_range', a two-way range by light [km]. The "
+        "stations are a universe's, by name. `a + b` joins two." );
     tracking
         .def(
             "__init__",
             []( PyTracking* self, const TdbEpochs& epochs, const Names& station, const Names& kind,
-                const Numbers& values, const Numbers& sigma, const Numbers& count,
-                const std::optional< Names >& uplink )
-            { new ( self ) PyTracking{ tracking_of( epochs, station, kind, values, sigma, count, uplink ) }; },
+                const Numbers& values, const Numbers& sigma, const Numbers& count, const std::optional< Names >& uplink,
+                const std::optional< Lights >& light )
+            { new ( self ) PyTracking{ tracking_of( epochs, station, kind, values, sigma, count, uplink, light ) }; },
             "epochs"_a, "station"_a, "kind"_a, "values"_a, "sigma"_a, nb::kw_only(), "count"_a = 0.0,
-            "uplink"_a = nb::none(),
+            "uplink"_a = nb::none(), "light"_a = nb::none(),
             "One measurement an epoch. `station`, `kind`, `sigma` (the standard deviation, in the value's unit) and "
             "`count` are one for all, or one an epoch; `uplink` names the station that sent the signal up where it is "
-            "not the one that received it." )
+            "not the one that received it; `light` (LaserLight) is the laser ranges' light and weather, which the "
+            "air's delay needs." )
         .def_static(
             "load",
             []( const std::filesystem::path& path, const std::map< std::string, double >& sigma,
@@ -565,6 +686,7 @@ void bind_measurements( nb::module_& od )
                     brief_text( in_scale( python_epoch( first->epoch ), Scale::UTC ) ),
                     brief_text( in_scale( python_epoch( last->epoch ), Scale::UTC ) ) );
             } );
+    bind_points( tracking );
     bind_value_copies( tracking );
 }
 
@@ -787,21 +909,30 @@ void bind_simulator( nb::module_& od )
         "_simulate_tracking",
         []( const PyOrbitStates& orbit, const UniverseArg& universe, const std::vector< std::string >& stations,
             const TdbEpochs& epochs, const std::map< std::string, double >& sigma, double count,
-            const std::vector< PyBias >& biases, bool troposphere, std::uint64_t seed )
+            const std::vector< PyBias >& biases, bool troposphere, bool station_tides,
+            const std::optional< est::LaserLight >& light, std::uint64_t seed )
         {
             const nb::gil_scoped_release release;
             const PyTracking named = named_stations( stations );
-            est::TrackingNoise noise{ .sigma = {}, .count = count, .troposphere = troposphere };
+            est::TrackingNoise noise{
+                .sigma = {}, .count = count, .troposphere = troposphere, .station_tides = station_tides, .light = light
+            };
             if ( sigma.empty() )
             {
                 fail( "`sigma` names no kind to measure: {'range': 5e-3}" );
             }
             noise.sigma = sigmas( sigma );
             const auto model = axes_model_of( universe );
+            est::TideRaisersAt raisers;
+            if ( station_tides && !epochs.epochs.empty() )
+            {
+                const auto [first, last] = std::ranges::minmax( epochs.epochs );
+                raisers = unwrap( est::tide_raisers( *universe, std::max( first, orbit.start ), last, universe.kept ) );
+            }
             est::Tracking campaign = unwrap(
                 est::simulate_tracking(
                     placed_tracking( named, *universe ).stations, epochs.epochs, model->earth_orientation(),
-                    orbit.start, orbit.at, noise, seed ) );
+                    orbit.start, orbit.at, noise, seed, raisers ) );
             for ( const est::TrackingBias& b : placed_biases( biases, named ) )
             {
                 if ( !std::isfinite( b.value ) )
@@ -816,7 +947,8 @@ void bind_simulator( nb::module_& od )
             return PyTracking{ .stations = stations, .measured = std::move( campaign.measurements ) };
         },
         "orbit"_a, "universe"_a, "stations"_a, "epochs"_a, nb::kw_only(), "sigma"_a, "count"_a, "biases"_a,
-        "troposphere"_a, "seed"_a, "What the stations measure of an orbit: see lunorbit.od.simulate_tracking." );
+        "troposphere"_a, "station_tides"_a, "light"_a.none(), "seed"_a,
+        "What the stations measure of an orbit: see lunorbit.od.simulate_tracking." );
 }
 
 } // namespace
@@ -824,6 +956,7 @@ void bind_simulator( nb::module_& od )
 
 void bind_tracking( nb::module_& od )
 {
+    lunorbit_unity_id::bind_light( od );
     lunorbit_unity_id::bind_measurements( od );
     lunorbit_unity_id::bind_bias( od );
     lunorbit_unity_id::bind_fit( od );

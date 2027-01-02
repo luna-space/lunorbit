@@ -187,6 +187,7 @@ lunorbit.od:
   FixSet: od
   Fixes: od
   Iteration: od
+  LaserLight: od
   Manoeuvre: od
   ManoeuvreDescription: od
   ManoeuvreResult: od

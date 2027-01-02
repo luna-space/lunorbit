@@ -8,7 +8,7 @@ lunorbit_add_component(estimation)
 target_link_libraries(lunorbit_estimation INTERFACE lunorbit::problem_host)
 # The entry points of fixed types compiled once (ADR-0033): the documents' readers, writers and schemas, the fixes,
 # the estimate, the prediction and the orbit product, the runs and the plans' runs.
-lunorbit_add_host_library(estimation SOURCES src/run_config.cpp src/plan_config.cpp src/od.cpp src/tracking.cpp src/troposphere.cpp src/tdm.cpp src/run.cpp src/plan_run.cpp)
+lunorbit_add_host_library(estimation SOURCES src/run_config.cpp src/plan_config.cpp src/od.cpp src/tracking.cpp src/troposphere.cpp src/laser.cpp src/tide_raisers.cpp src/tdm.cpp src/crd.cpp src/run.cpp src/plan_run.cpp)
 # The runs record the version that wrote their documents (run.hpp).
 target_compile_definitions(lunorbit_estimation_host PRIVATE LUNORBIT_VERSION="${PROJECT_VERSION}")
 

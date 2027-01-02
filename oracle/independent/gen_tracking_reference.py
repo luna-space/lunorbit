@@ -4,14 +4,17 @@
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Reference data for tracking from ground stations (spec 0043 test 1).
 
-Writes data/tracking_reference.txt: two orbits about the Earth as Keplerian elements at an epoch (a near-polar LEO and
-a geosynchronous one), three stations, and for epochs of reception t, whether or not the station could see the
-spacecraft (the equations do not care), a line a measurement:
+Writes data/tracking_reference.txt: two orbits about the Earth as Keplerian elements at an epoch (a near-polar LEO, a
+geosynchronous one and one 5900 km high), three stations, and for epochs of reception t, whether or not the station
+could see the spacecraft (the equations do not care), a line a measurement:
 
     KIND ORBIT RECEIVER SENDER t COUNT VALUE
 
 range (two-way, half the way up and down), range_one_way [km], range_rate (the mean rate of the two-way range over a
-count that ends at t, or the instant's where the count is 0) [km/s], azimuth and elevation [rad].
+count that ends at t, or the instant's where the count is 0) [km/s], azimuth and elevation [rad]; the ranges and their
+rates with the light's delay by the Earth's field (2 gm / c^2 ln( ( r1 + r2 + d ) / ( r1 + r2 - d ) ) a leg). Where the
+spacecraft is above 10 degrees, also laser_range, through the air of light too, with the wavelength [um], the pressure
+[hPa], the temperature [K] and the humidity [%] behind the value.
 
 Independent of lunorbit: Kepler's equation and the light times in mpmath at 30 digits, each light time iterated to a
 fixed point (lunorbit takes Newton's steps); the stations' ITRF positions from ERFA's eraGd2gc; ICRF from ERFA's IAU
@@ -30,6 +33,7 @@ import mpmath as mp
 import numpy as np
 
 from gen_earth_orientation_reference import EXCERPTS, eop_at, read_excerpt, tdb_minus_tt
+from gen_laser_reference import mapping, vapour_pressure, zenith
 
 mp.mp.dps = 30
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,6 +51,7 @@ STATIONS = {  # deg, deg, km
 ORBITS = {  # a [km], e, i, node, argument of perigee, mean anomaly at T0 [deg]
     "leo": (6878.137, 0.001, 97.4, 30.0, 25.0, 10.0),
     "geo": (42164.2, 0.02, 3.0, 120.0, 40.0, 75.0),
+    "mid": (12270.0, 0.004, 109.8, 200.0, 250.0, 20.0),
 }
 
 
@@ -101,9 +106,42 @@ def legs(rows, elements, receiver, sender, dt):
     return down, up, r, s
 
 
+def field(a, b):
+    """How much longer light takes from a to b by the Earth's field [km]."""
+    zero = mp.matrix([0, 0, 0])
+    far, way = distance(a, zero) + distance(b, zero), distance(a, b)
+    return 2 * GM / C**2 * mp.log((far + way) / (far - way))
+
+
 def two_way(rows, elements, receiver, sender, dt):
-    down, up, _, _ = legs(rows, elements, receiver, sender, dt)
-    return C * (down + up) / 2
+    down, up, r, s = legs(rows, elements, receiver, sender, dt)
+    sent = rotation(rows, dt - down - up) * sender
+    return (C * (down + up) + field(r, s) + field(r, sent)) / 2
+
+
+def sine_of_elevation(rows, dt, r, place, station):
+    """Over the plane across the ellipsoid's normal at the station."""
+    lat, lon, _ = (mp.mpf(math.radians(v)) for v in STATIONS[station])
+    turn = rotation(rows, dt)
+    away = turn.T * (r - turn * place)
+    normal = [mp.cos(lat) * mp.cos(lon), mp.cos(lat) * mp.sin(lon), mp.sin(lat)]
+    return sum(n * a for n, a in zip(normal, away)) / mp.sqrt(sum(a * a for a in away))
+
+
+LIGHT = tuple(mp.mpf(x) for x in ("0.532", "985.5", "279.15", "65"))  # um, hPa, K, %
+
+
+def laser_range(rows, elements, place, station, dt):
+    """Half the way up and down through the field and the air of light; None below 10 degrees."""
+    down, up, r, _ = legs(rows, elements, place, place, dt)
+    sines = [sine_of_elevation(rows, at, r, place, station) for at in (dt, dt - down - up)]
+    if min(sines) < mp.sin(mp.radians(10)):
+        return None
+    lat, metres = mp.mpf(math.radians(STATIONS[station][0])), 1000 * mp.mpf(STATIONS[station][2])
+    um, p, t, humidity = LIGHT
+    above = zenith(um, p, vapour_pressure(p, t, humidity), lat, metres) / 1000
+    air = sum(above * mapping(t, lat, metres, sine) for sine in sines)
+    return two_way(rows, elements, place, place, dt) + air / 2
 
 
 def main():
@@ -129,7 +167,7 @@ def main():
                 return two_way(rows, elements, places[receiver], places[sender], at)
 
             line("range", 0.0, rho(dt), sender)
-            line("range_one_way", 0.0, C * down, "-")
+            line("range_one_way", 0.0, C * down + field(r, s), "-")
             for count in (60.0, 10.0):
                 line("range_rate", count, (rho(dt) - rho(dt - count)) / count, sender)
             # Central differences at 8, 4, 2, 1 s, extrapolated.
@@ -145,6 +183,18 @@ def main():
             up = mp.cos(lat) * (mp.cos(lon) * away[0] + mp.sin(lon) * away[1]) + mp.sin(lat) * away[2]
             line("azimuth", 0.0, mp.atan2(east, north) % (2 * mp.pi), "-")
             line("elevation", 0.0, mp.atan2(up, mp.sqrt(east**2 + north**2)), "-")
+        seen = 0
+        for k in range(1440):  # each minute a station, until six are seen
+            station = list(STATIONS)[k % 3]
+            dt = mp.mpf(60 * k) + mp.mpf(0.5)
+            value = laser_range(rows, elements, places[station], station, dt)
+            if value is not None and seen < 6:
+                seen += 1
+                weather = " ".join(mp.nstr(x, 10) for x in LIGHT)
+                at = f"{T0 + float(dt)!r} 0.0 {mp.nstr(value, 20)}"
+                lines.append(f"laser_range {orbit} {station} {station} {at} {weather}\n")
+            if seen == 6:
+                break
     out = os.path.join(DATA, "tracking_reference.txt")
     with open(out, "w") as f:
         f.writelines(lines)

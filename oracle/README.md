@@ -19,7 +19,7 @@ Nothing here is linked into lunorbit; the tests read the data files alone.
   light times iterated, the rates by differences).
 - **mpmath** (30 digits or more): gravity in spherical harmonics, drag, radiation pressure and the shadows, the
   anomalies, the low-thrust law's rates and their average over a revolution, a ray traced through the air for the
-  troposphere's delay and bending.
+  troposphere's delay and bending, the laser ranges' air, the light's delay by the Earth's field and the stations' tide.
 - **ERFA, CSPICE and mpmath together**: the drag and the radiation pressure of a whole model.
 - **NRL's NRLMSISE-00 Fortran**, compiled with gfortran: the atmosphere (lunorbit's is a translation of it).
 - **The `sgp4` package**: SGP4. **The `oem` package**: an orbit file that lunorbit wrote, read by another reader.
