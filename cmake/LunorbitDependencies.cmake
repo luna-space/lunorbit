@@ -26,7 +26,9 @@ function(lunorbit_fetch name sha256)
     set(_wrong "")
     foreach(_url IN LISTS _f_URLS)
         message(STATUS "Downloading ${name} (${_f_SIZE}) into oracle/cache from ${_url}")
-        file(DOWNLOAD "${_url}" "${_part}" STATUS _status ${_range} TLS_VERIFY ON INACTIVITY_TIMEOUT 60)
+        # A name of our own: the Internet Archive refuses a client that gives curl's.
+        file(DOWNLOAD "${_url}" "${_part}" STATUS _status ${_range} TLS_VERIFY ON INACTIVITY_TIMEOUT 60
+            HTTPHEADER "User-Agent: lunorbit-build")
         list(GET _status 0 _code)
         if(_code EQUAL 0)
             file(SHA256 "${_part}" _have)
