@@ -391,6 +391,39 @@ Against simulated fixes and tracking of low orbits:
 These test the estimator. With real measurements the forces, the receiver and the atmosphere on the signal's path set
 the accuracy, and the residuals by segment, station and kind show it.
 
+### Against real laser ranges
+
+The International Laser Ranging Service (ILRS) publishes what its stations measure, to a few millimetres, and the orbits
+that its analysis centres combine from it. Both satellites called LAGEOS, 5900 km up, over three days each from the
+stations' ranges alone:
+
+| Satellite, three days from | Ranges used | Left out | Residuals, RMS (median) | From the ILRS's orbit, RMS: radial | Along the track | Across |
+|---|---|---|---|---|---|---|
+| LAGEOS-1, 9 March 2026, 00:00 UTC | 717 | 39 | 20.3 (13.7) mm | 10 mm | 64 mm | 76 mm |
+| LAGEOS-2, 9 March 2026, 00:00 UTC | 591 | 14 | 19.0 (9.2) mm | 11 mm | 103 mm | 56 mm |
+| LAGEOS-1, 11 March 2026, 12:00 UTC | 682 | 27 | 22.4 (14.6) mm | 14 mm | 54 mm | 68 mm |
+| LAGEOS-2, 11 March 2026, 12:00 UTC | 439 | 8 | 19.8 (9.7) mm | 13 mm | 74 mm | 52 mm |
+
+The forces are EIGEN-5C to degree 30, the solid tides, the Moon, the Sun and Venus, the radiation pressure, and a constant
+and a once-per-revolution acceleration. The stations' places, their known biases and the satellites' centres of mass are
+the ILRS's. Without the stations' tide the first arc's residuals are 28.9 mm, without the air 2.9 m. Ranges alone
+hardly hold the orbit's turn about the Earth's axis, which is part of the 5 to 10 cm along and across the track. The
+ocean's tides and the Earth's rotation within a day are not modelled.
+
+The Moon carries five reflectors. The ranges to them from Grasse, Wettzell and Matera of January to March 2026 test what
+[another body](#about-another-body) brings, each reflector's three coordinates being fitted:
+
+| Reflector | Ranges | RMS | RMS with the plain difference of the ephemerides |
+|---|---|---|---|
+| Apollo 11 | 21 | 2.2 cm | 16.4 cm |
+| Apollo 14 | 21 | 2.7 cm | 15.5 cm |
+| Apollo 15 | 71 | 4.0 cm | 38.5 cm |
+| Luna 17 | 21 | 2.8 cm | 23.5 cm |
+| Luna 21 | 20 | 1.8 cm | 14.3 cm |
+
+The plain difference is also 10 to 11 m short on the mean, before the fit. The scripts of both are in the repository's
+folder `oracle/slr`; [the page on the oracles](../../oracle/README.md#against-real-laser-ranges) says how to run them.
+
 ## Limits
 
 - A receiver's measurements are its navigation fixes: no pseudoranges or carrier phases, and no receiver clock.
@@ -421,5 +454,7 @@ the accuracy, and the residuals by segment, station and kind show it.
   version SP3-d, International GNSS Service, 2016.
 - G. H. Kaplan, *The IAU Resolutions on Astronomical Reference Systems, Time Scales, and Earth Rotation Models*,
   United States Naval Observatory Circular 179, 2005.
+- M. R. Pearlman et al., "The ILRS: approaching 20 years and planning for the future", *Journal of Geodesy* 93, 2019,
+  pp. 2161–2180.
 - G. Petit, B. Luzum (eds.), *IERS Conventions (2010)*, IERS Technical Note 36, 2010 (ITRF and its rotation to the
   celestial axes).

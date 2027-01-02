@@ -7,6 +7,7 @@ Nothing here is linked into lunorbit; the tests read the data files alone.
 |---|---|
 | `independent/` | the generators (`gen_*_reference.py`) and the checks by independent readers (`check_*.py`) |
 | `independent/data/` | what the generators wrote: the files the tests read |
+| `slr/` | checks against real laser ranges: LAGEOS' orbit and the reflectors on the Moon (below) |
 | `cache/` | downloaded kernels and data, not in version control: the build fetches what the tests need, each file with its checksum (`cmake/LunorbitDependencies.cmake`) |
 
 ## What the references are made with
@@ -27,6 +28,23 @@ Nothing here is linked into lunorbit; the tests read the data files alone.
 
 Each generator's docstring says what it computes and with what, which test reads its file, how to run it and how
 long it takes.
+
+## Against real laser ranges
+
+The references above test the equations. `slr/` tests the whole against measurements of the International Laser Ranging
+Service, from the repository's root and with the Python module built:
+
+```
+python3 -I oracle/slr/fetch.py
+PYTHONPATH=build/gate/python .venv-python/bin/python oracle/slr/lageos_od.py --satellite 1
+PYTHONPATH=build/gate/python .venv-python/bin/python oracle/slr/llr.py
+```
+
+`fetch.py` downloads the data (4 MB) into `cache/slr/`, each file by its checksum. `lageos_od.py` determines the orbit
+of a LAGEOS satellite over three days and sets it against the combined orbit of the ILRS; its results are in
+`slr/results_lageos_2026-03.json`. `llr.py` computes the ranges to the five reflectors on the Moon, and fails where
+more than 5 cm are left. Each takes seconds; neither is part of the tests, which use no measurements. What they give is
+on [the methods' page](../docs/methods/orbit-determination.md#against-real-laser-ranges).
 
 ## The environment
 

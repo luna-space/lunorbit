@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
+# not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The dynamics of LAGEOS: EIGEN-5C to degree 30, the solid tides, the Moon, the Sun and Venus, radiation pressure,
+# and what an empirical acceleration once a revolution may take up. No ocean tides.
+schema_version: 1
+kind: universe
+name: lageos
+constants:
+  - oracle/cache/gm_de440.tpc
+  - oracle/cache/pck00011.tpc
+ephemerides:
+  - oracle/cache/de440s.bsp
+earth_orientation:
+  precession_nutation:
+    - oracle/cache/tab5.2a.txt
+    - oracle/cache/tab5.2b.txt
+    - oracle/cache/tab5.2d.txt
+  eop: oracle/independent/data/finals2000A_2026.txt
+bodies:
+  - name: Earth
+    gm: 398600.4415 km^3/s^2
+    shape:
+      equatorial_radius: 6378.137 km
+      flattening: 0.0033528106647474805
+  - name: Moon
+  - name: Sun
+  - name: Venus
+spacecraft:
+  - name: lageos
+axes:
+  - name: itrf
+    type: body_fixed
+    body: Earth
+dynamics:
+  - name: lageos
+    center: Earth
+    span:
+      start: 2026-03-07T00:00:00 TDB
+      end: 2026-03-16T00:00:00 TDB
+    parameters:
+      - name: Cr
+        value: 1.13
+      - name: aT
+        value: 0
+      - name: cT
+        value: 0
+      - name: sT
+        value: 0
+      - name: cN
+        value: 0
+      - name: sN
+        value: 0
+    forces:
+      - type: point_mass
+        body: Earth
+      - type: spherical_harmonics
+        body: Earth
+        field: oracle/cache/EIGEN-5C.gfc
+        degree: 30
+        order: 30
+      - type: solid_tides
+        body: Earth
+        bodies:
+          - Moon
+          - Sun
+      - type: third_body
+        body: Moon
+      - type: third_body
+        body: Sun
+      - type: third_body
+        body: Venus
+      - type: solar_radiation_pressure
+        body: Sun
+        scale: Cr
+        area: 0.2827 m^2
+        cr: 1
+        occulters:
+          - Earth
+      - type: empirical
+        body: Earth
+        along_track: aT
+        along_track_cos: cT
+        along_track_sin: sT
+        cross_track_cos: cN
+        cross_track_sin: sN

@@ -62,6 +62,11 @@ _IERS = "https://iers-conventions.obspm.fr/content/chapter5/additional_info"
 _OREKIT = (
     "https://raw.githubusercontent.com/CS-SI/Orekit/13.1/src/main/resources/assets/org/orekit/IERS-conventions/2010"
 )
+# ICGEM's file, byte for byte, as the Internet Archive kept it from there.
+_ARCHIVE = (
+    "https://web.archive.org/web/20200704232329id_/http://icgem.gfz-potsdam.de/getmodel/gfc/"
+    "fc51e0803271a9355bd55be4eea2790049c50a2e0a96a2077503da1df7db3bd0"
+)
 
 #: The sets' names: what the Earth's universes of the guide name, what the Moon's add, the space weather of the
 #: NRLMSISE-00 atmosphere, and DE432s.
@@ -129,6 +134,7 @@ FILES = (
         "a32fb2d9a87500543f67b7965218e6e834f21b7e12c26875f57d909fa3861659",
         ("earth",),
         "The Earth's gravity field EIGEN-5C to degree 360 (GFZ and GRGS, from ICGEM; 4.8 MB)",
+        also=(f"{_ARCHIVE}/EIGEN-5C.gfc",),
     ),
     DataFile(
         "moon_pa_de440_200625.bpc",
@@ -212,7 +218,7 @@ def _download(url: str, target: pathlib.Path, first_bytes: int | None) -> None:
     if first_bytes is not None:
         headers["Range"] = f"bytes=0-{first_bytes - 1}"
     request = urllib.request.Request(url, headers=headers)  # noqa: S310  (https, checked above)
-    with urllib.request.urlopen(request, timeout=120) as response, target.open("wb") as out:  # noqa: S310
+    with urllib.request.urlopen(request, timeout=60) as response, target.open("wb") as out:  # noqa: S310
         if first_bytes is None:
             shutil.copyfileobj(response, out)
         else:

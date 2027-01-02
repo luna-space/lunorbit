@@ -215,10 +215,12 @@ if(LUNORBIT_BUILD_TESTS)
             https://iers-conventions.obspm.fr/content/chapter5/additional_info/${_name}
             https://raw.githubusercontent.com/CS-SI/Orekit/13.1/src/main/resources/assets/org/orekit/IERS-conventions/2010/${_name})
     endforeach()
-    # EIGEN-5C (GFZ/GRGS, degree 360, ICGEM format): the gravity field of the tests (spec 0012).
+    # EIGEN-5C (GFZ/GRGS, degree 360, ICGEM format): the gravity field of the tests (spec 0012), from ICGEM or, where its
+    # server does not answer, the same bytes as the Internet Archive kept them from there (slower: a minute or two).
     set(LUNORBIT_EIGEN5C "${_cache}/EIGEN-5C.gfc")
     lunorbit_fetch(EIGEN-5C.gfc a32fb2d9a87500543f67b7965218e6e834f21b7e12c26875f57d909fa3861659 SIZE "4.8 MB" URLS
-        https://icgem.gfz.de/getmodel/gfc/fc51e0803271a9355bd55be4eea2790049c50a2e0a96a2077503da1df7db3bd0/EIGEN-5C.gfc)
+        https://icgem.gfz.de/getmodel/gfc/fc51e0803271a9355bd55be4eea2790049c50a2e0a96a2077503da1df7db3bd0/EIGEN-5C.gfc
+        https://web.archive.org/web/20200704232329id_/http://icgem.gfz-potsdam.de/getmodel/gfc/fc51e0803271a9355bd55be4eea2790049c50a2e0a96a2077503da1df7db3bd0/EIGEN-5C.gfc)
     # GL1800F (JPL's GRAIL field, degree 1800, in DE440's lunar principal axes; a PDS SHADR table of 198 MB) to degree
     # 200, beside EIGEN-5C (spec 0035 35.5): the table's first 2 476 844 bytes, its header (244 bytes) and the
     # records of degrees 1 to 200 (122 bytes each), by a range request.

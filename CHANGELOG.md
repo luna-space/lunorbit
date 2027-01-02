@@ -4,6 +4,13 @@ Versions follow the tags `vX.Y.Z`. Until 1.0.0 a release may change a public nam
 names of `python/public_api.yaml`), and its section here says so; from 1.0.0 on a name leaves only through a release
 that warns first. The C++ headers may change between releases.
 
+## Unreleased
+
+- `lunorbit-data` has a second address for the gravity field EIGEN-5C, the Internet Archive's copy, for when ICGEM's
+  server does not answer; the build's configuration has it too.
+- The checks against real laser ranges, to LAGEOS and to the reflectors on the Moon, are public:
+  [the results](docs/methods/orbit-determination.md#against-real-laser-ranges) and the scripts in `oracle/slr`.
+
 ## 0.93.0 (2027-01-02)
 
 - **An orbit about the Moon from the Earth's stations** ([the guide](docs/guide/tracking.md#8-about-the-moon)):
