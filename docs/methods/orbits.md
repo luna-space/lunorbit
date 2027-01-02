@@ -1,9 +1,9 @@
 # Orbits
 
-This page gives the formulas behind `lunorbit.orbits`: a state's elements, the anomalies, J2's secular rates, mean
-elements, Lambert's problem, porkchop tables and the patched conic. The [guide](../guide/orbits.md) shows how to call
-them, the [API reference](../api/orbits.md) lists them, and [the trajectory's page](../reference/trajectory.md) has the
-orbits a document can name.
+This page gives the formulas behind `lunorbit.orbits`: a state's elements, the anomalies, J2's secular rates,
+sun-synchronous and repeating orbits, mean elements, Lambert's problem, porkchop tables and the patched conic. The
+[guide](../guide/orbits.md) shows how to call them, the [API reference](../api/orbits.md) lists them, and
+[the trajectory's page](../reference/trajectory.md) has the orbits a document can name.
 
 Units are km, km/s, rad and s. $\mu$ is the centre's gravitational parameter [km³/s²], given by the caller:
 `lunorbit.orbits` knows no universe. Everything here is a two-body conic, or a conic with J2's first-order effect; a
@@ -151,6 +151,57 @@ $$
 The elements are mean elements: an osculating $a$ in a low orbit is off its mean by kilometres, and $n$ with it. What
 is left out is of the second order in J2. Over a day of an orbit of $a$ = 7200 km, $e$ = 0.02 and $i$ = 30° flown with
 J2 alone, the angles leave these rates by 2 to 8 · 10⁻⁴ rad.
+
+## Sun-synchronous and repeating orbits
+
+**The inclination.** The node's rate above, solved for the inclination at a rate $\dot\Omega_s$
+(`sun_synchronous_inclination`):
+
+$$
+\cos i = -\frac{2\,\dot\Omega_s}{3\,n\kappa}, \qquad
+a \le \left(\frac{3\sqrt\mu\, J_2 R^2}{2\,|\dot\Omega_s|\,(1 - e^2)^2}\right)^{2/7} .
+$$
+
+Beyond that semi-major axis, 12 353 km for a circle about the Earth, no inclination has the rate.
+
+**The mean Sun.** $\dot\Omega_s$ is by default `MEAN_SUN`, the Earth's rotation less a turn a day: 0.9856123° a day. The
+rotation, `EARTH_ROTATION`, is the rate of the Earth rotation angle, $2\pi \cdot 1.00273781191135448$ rad in a day of
+UT1. Mean solar
+time is UT1, so a node that moves at this rate in axes that do not rotate keeps its mean local time. The value in many
+textbooks, 360° in a tropical year or 0.9856474° a day, is the Sun's rate from the moving equinox. It is 0.0128° a year
+faster, 3 s of local time.
+
+**The repeat.** A ground track closes after $N$ nodal periods in $D$ nodal days, the turns of the Earth under the
+orbit's plane, when
+
+$$
+N\,(\omega_\oplus - \dot\Omega) = D\,(\dot\omega + \dot M) .
+$$
+
+`repeating_axis` solves it for $a$ by a fixed point on the mean motion $n$, the rates' J2 parts taken at the last $a$.
+Each step gains a factor of the order of J2, and the iteration ends at the rounding. Without an inclination the
+sun-synchronous one of each $a$ is taken, and the nodal days are then mean solar days.
+
+**Local time.** With the direction's longitude $\lambda$ in ITRF, from the universe's Earth orientation:
+
+$$
+t_{\mathrm{mean}} = \mathrm{UT1} + \frac{\lambda}{15°/\mathrm h}, \qquad
+t_{\mathrm{apparent}} = 12\ \mathrm h + \frac{\lambda - \lambda_\odot}{15°/\mathrm h} ,
+$$
+
+$\lambda_\odot$ the longitude of the Sun's geometric direction. `node_at` is the inverse, in closed form: the one
+direction of the plane that lies over that longitude.
+
+**The orbit.** `sun_synchronous` puts these together. What is asked is the mean orbit's, and the elements given are
+osculating, by the terms of the next section. Where the universe's Earth has no J2 of its own, as with a field of
+harmonics, it is $1.082626 \cdot 10^{-3}$.
+
+**How long it holds.** In J2 alone, where the rates leave out the second order, the node of an orbit at 500 km moves
+6 s of local time in 30 days and the track of 227 revolutions closes 0.8 km from itself after 15 days. In a field to
+degree 8 with the Sun and the Moon the node moves 11 s in 15 days and the track closes within 10 km. Sentinel-2's 143
+revolutions in 10 days give 786.1 km above the equator's radius, the published mean height 786 km. The apparent local
+time agrees with one computed from CSPICE's Sun and ERFA's rotation within a millisecond of time, the mean one with the
+IERS's UT1 within 2 µs.
 
 ## Mean elements
 
@@ -388,7 +439,8 @@ Junior et al. (2021), is 3.1346 and 0.8123 km/s in 4.55 days. [The three-body pa
 
 - Elements are osculating and about one body. A mean is given only by the functions named for it.
 - The parabola has elements in the equinoctial form only, and no anomalies.
-- `secular_rates` is of the first order in J2. It has no other harmonic, no drag and no third body.
+- `secular_rates` is of the first order in J2. It has no other harmonic, no drag and no third body, and neither have
+  the sun-synchronous and the repeating orbits made from it. Frozen orbits, which need J3, are not among them.
 - `mean_elements` needs $0 < J_2 < 0.1$, an ellipse of small eccentricity and the right equator, and removes J2's
   terms alone.
 - A Lambert conic has no perturbations and no answer for positions exactly 180° apart. Close to 180° its plane is

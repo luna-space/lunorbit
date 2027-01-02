@@ -7,6 +7,7 @@ import os
 from typing import Annotated, overload
 
 import numpy
+import numpy.typing
 from numpy.typing import NDArray
 
 import lunorbit._lunorbit
@@ -931,9 +932,9 @@ class Trajectory:
         The universe and the trajectory with free values set by their paths (variables), a number in its internal unit or an Epoch; the others keep theirs. The universe shares what the given one keeps.
         """
 
-    def fly(self, universe: lunorbit._lunorbit.universe.Universe, *, rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., partials: bool = ..., nodes: int = ..., device: str = ..., dense: bool = ...) -> Flight:
+    def fly(self, universe: lunorbit._lunorbit.universe.Universe, *, rtol: float = ..., atol: float = ..., max_step: float | None = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., partials: bool = ..., nodes: int = ..., device: str = ..., dense: bool = ...) -> Flight:
         """
-        The trajectory flown in a universe: its Flight. Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or until its event; the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each end's and each meeting's partials by the variables: `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's files are read into is kept by the universe for the next call.
+        The trajectory flown in a universe: its Flight. Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or until its event; the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); without, its arcs' ends alone, three evaluations a step fewer. `rtol` and `atol` are the steps' tolerances and `max_step` the largest step [s] (None: the tolerances alone; in a field of a high degree they do not see its small waves between two evaluations: 60 s in a low orbit). With `partials`, each end's and each meeting's partials by the variables: `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's files are read into is kept by the universe for the next call.
         """
 
 class PlannedArc:
@@ -1032,7 +1033,7 @@ class FlightEnd:
     def epoch(self) -> lunorbit._lunorbit.Epoch: ...
 
     @property
-    def x(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def x(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def mass(self) -> float: ...
@@ -1115,10 +1116,10 @@ class MeetingGap:
     def epoch(self) -> float: ...
 
     @property
-    def position(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
+    def position(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
 
     @property
-    def velocity(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
+    def velocity(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
 
     @property
     def mass(self) -> float: ...
@@ -1188,7 +1189,7 @@ class Flight:
     def __getstate__(self) -> object: ...
 
     @overload
-    def state(self, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def state(self, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         The spacecraft's state at an epoch, [x, y, z, vx, vy, vz] in km and km/s, about the body `center` (the centre of the flight's dynamics where it is left out; needed where its arcs are about several) along `axes` (icrf, the default, or one of the universe's): the stored steps' state, about another centre through the universe's ephemerides; in axes that turn, the velocity relative to them. A list or a grid of epochs gives a row an epoch.
         """
@@ -1282,7 +1283,7 @@ class Flight:
 
     def __repr__(self) -> str: ...
 
-def propagate(universe: lunorbit._lunorbit.universe.Universe, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | Sequence[float], epoch: lunorbit._lunorbit.Epoch | str, until: float | str | lunorbit._lunorbit.Epoch | str | EndCondition, *, mass: float | None = ..., dynamics: str | None = ..., spacecraft: str | None = ..., thrust: ArcThrust | None = ..., backward: bool = ..., name: str = ..., rtol: float = ..., atol: float = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., partials: bool = ..., nodes: int = ..., device: str = ..., dense: bool = ...) -> Flight:
+def propagate(universe: lunorbit._lunorbit.universe.Universe, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit | Sequence[float], epoch: lunorbit._lunorbit.Epoch | str, until: float | str | lunorbit._lunorbit.Epoch | str | EndCondition, *, mass: float | None = ..., dynamics: str | None = ..., spacecraft: str | None = ..., thrust: ArcThrust | None = ..., backward: bool = ..., name: str = ..., rtol: float = ..., atol: float = ..., max_step: float | None = ..., event_tolerance: float = ..., event_search: float = ..., threads: int = ..., partials: bool = ..., nodes: int = ..., device: str = ..., dense: bool = ...) -> Flight:
     """
     An orbit flown from a state: `orbit` (a Keplerian, Cartesian or asymptote orbit with its centre and axes, or six numbers, the position [km] and the velocity [km/s] about the dynamics' centre along ICRF's axes) at `epoch`, until an epoch, for a length (seconds, or a text with its unit, '3 d': to `epoch + seconds`, counted in the epoch's own scale), or to an arc's end by its line ('apogee', 'Moon.radial_velocity = 0 km/s rising') or as an EndCondition (its duration is the dynamics', TDB). `mass` [kg] is needed where it acts (a thrust, a dynamics with drag or radiation pressure); left out elsewhere, 1 kg is flown. `dynamics` and `spacecraft` are the universe's, its first of each by default (a universe needs a spacecraft only where a thruster or a mass acts); `thrust` an ArcThrust. `backward` flies back from the state, as an epoch before the start's or a negative number of seconds does without it. The flight is that of the trajectory it writes, a control point 'start' and the arc `name`, or flown backward the arc and the control point 'end' (flight.trajectory), with fly's options.
     """

@@ -7,6 +7,7 @@ import os
 from typing import Annotated, overload
 
 import numpy
+import numpy.typing
 from numpy.typing import NDArray
 
 import lunorbit._lunorbit
@@ -478,7 +479,7 @@ class Trajectory:
     def end(self) -> lunorbit._lunorbit.Epoch: ...
 
     @property
-    def x(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def x(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """The final state."""
 
     @property
@@ -491,21 +492,21 @@ class Trajectory:
     def evaluations(self) -> int:
         """Evaluations of the dynamics."""
 
-    def state(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def state(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """The state at an epoch of the arc (dense output)."""
 
     def __repr__(self) -> str: ...
 
-def propagate(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], t1: lunorbit._lunorbit.Epoch | str, *, method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> Trajectory:
+def propagate(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], t1: lunorbit._lunorbit.Epoch | str, *, method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., max_step: float | None = ...) -> Trajectory:
     """
-    Propagates x0 = (r [km], v [km/s]) from t0 to t1 with the nominal parameters. method='dop853' (default: rtol = atol = 1e-12) or 'stormer_cowell' (a fixed step in seconds, by default from the step rule for orders 8, 10 and 12; the order 4 to 14; rtol and atol of its DOP853 start and end piece, default 1e-13).
+    Propagates x0 = (r [km], v [km/s]) from t0 to t1 with the nominal parameters. method='dop853' (default: rtol = atol = 1e-12, and `max_step`, the largest step [s], None: the tolerance alone) or 'stormer_cowell' (a fixed step in seconds, by default from the step rule for orders 8, 10 and 12; the order 4 to 14; rtol and atol of its DOP853 start and end piece, default 1e-13).
     """
 
 class Derivatives:
     """The state and its derivatives at an epoch of an arc."""
 
     @property
-    def x(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def x(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def phi(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')]:
@@ -516,7 +517,7 @@ class Derivatives:
         """d x / d p, one column per model parameter"""
 
     @property
-    def chi(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def chi(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """d x / d t0 (zero without epoch partials)"""
 
     def __repr__(self) -> str: ...
@@ -533,23 +534,23 @@ class Arc:
 
     def __repr__(self) -> str: ...
 
-def propagate_derivatives(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], t1: lunorbit._lunorbit.Epoch | str, *, parameters: Mapping[str, float] = ..., epoch: bool = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> Arc:
+def propagate_derivatives(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], t1: lunorbit._lunorbit.Epoch | str, *, parameters: Mapping[str, float] = ..., epoch: bool = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., max_step: float | None = ...) -> Arc:
     """
-    Propagates with derivatives with respect to x0, every model parameter (values from `parameters`, nominal otherwise) and, with epoch=True, the initial epoch. method, step, order, rtol and atol as for propagate.
+    Propagates with derivatives with respect to x0, every model parameter (values from `parameters`, nominal otherwise) and, with epoch=True, the initial epoch. method, step, order, rtol, atol and max_step as for propagate.
     """
 
 class SegmentDerivatives:
     """The state of a segmented arc and its derivatives at an epoch."""
 
     @property
-    def x(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def x(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def phi(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')]:
         """d x / d x0 (the state transition matrix)"""
 
     @property
-    def chi(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def chi(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """d x / d t0 (zero without epoch partials)"""
 
     @property
@@ -580,16 +581,16 @@ class SegmentedArc:
 
     def __repr__(self) -> str: ...
 
-def propagate_segments(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], t1: lunorbit._lunorbit.Epoch | str, *, boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., segments: Mapping[str, Sequence[float]] = ..., parameters: Mapping[str, float] = ..., epoch: bool = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> SegmentedArc:
+def propagate_segments(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], t1: lunorbit._lunorbit.Epoch | str, *, boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., segments: Mapping[str, Sequence[float]] = ..., parameters: Mapping[str, float] = ..., epoch: bool = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., max_step: float | None = ...) -> SegmentedArc:
     """
-    Propagates in segments split at `boundaries` (epochs strictly between t0 and t1), with derivatives with respect to x0, every model parameter and, with epoch=True, the initial epoch. A parameter in `segments` takes one value per segment (len(boundaries) + 1 values); the others one value, from `parameters` or nominal. method, step, order, rtol and atol as for propagate.
+    Propagates in segments split at `boundaries` (epochs strictly between t0 and t1), with derivatives with respect to x0, every model parameter and, with epoch=True, the initial epoch. A parameter in `segments` takes one value per segment (len(boundaries) + 1 values); the others one value, from `parameters` or nominal. method, step, order, rtol, atol and max_step as for propagate.
     """
 
 class MeanElements:
     """Elements averaged over a nodal period."""
 
     @property
-    def elements(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def elements(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         The averages as a row of lunorbit.orbits' `circular` form: a, ex, ey, i, raan, u; raan and u belong to `epoch`.
         """
@@ -612,7 +613,7 @@ class MeanElements:
 
     def __repr__(self) -> str: ...
 
-def mean_elements(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], mu: float, *, panels: int = ...) -> MeanElements:
+def mean_elements(model: Model, t0: lunorbit._lunorbit.Epoch | str, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], mu: float, *, panels: int = ...) -> MeanElements:
     """
     The mean elements of the model's orbit from x0 at t0 (ICRF): the osculating elements averaged over the first nodal period after t0, from one ascending node to the next; `panels` of eight Gauss-Legendre nodes.
     """

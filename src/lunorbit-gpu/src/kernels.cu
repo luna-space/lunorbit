@@ -129,6 +129,8 @@ Status upload( const dynamics::ModelView& host, int device, DeviceData*& out )
         g.beta = up.copy( f.beta );
         g.acceleration = up.copy( f.acceleration );
         g.gradient = up.copy( f.gradient );
+        g.rate_acceleration = up.copy( f.rate_acceleration );
+        g.rate_gradient = up.copy( f.rate_gradient );
         fields.push_back( g );
     }
     d.fields = up.copy( std::span< const dynamics::GravityFieldView >{ fields } );

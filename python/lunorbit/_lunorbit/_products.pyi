@@ -5,6 +5,7 @@ import os
 from typing import Annotated, overload
 
 import numpy
+import numpy.typing
 from numpy.typing import NDArray
 
 import lunorbit._lunorbit
@@ -208,12 +209,12 @@ class OemSegment:
     def epoch(self, i: int) -> lunorbit._lunorbit.Epoch:
         """The time tag of state i as an Epoch (TDB)."""
 
-    def interpolate(self, tag: str) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def interpolate(self, tag: str) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         The state at a time tag (text, in the time system) by the segment's Lagrange interpolation.
         """
 
-    def state(self, t: lunorbit._lunorbit.Epoch | str) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def state(self, t: lunorbit._lunorbit.Epoch | str) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """The state at an Epoch (TDB) by the segment's Lagrange interpolation."""
 
     def __repr__(self) -> str: ...
@@ -319,7 +320,7 @@ class Oem:
         """Its last state's epoch."""
 
     @overload
-    def state(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def state(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         The state at an epoch by its segment's interpolation (the later segment's where two meet), [x, y, z, vx, vy, vz] in km and km/s about the segment's centre in its frame; a list or a grid of epochs gives a row an epoch.
         """
@@ -598,7 +599,7 @@ class Tle:
         """The epoch of the elements, an Epoch in UTC."""
 
     @overload
-    def state(self, epoch: lunorbit._lunorbit.Epoch | str, *, frame: str = ..., universe: lunorbit._lunorbit.universe.Universe | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def state(self, epoch: lunorbit._lunorbit.Epoch | str, *, frame: str = ..., universe: lunorbit._lunorbit.universe.Universe | None = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         SGP4's state at an epoch, [x, y, z, vx, vy, vz] in km and km/s about the Earth: along TEME, SGP4's own axes, or with `universe` (its Earth orientation) in 'ITRF' (the velocity relative to it) or 'GCRF'. A list or a grid of epochs gives a row an epoch. Near-Earth orbits alone (a period under 225 minutes).
         """
@@ -655,7 +656,7 @@ class TleFit:
         """The RMS of the position errors of the TLE as its lines write it [km]."""
 
     @property
-    def rms_rtn(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]:
+    def rms_rtn(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]:
         """
         The same along the orbit's radial, along-track and cross-track directions [km].
         """

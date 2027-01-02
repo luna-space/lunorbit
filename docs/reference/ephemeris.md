@@ -26,7 +26,7 @@ The orbit: an ephemeris, or several joined.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
-| `ephemeris` | path |  |  |  | A CCSDS OEM in GCRF or ITRF. |
+| `ephemeris` | path |  |  |  | A CCSDS OEM in GCRF, EME2000 or ITRF. |
 | `ephemerides` | list of [EphemerisPiece](#ephemerispiece) |  |  |  | Several ephemerides, each with the piece of it written, in time order: joined into one OEM. |
 
 ## EphemerisPiece
@@ -35,7 +35,7 @@ One ephemeris of several joined: the piece of it that is written.
 
 | Key | Type | Units | Default | Limits | Description |
 |---|---|---|---|---|---|
-| `file` | path |  | required |  | A CCSDS OEM in GCRF or ITRF. |
+| `file` | path |  | required |  | A CCSDS OEM in GCRF, EME2000 or ITRF. |
 | `start` | epoch (GPS) |  |  |  | The piece's start; none: the ephemeris's first tag. |
 | `end` | epoch (GPS) |  |  |  | The piece's end, not included; none: to the ephemeris's last tag. |
 

@@ -63,6 +63,7 @@
 #include "lunorbit/problem/host/problem_rows.hpp"
 #include "lunorbit/problem/host/scenario_problem.hpp"
 #include "lunorbit/problem/host/scenario_solve.hpp"
+#include "lunorbit/time_frames/earth_orientation.hpp"
 #include "lunorbit/time_frames/epoch.hpp"
 
 #ifdef LUNORBIT_PYTHON_CUDA
@@ -893,6 +894,60 @@ void bind_orbit_state( nb::class_< Orbit >& orbit )
     return lunorbit::Vec6d{ values[0], values[1], values[2], values[3], values[4], values[5] };
 }
 
+// Spec 0042 section 4.12 (2): what a direction's local solar time takes of the Earth: at each epoch the UT1 time of day
+// [s, in [0, 86400)] and the rotation from ICRF's axes into ITRF's, from the Earth orientation table of `dynamics`.
+struct EarthRotation
+{
+    Eigen::VectorXd ut1;
+    std::vector< lunorbit::Mat6d > rotations; // the rotation in the upper left block, as stacked() reads it
+};
+
+[[nodiscard]] EarthRotation earth_rotation(
+    const UniverseArg& u, std::span< const TdbEpoch > epochs, const std::optional< std::string >& dynamics )
+{
+    namespace tf = lunorbit::time_frames;
+    const dyn::UniverseDescription& universe = *u;
+    const auto fail = []( std::string message, std::string path )
+    {
+        raise(
+            lunorbit::Error{
+                .component = "python.orbits", .message = std::move( message ), .path = std::move( path ) } );
+    };
+    if ( !universe.earth_orientation )
+    {
+        fail( "a local time needs the universe's earth_orientation", "earth_orientation" );
+    }
+    const std::string through =
+        dynamics.value_or( universe.dynamics.empty() ? std::string{} : universe.dynamics.front().name );
+    const auto model = unwrap( dyn::axes_model( universe, through, u.kept ) );
+    const tf::EarthOrientationTable table = model->earth_orientation();
+    EarthRotation out{ .ut1 = Eigen::VectorXd( static_cast< Eigen::Index >( epochs.size() ) ), .rotations = {} };
+    out.rotations.reserve( epochs.size() );
+    for ( std::size_t k = 0; k < epochs.size(); ++k )
+    {
+        const auto values = tf::earth_orientation_values( table, epochs[k], 0.0 );
+        const auto rotation = tf::itrf_to_icrf( table, epochs[k] );
+        if ( !values || !rotation )
+        {
+            fail(
+                std::format(
+                    "no Earth orientation at {} in the dynamics '{}': {}", epochs[k], through,
+                    describe( values ? rotation.error() : values.error() ) ),
+                std::format( "epochs[{}]", k ) );
+        }
+        // The seconds from 2000-01-01T00:00:00 UT1, of which the whole days go first.
+        constexpr double day = 86400.0;
+        const tf::SplitSeconds noon = tf::spk_time( epochs[k] ); // from J2000.0, 43 200 s later
+        const double whole = noon.whole + 0.5 * day;
+        const double seconds = ( whole - day * std::floor( whole / day ) ) + noon.fraction + values->ut1_minus_tdb;
+        out.ut1[static_cast< Eigen::Index >( k )] = seconds - day * std::floor( seconds / day );
+        lunorbit::Mat6d t = lunorbit::Mat6d::Zero();
+        t.topLeftCorner< 3, 3 >() = rotation->r.transpose();
+        out.rotations.push_back( t );
+    }
+    return out;
+}
+
 // lunorbit.orbits' classes (spec 0042 section 4.4), in its native area: the documents' orbits, each with the state
 // it is at an epoch, and the orbits of six numbers.
 void bind_orbits( nb::module_& orbits )
@@ -927,6 +982,20 @@ void bind_orbits( nb::module_& orbits )
         "state"_a, nb::kw_only(), "center"_a, "frame"_a = "icrf",
         "The orbit of a state [x, y, z, vx, vy, vz] in km and km/s about the body `center` along the axes `frame` "
         "(icrf by default; in axes that turn, the velocity relative to them), every value fixed." );
+    orbits.def(
+        "_earth_rotation",
+        []( const UniverseArg& u, const TdbEpochs& epochs, const std::optional< std::string >& dynamics )
+        {
+            EarthRotation r;
+            {
+                const nb::gil_scoped_release release;
+                r = earth_rotation( u, epochs.epochs, dynamics );
+            }
+            return std::pair{ r.ut1, stacked< 3 >( r.rotations ) };
+        },
+        "universe"_a, "epochs"_a, "dynamics"_a = nb::none(),
+        "At each epoch the UT1 time of day [s] and the 3 x 3 rotation from ICRF into ITRF, by the universe's "
+        "earth_orientation through `dynamics` (the first by default)." );
 }
 
 // lunorbit.trajectory's timeline and its trajectory (spec 0042 section 4.3); the orbits are lunorbit.orbits' (section
@@ -1152,6 +1221,7 @@ struct FlyOptions
 {
     double rtol{ 1e-12 };
     double atol{ 1e-12 };
+    double max_step{ 0.0 }; // [s]; 0: no limit
     double event_tolerance{ 1e-9 };
     double event_search{ 100.0 * 86'400.0 };
     std::size_t threads{ 1 };
@@ -1373,7 +1443,7 @@ private:
     auto from = std::make_shared< const dyn::UniverseDescription >( *universe );
     auto trajectory = std::make_shared< const dyn::TrajectoryDescription >( t );
     const dyn::FlightSettings settings{
-        .options = { .rtol = o.rtol, .atol = o.atol, .event_tolerance = o.event_tolerance },
+        .options = { .rtol = o.rtol, .atol = o.atol, .h_max = o.max_step, .event_tolerance = o.event_tolerance },
         .keep_solutions = o.dense,
         .threads = o.threads,
         .event_search = o.event_search,
@@ -1644,7 +1714,7 @@ T unwrap_asked(
         epochs.empty() ? pr::EpochPlaces{} : unwrap_all( pr::epoch_places( *f.trajectory, *f.flown, epochs ) ) );
     const FlyOptions& o = f.options;
     const dyn::FlightSettings settings{
-        .options = { .rtol = o.rtol, .atol = o.atol, .event_tolerance = o.event_tolerance },
+        .options = { .rtol = o.rtol, .atol = o.atol, .h_max = o.max_step, .event_tolerance = o.event_tolerance },
         .keep_solutions = false,
         .threads = o.threads,
         .event_search = o.event_search,
@@ -1972,7 +2042,9 @@ const char* const fly_options_doc =
     "Each arc is flown in its direction in its dynamics, with its law's thrust over the mass, for its duration or "
     "until its event; the chains on `threads` threads (0: the hardware's), the same bits for any number. `dense` (the "
     "default): the flight holds its steps and answers at any epoch within it (state, mass, value, crossings); "
-    "without, its arcs' ends alone, three evaluations a step fewer. With `partials`, each end's and each meeting's "
+    "without, its arcs' ends alone, three evaluations a step fewer. `rtol` and `atol` are the steps' tolerances and "
+    "`max_step` the largest step [s] (None: the tolerances alone; in a field of a high degree they do not see its "
+    "small waves between two evaluations: 60 s in a low orbit). With `partials`, each end's and each meeting's "
     "partials by the variables: `device` 'cpu' each arc's nodes on its thread, 'cpu-batch' each dynamics' nodes in "
     "one batch on the host's threads, 'gpu' on the device (a build with CUDA, lunorbit.cuda). What the universe's "
     "files are read into is kept by the universe for the next call.";
@@ -1984,9 +2056,9 @@ void bind_propagate( nb::module_& m )
         []( const UniverseArg& universe, const Start& start, const GivenEpoch& from, GivenUntil given,
             std::optional< double > mass, const std::optional< std::string >& dynamics,
             const std::optional< std::string >& spacecraft, const std::optional< dyn::ArcThrust >& thrust,
-            bool backward, const std::string& name, double rtol, double atol, double event_tolerance,
-            double event_search, std::size_t threads, bool partials, std::size_t nodes, const std::string& device,
-            bool dense )
+            bool backward, const std::string& name, double rtol, double atol, std::optional< double > max_step,
+            double event_tolerance, double event_search, std::size_t threads, bool partials, std::size_t nodes,
+            const std::string& device, bool dense )
         {
             const dyn::OrbitDescription orbit = start_orbit( *universe, start, dynamics );
             Until until = until_of( std::move( given ) );
@@ -2010,6 +2082,7 @@ void bind_propagate( nb::module_& m )
                 orbit_trajectory( *universe, orbit, epoch, until, mass, dynamics, spacecraft, thrust, backward, name ),
                 FlyOptions{ .rtol = rtol,
                             .atol = atol,
+                            .max_step = largest_step( max_step ),
                             .event_tolerance = event_tolerance,
                             .event_search = event_search,
                             .threads = threads,
@@ -2020,8 +2093,9 @@ void bind_propagate( nb::module_& m )
         },
         "universe"_a, "orbit"_a, "epoch"_a, "until"_a, nb::kw_only(), "mass"_a = nb::none(), "dynamics"_a = nb::none(),
         "spacecraft"_a = nb::none(), "thrust"_a = nb::none(), "backward"_a = false, "name"_a = "orbit",
-        "rtol"_a = 1e-12, "atol"_a = 1e-12, "event_tolerance"_a = 1e-9, "event_search"_a = 100.0 * 86'400.0,
-        "threads"_a = 1, "partials"_a = false, "nodes"_a = 6, "device"_a = "cpu", "dense"_a = true,
+        "rtol"_a = 1e-12, "atol"_a = 1e-12, "max_step"_a = nb::none(), "event_tolerance"_a = 1e-9,
+        "event_search"_a = 100.0 * 86'400.0, "threads"_a = 1, "partials"_a = false, "nodes"_a = 6, "device"_a = "cpu",
+        "dense"_a = true,
         "An orbit flown from a state: `orbit` (a Keplerian, Cartesian or asymptote orbit with its centre and axes, or "
         "six numbers, the position [km] and the velocity [km/s] about the dynamics' centre along ICRF's axes) at "
         "`epoch`, until an epoch, for a length (seconds, or a text with its unit, '3 d': to `epoch + seconds`, "
@@ -2477,14 +2551,15 @@ void bind_trajectory_methods( nb::class_< dyn::TrajectoryDescription >& trajecto
             "internal unit or an Epoch; the others keep theirs. The universe shares what the given one keeps." )
         .def(
             "fly",
-            []( const T& t, const UniverseArg& universe, double rtol, double atol, double event_tolerance,
-                double event_search, std::size_t threads, bool partials, std::size_t nodes, const std::string& device,
-                bool dense )
+            []( const T& t, const UniverseArg& universe, double rtol, double atol, std::optional< double > max_step,
+                double event_tolerance, double event_search, std::size_t threads, bool partials, std::size_t nodes,
+                const std::string& device, bool dense )
             {
                 return fly(
                     universe, t,
                     FlyOptions{ .rtol = rtol,
                                 .atol = atol,
+                                .max_step = largest_step( max_step ),
                                 .event_tolerance = event_tolerance,
                                 .event_search = event_search,
                                 .threads = threads,
@@ -2493,9 +2568,9 @@ void bind_trajectory_methods( nb::class_< dyn::TrajectoryDescription >& trajecto
                                 .device = device,
                                 .dense = dense } );
             },
-            "universe"_a, nb::kw_only(), "rtol"_a = 1e-12, "atol"_a = 1e-12, "event_tolerance"_a = 1e-9,
-            "event_search"_a = 100.0 * 86'400.0, "threads"_a = 1, "partials"_a = false, "nodes"_a = 6,
-            "device"_a = "cpu", "dense"_a = true,
+            "universe"_a, nb::kw_only(), "rtol"_a = 1e-12, "atol"_a = 1e-12, "max_step"_a = nb::none(),
+            "event_tolerance"_a = 1e-9, "event_search"_a = 100.0 * 86'400.0, "threads"_a = 1, "partials"_a = false,
+            "nodes"_a = 6, "device"_a = "cpu", "dense"_a = true,
             keep( std::string{ "The trajectory flown in a universe: its Flight. " } + fly_options_doc ) );
 }
 
@@ -2739,6 +2814,7 @@ struct SolveArguments
 {
     double rtol{ 1e-12 };
     double atol{ 1e-12 };
+    double max_step{ 0.0 }; // [s]; 0: no limit
     double event_tolerance{ 1e-9 };
     double event_search{ 100.0 * 86'400.0 };
     std::size_t threads{ 1 };
@@ -2750,23 +2826,25 @@ struct SolveArguments
 [[nodiscard]] pr::SolveSettings solve_settings(
     const SolveArguments& a, const std::optional< nb::callable >& progress, std::vector< pr::LinearRow > linear )
 {
-    return pr::SolveSettings{
-        .flight = { .options = { .rtol = a.rtol, .atol = a.atol, .event_tolerance = a.event_tolerance },
-                    .threads = a.threads,
-                    .event_search = a.event_search,
-                    .nodes = a.nodes,
-                    .batch = batches( a.device, a.threads ),
-                    .models = a.models },
-        .progress = reporter( progress ),
-        .linear = std::move( linear )
-    };
+    return pr::SolveSettings{ .flight = { .options = { .rtol = a.rtol,
+                                                       .atol = a.atol,
+                                                       .h_max = a.max_step,
+                                                       .event_tolerance = a.event_tolerance },
+                                          .threads = a.threads,
+                                          .event_search = a.event_search,
+                                          .nodes = a.nodes,
+                                          .batch = batches( a.device, a.threads ),
+                                          .models = a.models },
+                              .progress = reporter( progress ),
+                              .linear = std::move( linear ) };
 }
 
 constexpr const char* solve_doc =
     "The problem solved: the trajectory's free values the unknowns, the rows and the objective from flights with "
     "their partials, LUNOPT's sparse SQP on quasi-Newton updates, rounds of places where a constraint over an arc "
-    "leaves its range. The flights as a trajectory's fly (`rtol`, `atol`, `event_tolerance`, `event_search`, "
-    "`threads`, `nodes`, `device`); `progress`, where given, is called with each SqpIteration as it ends; `linear`, "
+    "leaves its range. The flights as a trajectory's fly (`rtol`, `atol`, `max_step`, `event_tolerance`, "
+    "`event_search`, `threads`, `nodes`, `device`); `progress`, where given, is called with each SqpIteration as it "
+    "ends; `linear`, "
     "LinearRows on the unknowns held beside the problem's rows (a driver's, such as pseudo-arclength continuation's "
     "step). What the universe's files are read into is the universe's to keep, and the answer's universe shares it. "
     "Without the GIL.";
@@ -2778,14 +2856,16 @@ void bind_scenario_fly( nb::class_< C >& c, ScenarioOf scenario_of, const char* 
     c.def(
         "fly",
         [scenario_of](
-            const C& self, double rtol, double atol, double event_tolerance, double event_search, std::size_t threads,
-            bool partials, std::size_t nodes, const std::string& device, bool dense )
+            const C& self, double rtol, double atol, std::optional< double > max_step, double event_tolerance,
+            double event_search, std::size_t threads, bool partials, std::size_t nodes, const std::string& device,
+            bool dense )
         {
             const PyScenario& s = scenario_of( self );
             return fly(
                 UniverseArg{ .description = &s.scenario.universe, .kept = s.kept }, s.scenario.trajectory,
                 FlyOptions{ .rtol = rtol,
                             .atol = atol,
+                            .max_step = largest_step( max_step ),
                             .event_tolerance = event_tolerance,
                             .event_search = event_search,
                             .threads = threads,
@@ -2794,7 +2874,7 @@ void bind_scenario_fly( nb::class_< C >& c, ScenarioOf scenario_of, const char* 
                             .device = device,
                             .dense = dense } );
         },
-        nb::kw_only(), "rtol"_a = 1e-12, "atol"_a = 1e-12, "event_tolerance"_a = 1e-9,
+        nb::kw_only(), "rtol"_a = 1e-12, "atol"_a = 1e-12, "max_step"_a = nb::none(), "event_tolerance"_a = 1e-9,
         "event_search"_a = 100.0 * 86'400.0, "threads"_a = 1, "partials"_a = false, "nodes"_a = 6, "device"_a = "cpu",
         "dense"_a = true, keep( std::string{ doc } + fly_options_doc ) );
 }
@@ -2874,13 +2954,14 @@ void bind_scenario_document( nb::module_& m )
             "Its free values in the document's order: path, value, bounds and scale, before anything runs." )
         .def(
             "solve",
-            []( const PyScenario& s, double rtol, double atol, double event_tolerance, double event_search,
-                std::size_t threads, std::size_t nodes, const std::string& device,
+            []( const PyScenario& s, double rtol, double atol, std::optional< double > max_step, double event_tolerance,
+                double event_search, std::size_t threads, std::size_t nodes, const std::string& device,
                 const std::optional< nb::callable >& progress, std::vector< pr::LinearRow > linear )
             {
                 const pr::SolveSettings settings = solve_settings(
                     { .rtol = rtol,
                       .atol = atol,
+                      .max_step = largest_step( max_step ),
                       .event_tolerance = event_tolerance,
                       .event_search = event_search,
                       .threads = threads,
@@ -2893,7 +2974,7 @@ void bind_scenario_document( nb::module_& m )
                 pr::Scenario answer = pr::solved_scenario( s.scenario, solved );
                 return convert( std::move( solved ), PyScenario{ .scenario = std::move( answer ), .kept = s.kept } );
             },
-            nb::kw_only(), "rtol"_a = 1e-12, "atol"_a = 1e-12, "event_tolerance"_a = 1e-9,
+            nb::kw_only(), "rtol"_a = 1e-12, "atol"_a = 1e-12, "max_step"_a = nb::none(), "event_tolerance"_a = 1e-9,
             "event_search"_a = 100.0 * 86'400.0, "threads"_a = 1, "nodes"_a = 6, "device"_a = "cpu",
             "progress"_a = nb::none(), "linear"_a = std::vector< pr::LinearRow >{},
             keep(
@@ -3088,13 +3169,15 @@ void bind_solve( nb::module_& m )
     m.def(
         "solve",
         []( const UniverseArg& universe, const dyn::TrajectoryDescription& t,
-            const std::optional< pr::ProblemDescription >& problem, double rtol, double atol, double event_tolerance,
-            double event_search, std::size_t threads, std::size_t nodes, const std::string& device,
-            const std::optional< nb::callable >& progress, std::vector< pr::LinearRow > linear )
+            const std::optional< pr::ProblemDescription >& problem, double rtol, double atol,
+            std::optional< double > max_step, double event_tolerance, double event_search, std::size_t threads,
+            std::size_t nodes, const std::string& device, const std::optional< nb::callable >& progress,
+            std::vector< pr::LinearRow > linear )
         {
             const pr::SolveSettings settings = solve_settings(
                 { .rtol = rtol,
                   .atol = atol,
+                  .max_step = largest_step( max_step ),
                   .event_tolerance = event_tolerance,
                   .event_search = event_search,
                   .threads = threads,
@@ -3109,8 +3192,8 @@ void bind_solve( nb::module_& m )
             return convert( std::move( solved ), PyScenario{ .scenario = std::move( answer ), .kept = universe.kept } );
         },
         "universe"_a, "trajectory"_a, "problem"_a = nb::none(), nb::kw_only(), "rtol"_a = 1e-12, "atol"_a = 1e-12,
-        "event_tolerance"_a = 1e-9, "event_search"_a = 100.0 * 86'400.0, "threads"_a = 1, "nodes"_a = 6,
-        "device"_a = "cpu", "progress"_a = nb::none(), "linear"_a = std::vector< pr::LinearRow >{},
+        "max_step"_a = nb::none(), "event_tolerance"_a = 1e-9, "event_search"_a = 100.0 * 86'400.0, "threads"_a = 1,
+        "nodes"_a = 6, "device"_a = "cpu", "progress"_a = nb::none(), "linear"_a = std::vector< pr::LinearRow >{},
         keep( std::string{ solve_doc } + " Without a problem, the trajectory's meetings alone." ) );
 }
 

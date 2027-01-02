@@ -160,7 +160,7 @@ struct lunorbit::config::Describe< lunorbit::products::EphemerisPieceDescription
     static constexpr std::string_view name = "EphemerisPiece";
     static constexpr std::string_view doc = "One ephemeris of several joined: the piece of it that is written.";
     static constexpr auto fields = std::tuple{
-        field( "file", &T::file, "A CCSDS OEM in GCRF or ITRF." ),
+        field( "file", &T::file, "A CCSDS OEM in GCRF, EME2000 or ITRF." ),
         field( "start", &T::start, "The piece's start; none: the ephemeris's first tag." ),
         field( "end", &T::end, "The piece's end, not included; none: to the ephemeris's last tag." ),
     };
@@ -173,7 +173,7 @@ struct lunorbit::config::Describe< lunorbit::products::ConversionOrbitDescriptio
     static constexpr std::string_view name = "ConversionOrbit";
     static constexpr std::string_view doc = "The orbit: an ephemeris, or several joined.";
     static constexpr auto fields = std::tuple{
-        field( "ephemeris", &T::ephemeris, "A CCSDS OEM in GCRF or ITRF." ).optional(),
+        field( "ephemeris", &T::ephemeris, "A CCSDS OEM in GCRF, EME2000 or ITRF." ).optional(),
         field(
             "ephemerides", &T::ephemerides,
             "Several ephemerides, each with the piece of it written, in time order: joined into one OEM." )

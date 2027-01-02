@@ -167,7 +167,8 @@ x_{ITRF} = T x , \qquad T = \begin{bmatrix} R^T & 0 \\ \dot R^T & R^T \end{bmatr
 P_{ITRF} = T P \, T^T .
 $$
 
-A covariance in RTN goes through the axes of the states on both sides.
+A covariance in RTN goes through the axes of the states on both sides. An ephemeris in EME2000 is turned into the GCRF
+first, by the constant frame bias; with no frame asked for, it stays in EME2000.
 
 **The OPM** (version 3.0) is one state of an ephemeris: that of a tag, or interpolated. It can have the osculating
 Keplerian elements with the $\mu$ given, the spacecraft's parameters, the covariance if the ephemeris has one at that
@@ -259,7 +260,6 @@ rounding. The TLE fit's second row is what the theory holds of such an orbit, no
   sphere's, which moves a contact there by a few seconds.
 - Passes, the events run, the TLE fit and the planner are for orbits about the Earth.
 - An OEM segment in UTC that runs across a leap second is not interpolated correctly there. Use GPS or TAI.
-- EME2000 states are taken by the products, but the conversion does not change their frame.
 - KVN is the only form of the messages; XML is not read.
 - The planner has no constraints on lighting, visibility or attitude. Its averaged mean elements keep the field's
   terms of half a day, and the analytical ones keep the short-period terms of everything but $J_2$, of the order of

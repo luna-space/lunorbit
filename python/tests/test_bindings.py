@@ -187,6 +187,29 @@ class Models(unittest.TestCase):
         with self.assertRaises(lunorbit.Error):
             lunorbit.model.propagate_derivatives(model, self.t0, X0, self.t1, parameters={"nope": 1.0})
 
+    def test_max_step(self):
+        """DOP853's largest step (spec 0042 section 4.13 (1)): in the values and with the derivatives alike."""
+        free = lunorbit.model.propagate(self.model, self.t0, X0, self.t1)
+        held = lunorbit.model.propagate(self.model, self.t0, X0, self.t1, max_step=20.0)
+        self.assertGreaterEqual(held.steps, (self.t1 - self.t0) / 20.0)
+        self.assertLess(free.steps, held.steps)
+        self.assertLess(np.abs(held.x[:3] - free.x[:3]).max(), 1e-7)
+        at = lunorbit.model.propagate_derivatives(self.model, self.t0, X0, self.t1, max_step=20.0).at(self.t1)
+        np.testing.assert_array_equal(at.x, held.x)
+
+    def test_vectors_as_sequences(self):
+        """A list or a tuple is taken where a vector is (spec 0042 section 4.13 (4)), to the same bits."""
+        said = lunorbit.model.propagate(self.model, self.t0, np.array(X0), self.t1).x
+        for x0 in (list(X0), tuple(float(v) for v in X0)):
+            np.testing.assert_array_equal(lunorbit.model.propagate(self.model, self.t0, x0, self.t1).x, said)
+        for wrong in (list(X0)[:5], [*list(X0)[:5], "x"], "123456", 7.0, None):
+            with self.subTest(x0=wrong), self.assertRaises(TypeError):
+                lunorbit.model.propagate(self.model, self.t0, wrong, self.t1)
+        burn = lunorbit.od.Manoeuvre(self.t0, delta_v=[0, 1e-5, 0.0], sigma=(1e-6, 1e-6, 1e-6))
+        self.assertIsInstance(burn.delta_v, np.ndarray)
+        np.testing.assert_array_equal(burn.delta_v, [0.0, 1e-5, 0.0])
+        np.testing.assert_array_equal(burn.sigma, [1e-6] * 3)
+
     def test_stormer_cowell(self):
         # Spec 0013: a fixed step instead of a tolerance, the same orbit as DOP853's to well below a metre.
         dop = lunorbit.model.propagate(self.model, self.t0, X0, self.t1)
@@ -221,6 +244,9 @@ class Models(unittest.TestCase):
             {"method": "stormer_cowell", "step": 60.0, "order": 12},
             {"method": "rk4"},
             {"step": 60.0},
+            {"max_step": 0.0},
+            {"max_step": math.nan},
+            {"method": "stormer_cowell", "max_step": 60.0},
         ):
             with self.subTest(**kwargs), self.assertRaises(lunorbit.Error):
                 lunorbit.model.propagate(self.model, self.t0, X0, self.t1, **kwargs)

@@ -90,6 +90,7 @@ struct Dop853Description
 {
     double rtol{ 1e-12 };
     double atol{ 1e-12 };
+    double max_step{ 0.0 }; // [s]; 0: no limit
 };
 
 struct StormerCowellDescription
@@ -561,11 +562,12 @@ struct lunorbit::config::Describe< lunorbit::estimation::Dop853Description >
 {
     using T = lunorbit::estimation::Dop853Description;
     static constexpr std::string_view name = "Dop853";
-    static constexpr std::string_view doc = "DOP853 with relative and absolute tolerances.";
+    static constexpr std::string_view doc = "DOP853 with relative and absolute tolerances and a largest step.";
     static constexpr std::string_view tag = "dop853";
     static constexpr auto fields = std::tuple{
         field( "rtol", &T::rtol, "Relative tolerance." ).optional(),
         field( "atol", &T::atol, "Absolute tolerance." ).optional(),
+        field( "max_step", &T::max_step, "The largest step; 0: no limit.", units::time ).optional().at_least( 0.0 ),
     };
 };
 

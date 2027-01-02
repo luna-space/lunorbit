@@ -204,7 +204,8 @@ another, `solution.scenario.save("answer.yaml")`.
 
 ## Things to know
 
-- `lo.solve` takes the flight's settings as keywords (`rtol`, `atol`, `threads`, `device`, as `trajectory.fly`); the
+- `lo.solve` takes the flight's settings as keywords (`rtol`, `atol`, `max_step`, `threads`, `device`, as
+  `trajectory.fly`); the
   solver's own settings are the problem's (`problem.solver`), so that they are in its document.
 - Without a problem, `lo.solve(universe, trajectory)` closes the trajectory's meetings alone: the places where arcs
   flown from two control points meet.

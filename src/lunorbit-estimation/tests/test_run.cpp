@@ -149,6 +149,13 @@ TEST_CASE( "Run description: round trips and the committed schemas (spec 0018 te
     CHECK( m->settings.max_iterations == 10 );
     CHECK( std::holds_alternative< Dop853Description >( m->settings.integrator ) );
     CHECK( m->products.result == "result.json" );
+    // DOP853's largest step (spec 0042 section 4.13 (1)).
+    const auto stepped = read_run(
+        std::string{ minimal } + "settings:\n  integrator:\n    type: dop853\n    max_step: 1 min\n", "run.yaml" );
+    REQUIRE( stepped );
+    const auto options = lunorbit::estimation::detail::run_impl::integrator_of( stepped->settings.integrator );
+    REQUIRE( std::holds_alternative< lunorbit::dynamics::Options >( options ) );
+    CHECK( std::get< lunorbit::dynamics::Options >( options ).h_max == 60.0 );
     // Written in the internal units.
     std::string internal{ minimal };
     internal.replace( internal.find( "1 m" ), 3, "0.001 km" );

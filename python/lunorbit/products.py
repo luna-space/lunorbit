@@ -25,10 +25,11 @@ its states at time tags that are whole multiples of `step` seconds of the messag
 GCRF (ICRF's axes) or in ITRF (the universe's body-fixed axes of the Earth), a new segment after each impulse. A
 prediction's message, with its covariance, is `lunorbit.od`'s `Prediction.oem`.
 
-`passes`, `pointing` and `fit_tle` take a flight, or an `Oem` with `universe=` (the station and the Earth's
-orientation are the universe's). A flight is sampled as `oem( flight )` does, a state a minute about the Earth, which
-the message's interpolation carries between the tags; for several products of one long flight, make its message once
-and give that. The station's passes are found to a millisecond, with the light time where asked
+`passes`, `pointing` and `fit_tle` take a flight, or with `universe=` (the station and the Earth's orientation are the
+universe's) an `Oem`, an estimate or its prediction (`lunorbit.od`'s `OdResult` and `Prediction`, over the arc and to
+the prediction's end). A flight or an estimate is sampled as `oem( flight )` does, a state a minute about the Earth,
+which the message's interpolation carries between the tags; for several products of one long flight, make its message
+once and give that. The station's passes are found to a millisecond, with the light time where asked
 (`light_time='receive'` or `'transmit'`), each a `Pass` of `PassPoint`s. The flight's own events (`lunorbit.events`:
 contacts with the bodies in the way, eclipses) are found on its steps instead and need no sampling.
 
@@ -50,7 +51,9 @@ from collections.abc import Sequence
 import numpy as np
 
 from ._lunorbit import Epoch
+from ._lunorbit import _od as _native_od
 from ._lunorbit import _products as _native
+from ._lunorbit._od import OdResult, Prediction
 from ._lunorbit._products import (
     Oem,
     OemHeader,
@@ -79,6 +82,7 @@ from ._lunorbit._products import (
     tle_schema,
 )
 from ._lunorbit.trajectory import Flight
+from ._lunorbit.universe import Station
 
 __all__ = [
     "Oem",
@@ -190,25 +194,59 @@ def oem(
     )
 
 
+def _estimated(orbit: OdResult | Prediction, universe) -> Oem:
+    """An estimate's or a prediction's orbit as a flight's message: a state a minute, no covariance, a new segment after
+    each impulse. Its state at an impulse is the one before it, where a flight's is the one after: the break comes just
+    behind it, so that a tag there closes the segment before."""
+    first, last = orbit.start if isinstance(orbit, OdResult) else orbit.arc_start, orbit.end
+    grid = {"step": 60.0, "time_system": "UTC"}
+    return _native._states_oem(
+        np.atleast_2d(orbit.state(_native._oem_epochs(first, last, **grid))),
+        first,
+        last,
+        **grid,
+        center=_earth(universe),
+        frame="GCRF",
+        itrf_name="ITRF2000",
+        object_name="ESTIMATE",
+        originator="LUNORBIT",
+        object_id="UNKNOWN",
+        creation_date=None,
+        version="3.0",
+        interpolation_degree=8,
+        comments=[],
+        breaks=[epoch + 1e-9 for epoch in _native_od._impulse_epochs(orbit)],
+    )
+
+
 def _orbit(orbit, universe):
-    """The message and the universe of an orbit given as either a flight or a message with its universe."""
-    if isinstance(orbit, Oem):
-        if universe is None:
-            raise TypeError(
-                "an orbit ephemeris message needs `universe`: the station and the Earth's orientation are its"
-            )
-        return orbit, universe
-    if not isinstance(orbit, Flight):
-        raise TypeError(f"the orbit is a Flight or an Oem, not {type(orbit).__name__}")
-    if universe is not None:
-        raise TypeError("a flight brings its universe: leave `universe` out")
-    universe = orbit.universe
-    return oem(orbit, center=_earth(universe), object_name="FLIGHT", originator="LUNORBIT"), universe
+    """The message and the universe of an orbit: a flight, or with its universe a message or an estimate."""
+    if isinstance(orbit, Flight):
+        if universe is not None:
+            raise TypeError("a flight brings its universe: leave `universe` out")
+        universe = orbit.universe
+        return oem(orbit, center=_earth(universe), object_name="FLIGHT", originator="LUNORBIT"), universe
+    if not isinstance(orbit, (Oem, OdResult, Prediction)):
+        raise TypeError(f"the orbit is a Flight, an Oem, an OdResult or a Prediction, not {type(orbit).__name__}")
+    if universe is None:
+        what = "an orbit ephemeris message" if isinstance(orbit, Oem) else f"an orbit given as {type(orbit).__name__}"
+        raise TypeError(f"{what} needs `universe`: the station and the Earth's orientation are its")
+    return orbit if isinstance(orbit, Oem) else _estimated(orbit, universe), universe
+
+
+def _station(station: str | Station, universe) -> str:
+    """A station's name: itself, or a `Station` that is one of the universe's."""
+    if not isinstance(station, Station):
+        return station
+    if station.name not in universe.stations or universe.stations[station.name] != station:
+        raise ValueError(f"the station '{station.name}' is not one of the universe's as it is given: add it to "
+                         "`universe.stations` first")  # fmt: skip
+    return station.name
 
 
 def passes(
-    orbit: Flight | Oem,
-    station: str,
+    orbit: Flight | Oem | OdResult | Prediction,
+    station: str | Station,
     *,
     universe=None,
     start: Epoch | str | None = None,
@@ -216,20 +254,21 @@ def passes(
     step: float = 10.0,
     light_time: str = "none",
 ) -> list[Pass]:
-    """A station's passes over an orbit, in time order: `orbit` a flight, or an `Oem` with `universe`; `station` one
-    of the universe's by its name, on the Earth. A pass lasts while the spacecraft stands at or above the station's
-    mask (constant, or by azimuth): its rise (`aos`) and set (`los`) are found to a millisecond from samples `step`
-    seconds apart, with the highest elevation and the least range between them; one under way where the orbit (or the
-    window `start` to `end`) begins or ends is cut there, and has no `aos` or `los`. `light_time`: 'none' (geometric),
-    'receive' (the station receives at the epoch what the spacecraft sent a light time before) or 'transmit'. No
-    refraction. The universe needs its `earth_orientation`."""
+    """A station's passes over an orbit, in time order: `orbit` a flight, or with `universe` an `Oem`, an
+    `OdResult` or a `Prediction`; `station` one of the universe's, by its name or itself, on the Earth. A pass lasts
+    while the spacecraft stands at or above the station's mask (constant, or by azimuth): its rise (`aos`) and set
+    (`los`) are found to a millisecond from samples `step` seconds apart, with the highest elevation and the least
+    range between them; one under way where the orbit (or the window `start` to `end`) begins or ends is cut there, and
+    has no `aos` or `los`. `light_time`: 'none' (geometric), 'receive' (the station receives at the epoch what the
+    spacecraft sent a light time before) or 'transmit'. No refraction. The universe needs its `earth_orientation`."""
     message, universe = _orbit(orbit, universe)
+    station = _station(station, universe)
     return _native._passes(message, universe, station, start=start, end=end, step=step, light_time=light_time)
 
 
 def pointing(
-    orbit: Flight | Oem,
-    station: str,
+    orbit: Flight | Oem | OdResult | Prediction,
+    station: str | Station,
     epochs,
     *,
     universe=None,
@@ -240,11 +279,12 @@ def pointing(
     [s]; `epochs` a list or a grid, each the station's epoch. `orbit`, `station`, `universe` and `light_time` as
     `passes` takes them. The station's mask is not applied: an elevation may be negative."""
     message, universe = _orbit(orbit, universe)
+    station = _station(station, universe)
     return _native._pointing(message, universe, station, epochs, light_time=light_time)
 
 
 def fit_tle(
-    orbit: Flight | Oem,
+    orbit: Flight | Oem | OdResult | Prediction,
     *,
     universe=None,
     epoch: Epoch | str | None = None,
@@ -263,11 +303,11 @@ def fit_tle(
 ) -> TleFit:
     """SGP4's elements fitted to an orbit: the mean elements at `epoch` (the span's start where left out) that bring
     SGP4's positions closest to the orbit's at samples `step` seconds apart from `start` to `end` (the orbit's), with
-    B* estimated, or held at `bstar`. `orbit` a flight, or an `Oem` with `universe`; the universe needs its
-    `earth_orientation`. The TLE has the identifiers given (`name` its title line; the international designator as a
-    TLE writes it, `26001A`, or in full, `2026-001A`). Two days of a low orbit are a good span: a day is too short for
-    B*. The span stops at a break of the orbit's segments (a burn: `cut`). Near-Earth orbits alone (a period under 225
-    minutes)."""
+    B* estimated, or held at `bstar`. `orbit` a flight, or with `universe` an `Oem`, an `OdResult` or a `Prediction`;
+    the universe needs its `earth_orientation`. The TLE has the identifiers given (`name` its title line; the
+    international designator as a TLE writes it, `26001A`, or in full, `2026-001A`). Two days of a low orbit are a good
+    span: a day is too short for B*. The span stops at a break of the orbit's segments (a burn: `cut`). Near-Earth
+    orbits alone (a period under 225 minutes)."""
     message, universe = _orbit(orbit, universe)
     return _native._fit_tle(
         message,

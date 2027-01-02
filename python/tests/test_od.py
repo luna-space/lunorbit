@@ -3,8 +3,9 @@
 # not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Orbit determination in a universe's dynamics and the two modules (spec 0042 section 4.5, part 3, tests 2, 3 and
 5): fixes simulated in a universe and fitted in it, the fit against a flight of its state, what a result holds, the
-prediction and its OEM as methods, one epoch or many, a field named as a keyword, the modules' surface. On the
-flights' universe (examples/scenario/orbit); the run file is the guide's (examples/leo_od.yaml)."""
+prediction and its OEM as methods, one epoch or many, the products made of them, a field named as a keyword, the
+modules' surface. On the flights' universe (examples/scenario/orbit); the run file is the guide's
+(examples/leo_od.yaml)."""
 
 import gc
 import json
@@ -17,7 +18,7 @@ import unittest
 import numpy as np
 
 import lunorbit as lo
-from lunorbit import od, plan
+from lunorbit import events, od, plan, products
 from lunorbit.orbits import CartesianOrbit, KeplerianOrbit
 
 SOURCE = pathlib.Path(os.environ.get("LUNORBIT_SOURCE_DIR", pathlib.Path(__file__).resolve().parents[2]))
@@ -169,6 +170,82 @@ class UniverseFit(unittest.TestCase):
         self.assertEqual(p.columns[-1], "consider:Cd")
         with self.assertRaises(lo.Error):
             p.state(END + 2 * lo.HOUR)
+
+
+class ProductsOfAnEstimate(unittest.TestCase):
+    """Spec 0042 section 4.12, part 4: a station's passes, its pointing and a TLE of an estimate and of its prediction,
+    against those of the flight that the fixes come from."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.uni = lo.Universe.load(UNIVERSE)
+        cls.fixes = od.simulate_fixes(cls.uni, ORBIT, START, lo.time.grid(START, END, step=60.0), mass=MASS,
+                                      velocities=False)
+        cls.fixes.sigma_r = 1e-3
+        cls.fit = od.estimate(cls.uni, START, END, cls.fixes, mass=MASS)
+        cls.prediction = cls.fit.predict(21 * lo.HOUR)
+        cls.flight = lo.propagate(cls.uni, ORBIT, START, lo.DAY, mass=MASS)
+
+    def test_the_arc(self):
+        self.assertEqual((self.fit.start, self.fit.end), (START, END))
+
+    def test_passes_and_pointing(self):
+        flown = products.passes(self.flight, "perth")
+        self.assertGreaterEqual(len(flown), 4)
+        ours = products.passes(self.prediction, "perth", universe=self.uni)
+        self.assertEqual(len(ours), len(flown))
+        for a, b in zip(ours, flown):
+            self.assertLess(abs(a.start.epoch - b.start.epoch), 3e-3)
+            self.assertLess(abs(a.end.epoch - b.end.epoch), 3e-3)
+            self.assertAlmostEqual(a.highest.elevation, b.highest.elevation, delta=1e-7)
+        # The estimate itself covers its arc alone.
+        inside = [p for p in flown if p.start.epoch < END]
+        self.assertEqual(len(products.passes(self.fit, "perth", universe=self.uni)), len(inside))
+        # The station itself in its name's place.
+        station = self.uni.stations["perth"]
+        epochs = lo.time.grid(flown[0].start.epoch, flown[0].end.epoch, count=5)
+        rows = products.pointing(self.prediction, station, epochs, universe=self.uni)
+        np.testing.assert_array_equal(rows, products.pointing(self.prediction, "perth", epochs, universe=self.uni))
+        np.testing.assert_allclose(rows, products.pointing(self.flight, station, epochs), rtol=0, atol=1e-4)
+        self.assertEqual(len(events.contacts(self.flight, station, hidden_by=[])), len(flown))
+
+    def test_a_tle(self):
+        ours = products.fit_tle(self.prediction, universe=self.uni, name="SAT")
+        flown = products.fit_tle(self.flight, name="SAT")
+        self.assertEqual(ours.samples, flown.samples)
+        self.assertAlmostEqual(ours.rms, flown.rms, delta=1e-4)
+        self.assertAlmostEqual(ours.tle.mean_motion, flown.tle.mean_motion, delta=1e-7)
+
+    def test_a_manoeuvre_breaks_the_message(self):
+        # At a whole minute of UTC: the tag there has the state before the burn, as the estimate's own state has, and
+        # closes its segment.
+        burn = lo.Epoch("2026-03-01T01:30:00 UTC")
+        given = od.Manoeuvre(burn, delta_v=np.array([0.0, 1e-4, 0.0]), estimated=False)
+        fit = od.estimate(self.uni, START, END, self.fixes, mass=MASS, manoeuvres=[given], edit=0.0)
+        for orbit in (fit, fit.predict(lo.HOUR)):
+            message = products._estimated(orbit, self.uni)
+            first, second = message.segments
+            self.assertTrue(first.metadata.stop_time.startswith("2026-03-01T01:30:00"))
+            self.assertTrue(second.metadata.start_time.startswith("2026-03-01T01:31:00"))
+            for t in (burn - 30.0, burn, burn + 90.0):
+                np.testing.assert_allclose(message.state(t), orbit.state(t), rtol=0, atol=1e-7)
+
+    def test_what_is_refused(self):
+        with self.assertRaisesRegex(TypeError, "given as OdResult needs `universe`"):
+            products.passes(self.fit, "perth")
+        with self.assertRaisesRegex(TypeError, "a Flight, an Oem, an OdResult or a Prediction, not ndarray"):
+            products.passes(self.fit.x0, "perth", universe=self.uni)
+        moved = self.uni.stations["perth"].copy()
+        moved.height = 1.0
+        for orbit, universe in ((self.fit, self.uni), (self.flight, None)):
+            with self.assertRaisesRegex(ValueError, "'perth' is not one of the universe's as it is given"):
+                products.passes(orbit, moved, universe=universe)
+        with self.assertRaisesRegex(ValueError, "'perth' is not one of the flight's universe"):
+            events.contacts(self.flight, moved)
+        # The events are a flight's.
+        for find in (events.contacts, events.eclipses):
+            with self.assertRaisesRegex(TypeError, "not on OdResult: fly the orbit .* lunorbit.products.passes"):
+                find(self.fit)
 
 
 class Held(unittest.TestCase):

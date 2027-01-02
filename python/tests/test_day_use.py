@@ -159,6 +159,26 @@ class States(Leo):
         self.assertEqual(flight.state(START, center="Moon").shape, (6,))
 
 
+class LargestStep(Leo):
+    """Spec 0042 section 4.13 (1): a flight's steps held below a length."""
+
+    def test_flights(self):
+        held = lo.propagate(self.uni, orbit(), START, lo.HOUR, mass=MASS, max_step=20.0)
+        free = lo.propagate(self.uni, orbit(), START, lo.HOUR, mass=MASS)
+        self.assertFalse(np.array_equal(held.end.x, free.end.x))
+        self.assertLess(np.abs(held.end.x - free.end.x)[:3].max(), 1e-6)
+        np.testing.assert_array_equal(held.trajectory.fly(self.uni, max_step=20.0).end.x, held.end.x)
+        # The partials are flown at the flight's own steps: the same state.
+        scenario = Scenario(self.uni, held.trajectory)
+        np.testing.assert_array_equal(scenario.fly(max_step=20.0, partials=True).end.x, held.end.x)
+        np.testing.assert_array_equal(scenario.solve(max_step=20.0).fly(max_step=20.0).end.x, held.end.x)
+
+    def test_refused(self):
+        for step in (0.0, -60.0, math.inf):
+            with self.subTest(step=step), self.assertRaisesRegex(lo.Error, "max_step .*a positive number of seconds"):
+                lo.propagate(self.uni, orbit(), START, lo.HOUR, mass=MASS, max_step=step)
+
+
 class Span(Leo):
     """(6): which dynamics, its span, and where the arc starts."""
 

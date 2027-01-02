@@ -5,11 +5,13 @@ hand, a state about a body of a given gm has elements in a form, and elements ha
 the apsides and J2's secular rates are closed forms. With a [universe](universe.md), an orbit as a document writes
 it, about a body along named axes, gives the state it is at an epoch. On top of both, Lambert's problem: the conic
 between two positions in a given time, one or many, and the table of transfers between two bodies over departures
-and arrivals. The programs behind this page, run from the repository's root:
+and arrivals. And an orbit asked for by its purpose, sun-synchronous with a ground track that repeats. The programs
+behind this page, run from the repository's root:
 
 ```
 PYTHONPATH=build/gate/python python examples/elements.py                 # sections 1 to 4
 PYTHONPATH=build/gate/python python examples/porkchop.py [porkchop.png]  # sections 5 and 6
+PYTHONPATH=build/gate/python python examples/sun_synchronous.py          # section 7
 ```
 
 The first uses the universe of [the scenario documents' page](scenarios.md),
@@ -278,6 +280,96 @@ else:
 
 The picture has the two lobes of an opportunity either side of the ridge where the transfer turns half way about the
 Sun and its plane, through two positions nearly along one line, tips out of the ecliptic.
+
+## 7. An orbit by its purpose
+
+An Earth observation orbit is asked for by what it does: at this height, its node at this local time, the same ground
+track again after so many days. J2 gives all three, and these functions turn them into an orbit to fly.
+
+<!-- example: examples/sun_synchronous.py#repeat -->
+```python
+# 227 revolutions in 15 days, each revolution's inclination the sun-synchronous one: the semi-major axis whose ground
+# track closes, by J2's rates. Arrays give a table: the other repeats near 500 km.
+earth = uni.bodies["Earth"]
+field = {"mu": earth.gm, "j2": 1.0826e-3, "radius": earth.radius}
+a = orbits.repeating_axis(227, 15, **field)
+i = orbits.sun_synchronous_inclination(a, **field)
+print(f"227 in 15 days: {a - earth.radius:.1f} km, {math.degrees(i):.3f} deg")
+revolutions, days = [76, 106, 137, 167, 198], [5, 7, 9, 11, 13]
+axes = orbits.repeating_axis(revolutions, days, **field)
+tilts = orbits.sun_synchronous_inclination(axes, **field)
+for n, d, height, tilt in zip(revolutions, days, axes - earth.radius, tilts):
+    print(f"{n:3d} in {d:2d} days: {height:.1f} km, {math.degrees(tilt):.3f} deg")
+```
+
+```
+227 in 15 days: 520.1 km, 97.478 deg
+ 76 in  5 days: 499.9 km, 97.401 deg
+106 in  7 days: 517.2 km, 97.467 deg
+137 in  9 days: 493.1 km, 97.376 deg
+167 in 11 days: 505.4 km, 97.422 deg
+198 in 13 days: 490.6 km, 97.366 deg
+```
+
+`sun_synchronous_inclination( a, e, mu=, j2=, radius= )` is the inclination at which J2 turns the node with the mean
+Sun (`orbits.MEAN_SUN`, 0.9856123 degrees a day), so that the orbit keeps its local solar time. Above 12 353 km there
+is none about the Earth, and the error says so. `repeating_axis( revolutions, days, i )` is the semi-major axis whose
+ground track closes after that many revolutions; without `i`, each at its sun-synchronous inclination. Both are of the
+mean elements, by the same first-order rates as `secular_rates`. Another `rate=` and `rotation=` serve another body.
+
+<!-- example: examples/sun_synchronous.py#asked -->
+```python
+# The orbit to fly: that repeat, its descending node at 10:30 mean local time on the first day. Its inclination is
+# from the equator the Earth's field turns about, the universe's axes `equator`.
+t0 = lo.Epoch("2026-03-01T00:00:00 UTC")
+orbit = orbits.sun_synchronous(uni, t0, axes="equator", repeat=(227, 15), local_time="10:30", descending=True)
+print(f"a {orbit.semi_major_axis.value:.2f} km, i {math.degrees(orbit.inclination.value):.3f} deg, node",
+      f"{math.degrees(orbit.node.value):.3f} deg: osculating elements at the epoch")
+node = orbits.node_at(uni, t0, "10:30", axes="equator")             # the direction under which it is 10:30
+print(f"10:30 is at {math.degrees(node):.3f} deg from x; the Sun's own time there is",
+      f"{orbits.local_time(uni, t0, node, axes='equator', apparent=True):.3f} h")
+```
+
+```
+a 6907.62 km, i 97.473 deg, node 135.979 deg: osculating elements at the epoch
+10:30 is at -44.021 deg from x; the Sun's own time there is 10.293 h
+```
+
+`sun_synchronous( universe, epoch, axes=, local_time=, ... )` gives the `KeplerianOrbit` to fly: by its `height` above
+the Earth's radius, its `semi_major_axis` or its `repeat`, one of the three, and the local time of its ascending node
+(`descending=True`: of the descending one). What is asked holds for the mean orbit; the elements given are the
+osculating ones at the epoch, J2's short-period terms added. `axes` is the equator J2 is about: the universe's axes of
+the type `equator` for a field of harmonics, as here, or `icrf` for a dynamics with the `zonal_j2` force, whose pole is
+ICRF's z. The two are 0.15 degrees apart, and the wrong one costs half an hour of local time in a year.
+
+`local_time( universe, epoch, node, axes= )` is the local solar time [h] under a direction in the plane of `axes`, and
+`node_at( universe, epoch, local_time, axes= )` the direction of a local time. The time is the mean Sun's, from UT1;
+`apparent=True` counts from the Sun itself, which runs up to a quarter of an hour ahead or behind over the year. Both
+need the universe's `earth_orientation`.
+
+<!-- example: examples/sun_synchronous.py#flown -->
+```python
+# Two weeks in the field to degree 8 with the Sun and the Moon and no drag: the local time of each day's first
+# descending node, and how far the track has moved from itself after the repeat.
+del uni.dynamics["leo"].forces[-1]                                   # the last force is the drag
+flight = lo.propagate(uni, orbit, t0, 15.1 * lo.DAY)
+nodes = flight.crossings("Earth.latitude(itrf) = 0 deg falling")
+epochs = [c.epoch for c in nodes]
+longitude = flight.value("Earth.longitude(itrf)", epochs)
+hours = orbits.local_time(uni, epochs, longitude, axes="itrf")
+print(len(epochs), "descending nodes, from", f"{hours[0]:.4f} h to {hours[-1]:.4f} h")
+miss = math.remainder(longitude[227] - longitude[0], 2.0 * math.pi) * earth.radius
+print(f"after {(epochs[227] - epochs[0]) / lo.DAY:.5f} days the track is {miss:+.1f} km from itself")
+```
+
+```
+229 descending nodes, from 10.4999 h to 10.4969 h
+after 14.99995 days the track is -2.9 km from itself
+```
+
+The rest of the field, the Sun and the Moon move the track by kilometres in two weeks and the node's local time by
+seconds. Drag moves it more: this orbit at 150 kg and 1 m² comes back 22 km away. What it takes to hold the track is
+a manoeuvre plan's question ([its page](planning.md)).
 
 ## Things to know
 

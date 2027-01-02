@@ -153,8 +153,7 @@ dynamics:
 ```
 
 A dynamics that reads the Earth's orientation has a `span`, the dates it is good for: the orientation is read for
-those alone. Keep it about the dates you fly: a gravity field with yearly rates is taken at the span's start, unless
-it is given an `epoch` of its own ([The universe](universe.md)). The bodies' constants are the kernels': their
+those alone, and a year of it takes half a second to prepare. The bodies' constants are the kernels': their
 gravitational parameters, and the radii heights are measured from. The same orbit in it:
 
 <!-- example: examples/first.py#earth -->

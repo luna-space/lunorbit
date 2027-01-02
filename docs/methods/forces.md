@@ -83,7 +83,8 @@ with the body's `gm`, `radius` ($R$) and `j2`. $J_2$ is the unnormalised coeffic
 The symmetry axis is the $z$ axis of ICRF, not the body's pole of date. For the Earth in 2026 the two are 0.145° apart.
 A `spherical_harmonics` term of degree 2 and order 0 has the same form about the Earth's own axis.
 
-`zonal_j2` and `spherical_harmonics` both contain $J_2$. Use one of them.
+`zonal_j2` and `spherical_harmonics` both contain $J_2$. One dynamics takes one of them for a body: with both, the
+oblateness would count twice, and the model is refused.
 
 ## Spherical harmonics
 
@@ -145,15 +146,16 @@ file's documentation states. [Time and frames](time-and-frames.md) describes the
 **Files.** ICGEM `.gfc` files and SHADR tables of the Planetary Data System, fully normalised.
 
 **Yearly rates.** A coefficient with a reference epoch and a yearly rate in an ICGEM file (`gfct` with `trnd` or `dot`)
-is taken at one epoch,
+follows the time,
 
 $$
-\bar C_{nm} = \bar C_{nm}(t_0) + \dot{\bar C}_{nm} (t_f - t_0) / (365.25 \text{ d}),
+\bar C_{nm}(t) = \bar C_{nm}(t_0) + \dot{\bar C}_{nm} (t - t_0) / (365.25 \text{ d}),
 $$
 
-and stays constant during the flight. $t_f$ is the term's `epoch`; without one it is the start of the span of the
-dynamics. Where the span starts years before the flight, give the `epoch`: for a low Earth orbit a field three years
-old moves the spacecraft by 7 cm in two days. Files with periodic terms (`acos`, `asin`) are refused.
+at each evaluation's own epoch $t$, and the partials against the epoch hold the rates' part. In EIGEN-5C these are
+$\bar C_{20}$, $\bar C_{30}$, $\bar C_{40}$, $\bar C_{21}$ and $\bar S_{21}$. The term's `epoch` holds them at one epoch
+instead. Between two flights of a low Earth orbit whose fields are held three years apart there are 7 cm after two days.
+Files with periodic terms (`acos`, `asin`) are refused.
 
 **Tide system.** The coefficients are used as the file gives them. No conversion between tide-free, zero-tide and
 mean-tide systems is made. The system is read from the file and matters to the solid tides only.
@@ -495,7 +497,6 @@ the tests. It says how well the equations above are evaluated, not how well they
 - **The quality of NRLMSISE-00** depends on the indices. In a prediction they are forecasts.
 - **The shadow** has no refraction or absorption in the atmosphere, no flattening of the occulter and no limb darkening
   of the Sun.
-- **A field's yearly rates** are not followed during a flight.
 - **Undefined directions.** The orbital axes have no direction where $\mathbf{r} \times \mathbf{v} = 0$. Arcs of thrust
   about the nodes and once-per-revolution accelerations need an orbit inclined to their equator. The geodetic height's
   derivative is undefined on the polar axis itself.

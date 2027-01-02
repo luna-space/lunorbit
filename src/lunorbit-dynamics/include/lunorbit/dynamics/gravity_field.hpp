@@ -13,6 +13,7 @@
 #include "lunorbit/config.hpp"
 #include "lunorbit/math/eigen.hpp"
 #include "lunorbit/math/real.hpp"
+#include "lunorbit/time_frames/epoch.hpp"
 
 namespace lunorbit::dynamics
 {
@@ -33,7 +34,10 @@ inline constexpr std::size_t gradient_term_size = 10;
 // The tier-K view of a field truncated to degree N and order M (spec 0012):
 // - alpha, beta: eq. (3) for n <= N + 2, triangular;
 // - acceleration, gradient: per term (n, m), in evaluation order (m = 0 .. M, then n = max(2, m) .. N), the
-//   products of C_nm, S_nm with the factors of eqs. (8) and (9).
+//   products of C_nm, S_nm with the factors of eqs. (8) and (9);
+// - the coefficients' yearly rates where they are followed in time (spec 0012 (13)): the same products of the
+//   rates, for the terms 2 <= n <= rate_degree, m <= min( n, rate_order ), which count from `epoch`. rate_degree 0:
+//   none.
 // NOLINTBEGIN(readability-redundant-member-init): explicit {} so that designated initialisers may omit them
 struct GravityFieldView
 {
@@ -45,6 +49,11 @@ struct GravityFieldView
     std::span< const double > beta{};
     std::span< const double > acceleration{}; // acceleration_term_size per term
     std::span< const double > gradient{};     // gradient_term_size per term
+    std::size_t rate_degree{ 0 };
+    std::size_t rate_order{ 0 };
+    std::span< const double > rate_acceleration{};
+    std::span< const double > rate_gradient{};
+    time_frames::Epoch< time_frames::TimeScale::TDB > epoch{};
 };
 // NOLINTEND(readability-redundant-member-init)
 
@@ -237,9 +246,11 @@ LUNORBIT_HD void add_column(
     }
 }
 
-// The sums over 2 <= n <= N, m <= min(n, M): columns m = 0 .. M, each with its neighbours up to m + 2 filled.
+// The sums over 2 <= n <= N, m <= min(n, M): columns m = 0 .. M, each with its neighbours up to m + 2 filled. `rates`:
+// the same sums of the coefficients' yearly rates (spec 0012 (13)), from the same columns; nothing added without them.
 template< bool Gradient, class T >
-[[nodiscard]] LUNORBIT_HD Sums< T > field_sums( const GravityFieldView& f, const Vec3< T >& r ) noexcept
+[[nodiscard]] LUNORBIT_HD Sums< T > field_sums(
+    const GravityFieldView& f, const Vec3< T >& r, Sums< T >& rates ) noexcept
 {
     const std::size_t n_max = f.degree + ( Gradient ? 2 : 1 );
     const std::size_t m_last = f.order + ( Gradient ? 2 : 1 ); // the highest column needed
@@ -266,6 +277,8 @@ template< bool Gradient, class T >
     { return static_cast< const Complex< T >* >( w.column[m % window_columns].data() ); };
     const double* ka = f.acceleration.data();
     const double* kg = f.gradient.data();
+    const double* ra = f.rate_acceleration.data();
+    const double* rg = f.rate_gradient.data();
     Sums< T > sum;
     for ( std::size_t m = 0; m <= f.order; ++m )
     {
@@ -283,9 +296,28 @@ template< bool Gradient, class T >
                 col.m2 = column( m - 2 );
             }
         }
-        add_column< Gradient >( col, m, m < 2 ? 2 : m, f.degree, ka, kg, sum );
+        const std::size_t first = m < 2 ? 2 : m;
+        add_column< Gradient >( col, m, first, f.degree, ka, kg, sum );
+        if ( m <= f.rate_order ) // no term of it where rate_degree is 0
+        {
+            add_column< Gradient >( col, m, first, f.rate_degree, ra, rg, rates );
+        }
     }
     return sum;
+}
+
+// sum += years * rates.
+template< class T, class Y >
+LUNORBIT_HD void add_rates( Sums< T >& sum, const Sums< T >& rates, const Y& years ) noexcept
+{
+    sum.xy.re += years * rates.xy.re;
+    sum.xy.im += years * rates.xy.im;
+    sum.z += years * rates.z;
+    sum.zz += years * rates.zz;
+    sum.xz_yz.re += years * rates.xz_yz.re;
+    sum.xz_yz.im += years * rates.xz_yz.im;
+    sum.xx_yy.re += years * rates.xx_yy.re;
+    sum.xx_yy.im += years * rates.xx_yy.im;
 }
 
 } // namespace detail::gravity_field_impl
@@ -405,12 +437,29 @@ LUNORBIT_HD inline void term_products(
     }
 }
 
-// Eq. (8): the acceleration of the field's terms of degree 2 .. N [km/s^2] at r (body-fixed, km), in T.
-// Precondition: the view's tables match its degree and order, degree <= max_field_degree, r != 0.
-template< math::Real T >
-[[nodiscard]] LUNORBIT_HD Vec3< T > field_acceleration( const GravityFieldView& f, const Vec3< T >& r ) noexcept
+// The years of a field's rates (spec 0012).
+inline constexpr double seconds_per_year = 365.25 * 86400.0;
+
+// Spec 0012 (13): the years from the field's epoch at t_ref + dt; 0 for a field without rates to follow.
+[[nodiscard]] LUNORBIT_HD inline double rate_years(
+    const GravityFieldView& f, const time_frames::Epoch< time_frames::TimeScale::TDB >& t_ref, double dt ) noexcept
 {
-    const auto sum = detail::gravity_field_impl::field_sums< false >( f, r );
+    return f.rate_degree == 0 ? 0.0 : ( ( t_ref - f.epoch ).to_seconds() + dt ) / seconds_per_year;
+}
+
+// Eq. (8): the acceleration of the field's terms of degree 2 .. N [km/s^2] at r (body-fixed, km), in T, with the
+// coefficients `years` after the field's epoch (rate_years; a double, or a T).
+// Precondition: the view's tables match its degree and order, degree <= max_field_degree, r != 0.
+template< math::Real T, class Y = double >
+[[nodiscard]] LUNORBIT_HD Vec3< T > field_acceleration(
+    const GravityFieldView& f, const Vec3< T >& r, const Y& years = Y{ 0.0 } ) noexcept
+{
+    detail::gravity_field_impl::Sums< T > rates;
+    auto sum = detail::gravity_field_impl::field_sums< false >( f, r, rates );
+    if ( f.rate_degree > 0 )
+    {
+        detail::gravity_field_impl::add_rates( sum, rates, years );
+    }
     const double a = f.gm / ( f.radius * f.radius );
     return Vec3< T >{ a * sum.xy.re, a * sum.xy.im, a * sum.z };
 }
@@ -418,17 +467,24 @@ template< math::Real T >
 struct FieldAccelerationGradient
 {
     Vec3d a{ Vec3d::Zero() };
-    Mat3d g{ Mat3d::Zero() }; // d a / d r = the Hessian of the potential [1/s^2]
+    Mat3d g{ Mat3d::Zero() };    // d a / d r = the Hessian of the potential [1/s^2]
+    Vec3d rate{ Vec3d::Zero() }; // the acceleration of the coefficients' rates [km/s^2 per year]
 };
 
-// Eqs. (8) and (9): the acceleration (bitwise as field_acceleration< double >) and its gradient.
+// Eqs. (8) and (9): the acceleration (bitwise as field_acceleration< double >) and its gradient, `years` as there.
 [[nodiscard]] LUNORBIT_HD inline FieldAccelerationGradient field_acceleration_gradient(
-    const GravityFieldView& f, const Vec3d& r ) noexcept
+    const GravityFieldView& f, const Vec3d& r, double years = 0.0 ) noexcept
 {
-    const auto sum = detail::gravity_field_impl::field_sums< true >( f, r );
     const double a = f.gm / ( f.radius * f.radius );
     const double b = a / f.radius;
     FieldAccelerationGradient out;
+    detail::gravity_field_impl::Sums< double > rates;
+    auto sum = detail::gravity_field_impl::field_sums< true >( f, r, rates );
+    if ( f.rate_degree > 0 )
+    {
+        detail::gravity_field_impl::add_rates( sum, rates, years );
+        out.rate = Vec3d{ a * rates.xy.re, a * rates.xy.im, a * rates.z };
+    }
     out.a = Vec3d{ a * sum.xy.re, a * sum.xy.im, a * sum.z };
     const double zz = b * sum.zz;
     const double xx_minus_yy = b * sum.xx_yy.re;

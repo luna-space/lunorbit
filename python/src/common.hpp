@@ -6,6 +6,8 @@
 // lunorbit.Error, the integrator from the Python keywords, and Python's epoch with the casters of the engine's
 // (epoch.hpp).
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <expected>
 #include <filesystem>
 #include <format>
@@ -104,6 +106,108 @@ struct ChoiceCaster // NOLINT(misc-use-internal-linkage): the base of type_caste
     }
 };
 
+// A vector of a fixed length is taken from an array, as Eigen's caster takes it, or from a list or another sequence of
+// as many numbers; given back as an array (spec 0042 section 4.13 (4)). The two lengths below are the module's.
+template< int N, class Name_ >
+struct VectorCaster // NOLINT(misc-use-internal-linkage): the base of type_caster specialisations
+{
+    using Vector = Eigen::Matrix< double, N, 1 >;
+    NB_TYPE_CASTER( Vector, Name_::text )
+
+    bool from_python( handle src, uint32_t flags, cleanup_list* cleanup ) noexcept
+    {
+        make_caster< array_for_eigen_t< Vector, const double > > array;
+        if ( array.from_python( src, flags & ~cast_flags::accepts_none, cleanup ) )
+        {
+            std::copy_n( array.value.data(), N, value.data() );
+            return true;
+        }
+        // Only where a conversion is allowed, so that an overload that takes the argument as it is goes before.
+        if ( ( flags & cast_flags::convert ) == 0 || PySequence_Check( src.ptr() ) == 0 ||
+             PyUnicode_Check( src.ptr() ) != 0 || PyBytes_Check( src.ptr() ) != 0 )
+        {
+            PyErr_Clear();
+            return false;
+        }
+        bool numbers = PySequence_Size( src.ptr() ) == N;
+        for ( int i = 0; numbers && i < N; ++i )
+        {
+            PyObject* const item = PySequence_GetItem( src.ptr(), i );
+            value[i] = item != nullptr ? PyFloat_AsDouble( item ) : 0.0;
+            numbers = item != nullptr && PyErr_Occurred() == nullptr;
+            Py_XDECREF( item );
+        }
+        PyErr_Clear();
+        return numbers;
+    }
+
+    static handle from_cpp( const Vector& v, rv_policy policy, cleanup_list* cleanup ) noexcept
+    {
+        using Array = array_for_eigen_t< Vector >;
+        const std::array< std::size_t, 1 > shape{ static_cast< std::size_t >( N ) };
+        const std::array< std::int64_t, 1 > strides{ 1 };
+        object owner;
+        rv_policy p = infer_policy< const Vector& >( policy );
+        if ( p == rv_policy::move )
+        {
+            p = rv_policy::copy;
+        }
+        else if ( p == rv_policy::reference_internal )
+        {
+            if ( cleanup == nullptr || cleanup->self() == nullptr )
+            {
+                return handle();
+            }
+            owner = borrow( cleanup->self() );
+            p = rv_policy::reference;
+        }
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): an array that refers to a member writes to it
+        object o = steal(
+            make_caster< Array >::from_cpp(
+                Array( const_cast< double* >( v.data() ), 1, shape.data(), owner, strides.data() ), p, cleanup ) );
+        return o.release();
+    }
+
+    // A value a function returns is gone when the array is read: its numbers are always copied, a property's too, whose
+    // policy refers to its object.
+    static handle from_cpp( Vector&& v, rv_policy /*policy*/, cleanup_list* cleanup ) noexcept
+    {
+        return from_cpp( static_cast< const Vector& >( v ), rv_policy::copy, cleanup );
+    }
+
+    static handle from_cpp( const Vector* v, rv_policy policy, cleanup_list* cleanup ) noexcept
+    {
+        return v != nullptr ? from_cpp( *v, policy, cleanup ) : none().release();
+    }
+};
+
+// The types as signatures print them: text, as nanobind copies what stands between the two names.
+struct Vector3Name
+{
+    static constexpr auto text = io_name(
+        "collections.abc.Sequence[float] | typing.Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), "
+        "order='C')]",
+        "typing.Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]" );
+};
+
+struct Vector6Name
+{
+    static constexpr auto text = io_name(
+        "collections.abc.Sequence[float] | typing.Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), "
+        "order='C')]",
+        "typing.Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]" );
+};
+
+template<>
+struct type_caster< lunorbit::Vec3d > : VectorCaster< 3, Vector3Name >
+{
+};
+
+template<>
+struct type_caster< lunorbit::Vec6d > : VectorCaster< 6, Vector6Name >
+{
+};
+
 // A field's axes (spec 0035), in the model's descriptions and the universe's.
 template<>
 struct type_caster< lunorbit::dynamics::AxesModel > : ChoiceCaster< lunorbit::dynamics::AxesModel >
@@ -152,13 +256,27 @@ T unwrap( std::expected< T, lunopt::Error > r )
     return std::move( *r );
 }
 
-// The integrator from the Python keywords: DOP853 with rtol and atol (default 1e-12), or Stormer-Cowell with step,
-// order and, for its DOP853 start and end piece, rtol and atol (default 1e-13).
+// The largest step from the Python keyword max_step, None no limit (the engine's 0).
+[[nodiscard]] inline double largest_step( std::optional< double > max_step )
+{
+    if ( max_step && !( *max_step > 0.0 && std::isfinite( *max_step ) ) )
+    {
+        raise(
+            lunorbit::Error{
+                .component = "dynamics.propagate",
+                .message = std::format(
+                    "max_step {}: the largest step is a positive number of seconds, None for no limit", *max_step ) } );
+    }
+    return max_step.value_or( 0.0 );
+}
+
+// The integrator from the Python keywords: DOP853 with rtol and atol (default 1e-12) and its largest step max_step, or
+// Stormer-Cowell with step, order and, for its DOP853 start and end piece, rtol and atol (default 1e-13).
 using Integrator = std::variant< lunorbit::dynamics::Options, lunorbit::dynamics::StormerCowellSettings >;
 
 inline Integrator integrator(
     const std::string& method, std::optional< double > rtol, std::optional< double > atol, std::optional< double > step,
-    int order )
+    int order, std::optional< double > max_step )
 {
     if ( method == "dop853" )
     {
@@ -166,12 +284,22 @@ inline Integrator integrator(
         {
             raise(
                 lunorbit::Error{ .component = "dynamics.propagate",
-                                 .message = "step is a setting of method='stormer_cowell'" } );
+                                 .message = "step is a setting of method='stormer_cowell'; dop853's largest step is "
+                                            "max_step" } );
         }
-        return lunorbit::dynamics::Options{ .rtol = rtol.value_or( 1e-12 ), .atol = atol.value_or( 1e-12 ) };
+        return lunorbit::dynamics::Options{ .rtol = rtol.value_or( 1e-12 ),
+                                            .atol = atol.value_or( 1e-12 ),
+                                            .h_max = largest_step( max_step ) };
     }
     if ( method == "stormer_cowell" )
     {
+        if ( max_step )
+        {
+            raise(
+                lunorbit::Error{ .component = "dynamics.propagate",
+                                 .message =
+                                     "max_step is a setting of method='dop853'; stormer_cowell's step is step" } );
+        }
         lunorbit::dynamics::StormerCowellSettings s{ .step = step.value_or( 0.0 ), .order = order }; // 0: the step rule
         s.start.rtol = rtol.value_or( s.start.rtol );
         s.start.atol = atol.value_or( s.start.atol );

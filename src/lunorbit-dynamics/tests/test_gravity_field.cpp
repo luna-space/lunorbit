@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// Spherical-harmonic gravity (spec 0012, tests 1 to 4): the ICGEM reader, J2 against spec 0001, the acceleration
+// Spherical-harmonic gravity (spec 0012, tests 1 to 4 and 9): the ICGEM reader, J2 against spec 0001, the acceleration
 // and its gradient against an independent mpmath evaluation (oracle/independent/gen_gravity_reference.py) and
 // against dual numbers through the acceleration.
 #include <algorithm>
@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <print>
 #include <sstream>
@@ -19,12 +20,15 @@
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
+#include <unistd.h>
 
 #include "lunorbit/dynamics/gravity_field.hpp"
 #include "lunorbit/dynamics/host/gravity_field.hpp"
 #include "lunorbit/dynamics/slice_dynamics.hpp"
 #include "lunorbit/math/dual.hpp"
 #include "lunorbit/math/eigen.hpp"
+#include "lunorbit/time_frames/duration.hpp"
+#include "lunorbit/time_frames/epoch.hpp"
 
 namespace lunorbit_unity_id
 {
@@ -125,7 +129,7 @@ TEST_CASE( "ICGEM reader (spec 0012 test 1)", "[gravity_field]" )
     CHECK( !dyn::build_gravity_field( f, 400, 400 ) );
     CHECK( !dyn::build_gravity_field( f, 10, 11 ) );
 
-    const auto path = std::filesystem::temp_directory_path() / "lunorbit_bad_field.gfc";
+    const auto path = std::filesystem::temp_directory_path() / std::format( "lunorbit_bad_field_{}.gfc", ::getpid() );
     {
         std::ofstream out{ path };
         out << "earth_gravity_constant 3.986004415E+14\nradius 6378136.3\nmax_degree 2\nnorm fully_normalized\n"
@@ -210,6 +214,88 @@ TEST_CASE( "Acceleration and gradient against mpmath and duals (spec 0012 tests 
         CHECK( e_trace <= 1e-13 );
         CHECK( bitwise );
     }
+}
+
+TEST_CASE( "Yearly rates followed in time (spec 0012 test 9)", "[gravity_field]" )
+{
+    using Tdb = lunorbit::time_frames::Epoch< lunorbit::time_frames::TimeScale::TDB >;
+    using D1 = lunorbit::math::Dual< double, lunorbit::math::Static< 1 > >;
+    const Tdb start = Tdb::from_offset( lunorbit::time_frames::Duration::from_days( 9500 ) );
+    const double day = 9500.0;
+
+    // EIGEN-5C's rates, to degree 4 and order 1, a hundred thousand times as large so that they show.
+    dyn::GravityFieldFile f = eigen5c();
+    for ( dyn::GfcCoefficient& k : f.coefficients )
+    {
+        k.c_rate *= 1e5;
+        k.s_rate *= 1e5;
+    }
+    const dyn::GravityField moving = dyn::build_gravity_field_in_time( f, 20, 20, start ).value();
+    CHECK( moving.rate_degree == 4 );
+    CHECK( moving.rate_order == 1 );
+    const dyn::GravityFieldView view = moving.view();
+    CHECK( dyn::rate_years( view, start, 0.0 ) == 0.0 );
+    CHECK( dyn::rate_years( view, start + lunorbit::time_frames::Duration::from_days( 1461 ), 0.0 ) == 4.0 );
+    CHECK( dyn::rate_years( view, start, dyn::seconds_per_year ) == 1.0 );
+
+    double e_a = 0.0;
+    double e_g = 0.0;
+    double e_rate = 0.0;
+    double e_difference = 0.0;
+    bool bitwise = true;
+    for ( const Reference& ref : reference() )
+    {
+        for ( const double years : { -3.0, 0.0, 0.25, 7.5 } )
+        {
+            // Against the field built at that epoch.
+            const dyn::GravityField held = dyn::build_gravity_field( f, 20, 20, day + 365.25 * years ).value();
+            const Vec3d b = dyn::field_acceleration( held.view(), ref.r );
+            const dyn::FieldAccelerationGradient bg = dyn::field_acceleration_gradient( held.view(), ref.r );
+            const Vec3d a = dyn::field_acceleration( view, ref.r, years );
+            const dyn::FieldAccelerationGradient ag = dyn::field_acceleration_gradient( view, ref.r, years );
+            e_a = std::max( e_a, ( a - b ).norm() / b.norm() );
+            e_g = std::max( e_g, ( ag.g - bg.g ).cwiseAbs().maxCoeff() / bg.g.cwiseAbs().maxCoeff() );
+            bitwise = bitwise && bitwise_equal( a, ag.a ) && bg.rate == Vec3d::Zero();
+            if ( years == 0.0 )
+            {
+                bitwise = bitwise && bitwise_equal( a, b ); // at the start, the field of before
+            }
+            // The rates' own acceleration: by a dual in the years, and as the difference of two years' fields.
+            Vec3< D1 > rd;
+            for ( int i = 0; i < 3; ++i )
+            {
+                rd[i] = D1{ ref.r[i] };
+            }
+            const Vec3< D1 > ad = dyn::field_acceleration( view, rd, D1::variable( years, 0 ) );
+            const Vec3d later = dyn::field_acceleration( view, ref.r, years + 1.0 );
+            for ( int i = 0; i < 3; ++i )
+            {
+                e_rate = std::max( e_rate, std::abs( ad[i].d[0] - ag.rate[i] ) / ag.rate.norm() );
+                e_difference = std::max( e_difference, std::abs( later[i] - a[i] - ag.rate[i] ) / a.norm() );
+            }
+        }
+    }
+    UNSCOPED_INFO(
+        "against the field at the epoch: " << e_a << ", gradient " << e_g << "; the rates' part against a dual "
+                                           << e_rate << ", against a year's difference " << e_difference );
+    CHECK( e_a <= 2e-15 );
+    CHECK( e_g <= 2e-15 );
+    CHECK( e_rate <= 1e-15 );
+    CHECK( e_difference <= 1e-15 );
+    CHECK( bitwise );
+
+    // A truncation that leaves every rate out, and a file without them, have none to follow.
+    for ( dyn::GfcCoefficient& k : f.coefficients )
+    {
+        k.c_rate = 0.0;
+        k.s_rate = 0.0;
+    }
+    const dyn::GravityField still = dyn::build_gravity_field_in_time( f, 20, 20, start ).value();
+    CHECK( still.rate_degree == 0 );
+    CHECK( still.rate_acceleration.empty() );
+    CHECK( dyn::rate_years( still.view(), start, 1e9 ) == 0.0 );
+    CHECK( dyn::build_gravity_field_in_time( eigen5c(), 20, 0, start ).value().rate_order == 0 );
+    CHECK( !dyn::build_gravity_field_in_time( f, 400, 400, start ) );
 }
 
 TEST_CASE( "Performance: field evaluation (spec 0012, recorded)", "[.][benchmark]" )

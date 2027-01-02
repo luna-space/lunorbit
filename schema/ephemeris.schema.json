@@ -50,7 +50,7 @@
       "properties": {
         "file": {
           "type": "string",
-          "description": "A CCSDS OEM in GCRF or ITRF."
+          "description": "A CCSDS OEM in GCRF, EME2000 or ITRF."
         },
         "start": {
           "type": "string",
@@ -72,7 +72,7 @@
       "properties": {
         "ephemeris": {
           "type": "string",
-          "description": "A CCSDS OEM in GCRF or ITRF."
+          "description": "A CCSDS OEM in GCRF, EME2000 or ITRF."
         },
         "ephemerides": {
           "type": "array",

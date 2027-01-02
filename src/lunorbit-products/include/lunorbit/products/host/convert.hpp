@@ -22,6 +22,7 @@
 #include "lunorbit/math/eigen.hpp"
 #include "lunorbit/time_frames/duration.hpp"
 #include "lunorbit/time_frames/earth_orientation.hpp"
+#include "lunorbit/time_frames/eme2000.hpp"
 #include "lunorbit/time_frames/epoch.hpp"
 #include "lunorbit/time_frames/host/format.hpp"
 #include "lunorbit/time_frames/host/oem.hpp"
@@ -114,13 +115,26 @@ using time_frames::detail::oem_impl::upper;
 // The round trip of spec 0017 (1) through TDB (spec 0017, "Interpolation").
 inline const Duration slack = Duration::from_microseconds( 1 );
 
-// What a frame asked for means for a segment: nothing, eq. (1) or eq. (2).
+// What a frame asked for means for a segment: nothing, eq. (1), eq. (2), or from EME2000 eq. (2a).
 enum class Change : std::uint8_t
 {
     None,
     ToItrf,
     ToGcrf,
+    BiasToItrf,
+    BiasToGcrf,
 };
+
+[[nodiscard]] constexpr bool to_itrf( Change c ) noexcept
+{
+    return c == Change::ToItrf || c == Change::BiasToItrf;
+}
+
+// Whether the change turns with the Earth, and so needs its orientation: every one but the constant frame bias's.
+[[nodiscard]] constexpr bool needs_orientation( Change c ) noexcept
+{
+    return c != Change::None && c != Change::BiasToGcrf;
+}
 
 [[nodiscard]] inline std::expected< Change, Error > change_of( FrameChoice choice, std::string_view ref_frame )
 {
@@ -129,11 +143,16 @@ enum class Change : std::uint8_t
         return Change::None;
     }
     const std::string frame = upper( ref_frame );
+    if ( frame == "EME2000" )
+    {
+        return choice == FrameChoice::Itrf ? Change::BiasToItrf : Change::BiasToGcrf;
+    }
     const bool itrf = frame.starts_with( "ITRF" );
     if ( !itrf && frame != "GCRF" && frame != "ICRF" )
     {
         return std::unexpected{ error(
-            std::format( "the frame '{}' is not converted: a segment in GCRF, ICRF or an ITRF", ref_frame ) ) };
+            std::format(
+                "the frame '{}' is not converted: a segment in GCRF, ICRF, EME2000 or an ITRF", ref_frame ) ) };
     }
     if ( choice == FrameChoice::Itrf )
     {
@@ -142,10 +161,24 @@ enum class Change : std::uint8_t
     return itrf ? Change::ToGcrf : Change::None;
 }
 
-// Eq. (1) or (2) as the matrix T of x' = T x at t.
+// The bias of eq. (2a) for positions and velocities: EME2000 to the GCRF.
+[[nodiscard]] inline Mat6d without_bias()
+{
+    const Mat3d back = time_frames::gcrf_to_eme2000().transpose();
+    Mat6d out = Mat6d::Zero();
+    out.topLeftCorner< 3, 3 >() = back;
+    out.bottomRightCorner< 3, 3 >() = back;
+    return out;
+}
+
+// Eq. (1), (2) or (2a) as the matrix T of x' = T x at t.
 [[nodiscard]] inline std::expected< Mat6d, Error > transform(
     Change change, const EarthOrientationTable* table, const Tdb& t )
 {
+    if ( change == Change::BiasToGcrf )
+    {
+        return without_bias();
+    }
     if ( table == nullptr )
     {
         return std::unexpected{ error( "a frame change needs the Earth orientation" ) };
@@ -156,13 +189,13 @@ enum class Change : std::uint8_t
         return std::unexpected{ error( std::format( "the Earth orientation at {}: {}", t, describe( rot.error() ) ) ) };
     }
     Mat6d out = Mat6d::Zero();
-    if ( change == Change::ToItrf )
+    if ( to_itrf( change ) )
     {
         // M = R^T, N = -R^T R_dot R^T = R_dot^T (R^T R = 1 differentiated).
         out.topLeftCorner< 3, 3 >() = rot->r.transpose();
         out.bottomLeftCorner< 3, 3 >() = rot->r_dot.transpose();
         out.bottomRightCorner< 3, 3 >() = rot->r.transpose();
-        return out;
+        return change == Change::BiasToItrf ? Mat6d{ out * without_bias() } : out;
     }
     out.topLeftCorner< 3, 3 >() = rot->r;
     out.bottomLeftCorner< 3, 3 >() = rot->r_dot;
@@ -441,7 +474,7 @@ struct Window
     OemMetadata m = s.metadata;
     if ( change != Change::None )
     {
-        m.ref_frame = change == Change::ToItrf ? c.itrf_name : std::string{ "GCRF" };
+        m.ref_frame = to_itrf( change ) ? c.itrf_name : std::string{ "GCRF" };
         m.ref_frame_epoch.reset();
     }
     m.start_time = states.front().epoch;

@@ -107,7 +107,7 @@ struct SphericalHarmonics
     std::filesystem::path field{}; // an ICGEM .gfc file or a PDS SHADR table; relative paths as the ephemerides
     std::int32_t degree{ 0 };
     std::int32_t order{ 0 };
-    // The epoch of the time-variable coefficients (gfct with drifts); none: the start of the model's span.
+    // Holds the coefficients' yearly rates (gfct with drifts) at this epoch; none: they follow the time.
     std::optional< time_frames::Epoch< time_frames::TimeScale::TDB > > epoch{};
     std::optional< AxesModel > model{}; // the field's axes: none or itrf the Earth's; pa, me or iau another body's
 };
@@ -1311,6 +1311,30 @@ inline std::expected< ForceNames, Error > check_force(
     return names;
 }
 
+// The second of two terms that both hold the centre's oblateness, which the dynamics would count twice: zonal_j2, and a
+// field of harmonics from its second degree on (spec 0042 section 4.13 (2)). Its index; none: no such pair.
+[[nodiscard]] inline std::optional< std::size_t > second_oblateness( std::span< const ForceDescription > forces )
+{
+    std::optional< std::size_t > zonal;
+    std::optional< std::size_t > field;
+    for ( std::size_t i = 0; i < forces.size(); ++i )
+    {
+        if ( std::holds_alternative< ZonalJ2 >( forces[i] ) && !zonal )
+        {
+            zonal = i;
+        }
+        if ( std::holds_alternative< SphericalHarmonics >( forces[i] ) && !field )
+        {
+            field = i;
+        }
+    }
+    return zonal && field ? std::optional{ std::max( *zonal, *field ) } : std::nullopt;
+}
+
+inline constexpr std::string_view oblateness_twice =
+    "zonal_j2 beside spherical_harmonics: the field's second degree holds the oblateness already, and the two count it "
+    "twice; leave zonal_j2 out";
+
 // Validates the description and resolves its names (build steps 1 and 3).
 inline std::expected< Names, Error > check( const ModelDescription& d )
 {
@@ -1340,6 +1364,10 @@ inline std::expected< Names, Error > check( const ModelDescription& d )
     if ( auto ok = check_three_body_dynamics( d, d.bodies[*center] ); !ok )
     {
         return std::unexpected{ ok.error() };
+    }
+    if ( const auto second = second_oblateness( d.dynamics.forces ) )
+    {
+        return fail( std::format( "dynamics.forces[{}]", *second ), std::string{ oblateness_twice } );
     }
     Names names{ .center = *center };
     bool srp = false;
@@ -1807,7 +1835,8 @@ inline std::expected< void, Error > tide_field(
     return {};
 }
 
-// Build step for spherical_harmonics (spec 0012): the fields truncated and evaluated at their epochs.
+// Build step for spherical_harmonics (spec 0012): the fields truncated, held at their epochs or with their yearly rates
+// followed from the span's start.
 [[nodiscard]] inline std::expected< void, Error > load_fields(
     const ModelDescription& d, const BuildOptions& options, const SpanDescription& span,
     std::vector< GravityField >& fields )
@@ -1826,10 +1855,10 @@ inline std::expected< void, Error > tide_field(
         {
             return fail( at + ".field", file.error().message );
         }
-        const time_frames::Epoch< time_frames::TimeScale::TDB > epoch = sh->epoch.value_or( span.start );
-        const double day = epoch.offset().to_seconds() / 86400.0;
-        auto field = build_gravity_field(
-            *file, static_cast< std::size_t >( sh->degree ), static_cast< std::size_t >( sh->order ), day );
+        const auto degree = static_cast< std::size_t >( sh->degree );
+        const auto order = static_cast< std::size_t >( sh->order );
+        auto field = sh->epoch ? build_gravity_field( *file, degree, order, sh->epoch->offset().to_seconds() / 86400.0 )
+                               : build_gravity_field_in_time( *file, degree, order, span.start );
         if ( !field )
         {
             return fail( at, field.error().message );

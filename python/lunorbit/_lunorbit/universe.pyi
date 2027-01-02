@@ -8,6 +8,7 @@ import pathlib
 from typing import Annotated, overload
 
 import numpy
+import numpy.typing
 from numpy.typing import NDArray
 
 import lunorbit._lunorbit
@@ -313,7 +314,7 @@ class SphericalHarmonics:
     @property
     def epoch(self) -> lunorbit._lunorbit.Epoch | None:
         """
-        Epoch of the time-variable coefficients (gfct with drifts). Without it, the start of the span.
+        Holds the coefficients with a yearly rate (gfct) at this epoch. Without it they follow the time.
         """
 
     @epoch.setter
@@ -1395,7 +1396,7 @@ class LookAngles:
 
     def __repr__(self) -> str: ...
 
-def station_position(latitude: float, longitude: float, height: float, *, equatorial_radius: float = ..., flattening: float = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]:
+def station_position(latitude: float, longitude: float, height: float, *, equatorial_radius: float = ..., flattening: float = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]:
     """
     The station's position in ITRF [km] from its geodetic latitude, longitude [rad] and height [km] on the ellipsoid (default WGS84).
     """
@@ -1405,7 +1406,7 @@ def topocentric_axes(latitude: float, longitude: float) -> Annotated[NDArray[num
     The station's east, north and up unit vectors in ITRF components, as the rows of a matrix: it takes an ITRF vector to east, north, up.
     """
 
-def look_angles(r: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], v: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], latitude: float, longitude: float, height: float, *, equatorial_radius: float = ..., flattening: float = ...) -> LookAngles:
+def look_angles(r: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')], v: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')], latitude: float, longitude: float, height: float, *, equatorial_radius: float = ..., flattening: float = ...) -> LookAngles:
     """
     The satellite at r [km] with velocity v [km/s] (ITRF, v in the rotating axes) seen from the station: azimuth, elevation, range and range rate. Geometric and instantaneous: no light time, no refraction.
     """
@@ -2548,7 +2549,7 @@ class Universe:
         """The JSON Schema of universe documents."""
 
     @overload
-    def state(self, point: str, epoch: lunorbit._lunorbit.Epoch | str, *, center: str, axes: str = ..., dynamics: str | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def state(self, point: str, epoch: lunorbit._lunorbit.Epoch | str, *, center: str, axes: str = ..., dynamics: str | None = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         The state of `point` about `center` at an epoch, [x, y, z, vx, vy, vz] in km and km/s along `axes`: each of the two a body or a station of the universe by its name, the axes icrf (the default) or one of the universe's. In axes that turn, the velocity is the one relative to them. Geometric: no light time. A list or a grid of epochs gives a row an epoch, the files read once. Named axes are read through `dynamics` (the universe's first by default). The universe resolved (load, resolved).
         """

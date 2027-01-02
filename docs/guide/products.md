@@ -2,8 +2,8 @@
 
 What others need of an orbit are its products: the orbit itself as a file anyone reads, the times a ground station
 sees the spacecraft and where its antenna points, and a two-line element set for the tools that fly SGP4.
-`lunorbit.products` makes them from a [flight](flights.md), or from an orbit ephemeris message that came from
-elsewhere. The program behind this page, run from the repository's root:
+`lunorbit.products` makes them from a [flight](flights.md), from an [orbit determination](od.md)'s result, or from an
+orbit ephemeris message that came from elsewhere. The program behind this page, run from the repository's root:
 
 ```
 PYTHONPATH=build/gate/python python examples/products.py
@@ -153,6 +153,11 @@ to send so that it arrives; the default is the geometry at one instant. There is
 A flight's own events find the same times ([the flights' page](flights.md), section 8): `events.contacts` works on
 the flight's steps, with the bodies that can stand in the way, and needs no message. The passes here are the
 products' method, the one `lunorbit-passes` runs, and they take any orbit ephemeris.
+
+An orbit determination's `OdResult` and its `Prediction` are taken as a flight is, with the universe beside them, as
+they hold none: `products.passes( prediction, "kiruna", universe=uni )`. The result covers its arc, the prediction the
+arc and what follows to its end. `pointing` and `fit_tle` take them too. A station may be given by its name or as the
+universe's `Station` itself.
 
 ## 4. The pointing along a pass
 

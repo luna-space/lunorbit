@@ -159,10 +159,9 @@ for ask in (lambda: uni.bodies["Mon"], lambda: uni.state("Moon", t, center="Erat
   6378.1366 and 6356.7519 km; WGS 84, which a GPS receiver's heights are measured from, is larger by 0.4 m: for those
   heights write its `shape` (`equatorial_radius: 6378.137 km`, `flattening: 0.0033528106647474805`). A body whose
   radii are not a spheroid's has no shape until one is written.
-- A dynamics' `span` is also the epoch of a gravity field that changes with time: coefficients with a yearly rate
-  (EIGEN-5C's J2 among them) are taken at the span's start. A span that starts years before the flight flies an older
-  field: two days of a low orbit end 7 cm away where it starts three years early, 1 m where it starts in 1973. Keep
-  the span about the flight, or give the force its `epoch`.
+- A dynamics' `span` says which epochs it covers, and a flight does not depend on it. A wide one costs time and memory:
+  the Earth's orientation is tabulated over it. Coefficients of a gravity field with a yearly rate (EIGEN-5C's J2 among
+  them) follow the time; the force's `epoch` holds them at one epoch instead.
 - The points are bodies and stations. A spacecraft's state is its flight's.
 - `lunorbit.universe` also has the stations' geometry on its own: `station_position`, `topocentric_axes`,
   `look_angles`, `mask_elevation`, `doppler_shift`.

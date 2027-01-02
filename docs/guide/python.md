@@ -65,7 +65,8 @@ print("x(t0 + 1 h) =", traj.state(t0 + 3600.0))
 States are numpy arrays; epochs are exact (`lunorbit.Epoch`), and `epoch +
 seconds` and `epoch - epoch` work in seconds.
 
-The integrator is DOP853 (`rtol` and `atol`, default 1e-12) unless you ask
+The integrator is DOP853 (`rtol` and `atol`, default 1e-12; `max_step`, the
+largest step in seconds, for a field of high degree) unless you ask
 for Störmer–Cowell, the multistep method for orbits (section 8 of the C++
 guide):
 

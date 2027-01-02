@@ -12,6 +12,11 @@
 
 <!-- api: lunorbit.orbits: secular_rates mean_elements osculating_state mean_argument_of_latitude -->
 
+## Sun-synchronous and repeating orbits
+
+<!-- api: lunorbit.orbits: sun_synchronous sun_synchronous_inclination repeating_axis local_time node_at MEAN_SUN
+EARTH_ROTATION -->
+
 ## Orbits as documents write them
 
 <!-- api: lunorbit.orbits: KeplerianOrbit CartesianOrbit AsymptoteOrbit -->

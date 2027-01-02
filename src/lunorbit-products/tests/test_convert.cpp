@@ -120,6 +120,47 @@ TEST_CASE( "Conversion: the frame, against the product written directly (spec 00
             CHECK( c.covariance == 0.0 );
         }
     }
+    // The same states written in EME2000 (eq. (2a)): the GCRF's file without the Earth orientation, and the ITRF's.
+    for ( const CovarianceFrame frame : { CovarianceFrame::Rtn, CovarianceFrame::Reference } )
+    {
+        const tf::Oem given = product( coast(), OemFrame::Gcrf, frame );
+        tf::Oem turned = given;
+        const lunorbit::Mat3d bias = tf::gcrf_to_eme2000();
+        lunorbit::Mat6d both = lunorbit::Mat6d::Zero();
+        both.topLeftCorner< 3, 3 >() = bias;
+        both.bottomRightCorner< 3, 3 >() = bias;
+        for ( tf::OemSegment& s : turned.segments )
+        {
+            s.metadata.ref_frame = "EME2000";
+            for ( tf::OemState& x : s.states )
+            {
+                x.x = Vec6d{ both * x.x };
+            }
+            for ( tf::OemCovariance& c : s.covariances )
+            {
+                if ( frame == CovarianceFrame::Reference )
+                {
+                    c.matrix = lunorbit::Mat6d{ both * c.matrix * both.transpose() };
+                }
+            }
+        }
+        // The bias is 0.8 m at this height: a message read without it would be that far off.
+        CHECK( ( turned.segments[0].states[0].x - given.segments[0].states[0].x ).head< 3 >().norm() > 1e-4 );
+        const auto back = convert_oem( turned, { .frame = FrameChoice::Gcrf } );
+        REQUIRE( back );
+        CHECK( back->oem.segments[0].metadata.ref_frame == "GCRF" );
+        const Difference a = difference( back->oem, given );
+        const Difference b = difference(
+            converted( turned, { .frame = FrameChoice::Itrf } ).oem, product( coast(), OemFrame::Itrf, frame ) );
+        for ( const Difference& d : { a, b } )
+        {
+            UNSCOPED_INFO( "EME2000: " << d.position << " km, " << d.velocity << " km/s, covariance " << d.covariance );
+            CHECK( d.position < 1e-9 );
+            CHECK( d.velocity < 1e-12 );
+            CHECK( d.covariance < 1e-9 );
+        }
+        CHECK_FALSE( convert_oem( turned, { .frame = FrameChoice::Itrf } ) ); // this one turns with the Earth
+    }
     // The header: the originator given or the ephemeris's, the comment added, version 3.0.
     const tf::Oem gcrf = product( coast(), OemFrame::Gcrf, CovarianceFrame::Rtn );
     const Conversion named = converted( gcrf, { .originator = "LUNA SPACE", .comments = { "Converted" } } );
@@ -131,7 +172,7 @@ TEST_CASE( "Conversion: the frame, against the product written directly (spec 00
     CHECK_FALSE( convert_oem( gcrf, { .frame = FrameChoice::Itrf } ) );
     const tf::EarthOrientationTable table = model().earth_orientation();
     tf::Oem other = gcrf;
-    other.segments[0].metadata.ref_frame = "EME2000";
+    other.segments[0].metadata.ref_frame = "TEME";
     CHECK_FALSE( convert_oem( other, { .frame = FrameChoice::Itrf }, &table ) );
     CHECK( convert_oem( other, { .step = 120 }, &table ) ); // in step alone it is
     other = gcrf;

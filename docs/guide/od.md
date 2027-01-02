@@ -212,8 +212,9 @@ otherwise. `prediction.oem( start, stop, object_name=,
 originator= )` is the orbit as a CCSDS Orbit Ephemeris Message with the covariance: `step` (60 s),
 `covariance_every` (5 states), `frame` (`"GCRF"` or `"ITRF"`), `covariance_frame` (`"RTN"` or `"REF_FRAME"`),
 `time_system`, `object_id`, `creation_date` (UTC text; now where left out), `interpolation_degree`, `comments`.
-`oem.write()` is its text and `oem.save( path )` its file; the message's class and the products of an orbit
-(a station's passes, a TLE) are [the products' page](products.md).
+`oem.write()` is its text and `oem.save( path )` its file; the message's class is on [the products' page](products.md).
+A station's passes, its pointing and a TLE take the result or the prediction itself:
+`products.passes( prediction, "kiruna", universe=uni )`.
 
 ## 7. A run from a file
 
@@ -264,7 +265,8 @@ does, and gives the plan document as a dictionary; `plan.read_result( path )`, `
   run that made them are gone.
 - `state` and `covariance` take one epoch, a list of them, or a grid from `lo.time.grid`.
 - The integrator's settings are options of `estimate` and `predict`: `method` (`"dop853"` or `"stormer_cowell"`),
-  `rtol` and `atol`, or `step` and `order`.
+  `rtol`, `atol` and `max_step` (the largest step: 60 s for a field of degree 70, see
+  [the methods' page](../methods/integration.md#accuracy)), or `step` and `order`.
 - The receiver's antenna away from the centre of mass: `antenna=` (the fixes' offset in the orbit's radial,
   along-track and cross-track axes, km) in `simulate_fixes` and `estimate`, and `estimate_antenna="T"` to estimate
   the components named (letters of R, T, N), with `antenna_sigma=`.

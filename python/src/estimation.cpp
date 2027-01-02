@@ -449,6 +449,22 @@ void bind_fixes( nb::module_& model_area, nb::module_& od )
         "`boundaries`; a last segment shorter than half the length joins the one before it)." );
 }
 
+// The impulses of an estimate, then those of its prediction.
+std::vector< Tdb > impulse_epochs( const est::OdResult& od, std::span< const est::Manoeuvre > planned )
+{
+    std::vector< Tdb > out;
+    out.reserve( od.manoeuvres.size() + planned.size() );
+    for ( const est::ManoeuvreResult& m : od.manoeuvres )
+    {
+        out.push_back( m.epoch );
+    }
+    for ( const est::Manoeuvre& m : planned )
+    {
+        out.push_back( m.epoch );
+    }
+    return out;
+}
+
 // Estimated parameters, the result with its prediction, and estimate(), into lunorbit.od's area.
 void bind_od( nb::module_& od )
 {
@@ -538,6 +554,10 @@ void bind_od( nb::module_& od )
         .def_prop_ro(
             "columns", []( const PyOdResult& o ) { return o.r().columns; }, "The names of the columns of q." )
         .def_prop_ro( "q", []( const PyOdResult& o ) { return o.r().q; } )
+        .def_prop_ro(
+            "start", []( const PyOdResult& o ) { return o.r().arc.epochs.front(); }, "The arc's start." )
+        .def_prop_ro(
+            "end", []( const PyOdResult& o ) { return o.r().arc.epochs.back(); }, "The arc's end." )
         .def_prop_ro(
             "x0", []( const PyOdResult& o ) { return o.r().x0; },
             "The estimated state at the arc's start, about the dynamics' centre in ICRF [km, km/s]." )
@@ -645,7 +665,7 @@ void bind_od( nb::module_& od )
                 const std::map< std::string, double >& values, const std::map< std::string, double >& consider,
                 const std::map< std::string, double >& consider_relative, double mean_hours, double covariance_scale,
                 const std::string& method, std::optional< double > step, int order, std::optional< double > rtol,
-                std::optional< double > atol )
+                std::optional< double > atol, std::optional< double > max_step )
             {
                 const auto mean_over = tf::Duration::nearest( mean_hours * 3600.0 );
                 if ( !mean_over )
@@ -661,7 +681,8 @@ void bind_od( nb::module_& od )
                                                  .consider = consider,
                                                  .consider_relative = consider_relative,
                                                  .covariance_scale = covariance_scale,
-                                                 .integrator = integrator( method, rtol, atol, step, order ) };
+                                                 .integrator =
+                                                     integrator( method, rtol, atol, step, order, max_step ) };
                 // The engine's prediction points at the result and its model: held with it.
                 return PyPrediction{ .od = o,
                                      .prediction = std::make_shared< const est::Prediction >(
@@ -670,14 +691,22 @@ void bind_od( nb::module_& od )
             "until"_a, nb::kw_only(), "start"_a = nb::none(), "values"_a = std::map< std::string, double >{},
             "consider"_a = std::map< std::string, double >{}, "consider_relative"_a = std::map< std::string, double >{},
             "mean_hours"_a = 6.0, "covariance_scale"_a = 1.0, "method"_a = "dop853", "step"_a = nb::none(),
-            "order"_a = 10, "rtol"_a = nb::none(), "atol"_a = nb::none(), nb::keep_alive< 0, 1 >(),
-            nb::call_guard< nb::gil_scoped_release >(),
+            "order"_a = 10, "rtol"_a = nb::none(), "atol"_a = nb::none(), "max_step"_a = nb::none(),
+            nb::keep_alive< 0, 1 >(), nb::call_guard< nb::gil_scoped_release >(),
             "The estimated orbit predicted from `start` (default: the arc's end) to `until`, an epoch or a duration "
             "from there (seconds, or a text with its unit: '6 h'), in the dynamics it was estimated in: parameters in "
             "`values` as given, the others from the estimate (one per segment: the mean over the segments of the last "
             "`mean_hours` before `start`) or nominal; `consider`: standard deviations of consider parameters by name, "
             "`consider_relative`: as shares of their predicted values; the estimate's covariance scaled by "
-            "`covariance_scale` squared. method, step, order, rtol and atol as estimate's." );
+            "`covariance_scale` squared. method, step, order, rtol, atol and max_step as estimate's." );
+    // Where an estimate's or a prediction's velocity jumps (lunorbit.products samples them as messages): the impulses
+    // of the arc, and those planned after it.
+    od.def(
+        "_impulse_epochs", []( const PyOdResult& o ) { return impulse_epochs( o.r(), {} ); }, "orbit"_a,
+        "The epochs of the orbit's impulses, in order." );
+    od.def(
+        "_impulse_epochs", []( const PyPrediction& p ) { return impulse_epochs( p.od.r(), p.p().manoeuvres ); },
+        "orbit"_a );
     // The estimate's options after the arc and the fixes, the same in a universe's dynamics and in a built model.
     const auto fitted =
         []( std::shared_ptr< const dyn::Model > model, const GivenEpoch& from, const GivenEnd& to,
@@ -687,15 +716,16 @@ void bind_od( nb::module_& od )
             const std::vector< est::Manoeuvre >& manoeuvres, std::optional< double > segment_length,
             bool use_velocities, double edit, int max_iterations, double epsilon, const std::string& method,
             std::optional< double > step, int order, std::optional< double > rtol, std::optional< double > atol,
-            const std::optional< lunorbit::Vec3d >& antenna, const std::string& estimate_antenna,
-            const std::optional< lunorbit::Vec3d >& antenna_sigma, int edit_iterations, double edit_cap )
+            std::optional< double > max_step, const std::optional< lunorbit::Vec3d >& antenna,
+            const std::string& estimate_antenna, const std::optional< lunorbit::Vec3d >& antenna_sigma,
+            int edit_iterations, double edit_cap )
     {
         const Tdb t0 = engine_epoch< tf::TimeScale::TDB >( from.epoch );
         const Tdb t1 = span_end( from.epoch, to );
         const est::OdProblem problem = od_problem(
             *model, t0, t1, fixes, x0, x0_sigma, x0_covariance, estimated, boundaries, manoeuvres, segment_length,
             antenna_offset( antenna, estimate_antenna, antenna_sigma ) );
-        const est::OdSettings settings{ .integrator = integrator( method, rtol, atol, step, order ),
+        const est::OdSettings settings{ .integrator = integrator( method, rtol, atol, step, order, max_step ),
                                         .max_iterations = max_iterations,
                                         .epsilon = epsilon,
                                         .use_velocities = use_velocities,
@@ -715,8 +745,9 @@ void bind_od( nb::module_& od )
             "boundaries"_a = std::vector< Tdb >{}, "manoeuvres"_a = std::vector< est::Manoeuvre >{},
             "segment_length"_a = nb::none(), "use_velocities"_a = false, "edit"_a = 4.0, "max_iterations"_a = 10,
             "epsilon"_a = 1e-2, "method"_a = "dop853", "step"_a = nb::none(), "order"_a = 10, "rtol"_a = nb::none(),
-            "atol"_a = nb::none(), "antenna"_a = nb::none(), "estimate_antenna"_a = "", "antenna_sigma"_a = nb::none(),
-            "edit_iterations"_a = 3, "edit_cap"_a = 0.1, nb::call_guard< nb::gil_scoped_release >(), doc );
+            "atol"_a = nb::none(), "max_step"_a = nb::none(), "antenna"_a = nb::none(), "estimate_antenna"_a = "",
+            "antenna_sigma"_a = nb::none(), "edit_iterations"_a = 3, "edit_cap"_a = 0.1,
+            nb::call_guard< nb::gil_scoped_release >(), doc );
     };
     define(
         [fitted](
@@ -728,14 +759,15 @@ void bind_od( nb::module_& od )
             const std::vector< est::Manoeuvre >& manoeuvres, std::optional< double > segment_length,
             bool use_velocities, double edit, int max_iterations, double epsilon, const std::string& method,
             std::optional< double > step, int order, std::optional< double > rtol, std::optional< double > atol,
-            const std::optional< lunorbit::Vec3d >& antenna, const std::string& estimate_antenna,
-            const std::optional< lunorbit::Vec3d >& antenna_sigma, int edit_iterations, double edit_cap )
+            std::optional< double > max_step, const std::optional< lunorbit::Vec3d >& antenna,
+            const std::string& estimate_antenna, const std::optional< lunorbit::Vec3d >& antenna_sigma,
+            int edit_iterations, double edit_cap )
         {
             return fitted(
                 universe_model( universe, dynamics, spacecraft, mass, "estimate" ).model, start, end, fixes, x0,
                 x0_sigma, x0_covariance, estimated, boundaries, manoeuvres, segment_length, use_velocities, edit,
-                max_iterations, epsilon, method, step, order, rtol, atol, antenna, estimate_antenna, antenna_sigma,
-                edit_iterations, edit_cap );
+                max_iterations, epsilon, method, step, order, rtol, atol, max_step, antenna, estimate_antenna,
+                antenna_sigma, edit_iterations, edit_cap );
         },
         "Batch least-squares orbit determination from the fixes over [start, end] in one of the universe's dynamics, "
         "`end` an epoch or a duration from `start` (seconds, or a text with its unit: '12 h'): `dynamics` and "
@@ -763,14 +795,14 @@ void bind_od( nb::module_& od )
             const std::vector< Tdb >& boundaries, const std::vector< est::Manoeuvre >& manoeuvres,
             std::optional< double > segment_length, bool use_velocities, double edit, int max_iterations,
             double epsilon, const std::string& method, std::optional< double > step, int order,
-            std::optional< double > rtol, std::optional< double > atol, const std::optional< lunorbit::Vec3d >& antenna,
-            const std::string& estimate_antenna, const std::optional< lunorbit::Vec3d >& antenna_sigma,
-            int edit_iterations, double edit_cap )
+            std::optional< double > rtol, std::optional< double > atol, std::optional< double > max_step,
+            const std::optional< lunorbit::Vec3d >& antenna, const std::string& estimate_antenna,
+            const std::optional< lunorbit::Vec3d >& antenna_sigma, int edit_iterations, double edit_cap )
         {
             return fitted(
                 borrowed( model ), start, end, fixes, x0, x0_sigma, x0_covariance, estimated, boundaries, manoeuvres,
-                segment_length, use_velocities, edit, max_iterations, epsilon, method, step, order, rtol, atol, antenna,
-                estimate_antenna, antenna_sigma, edit_iterations, edit_cap );
+                segment_length, use_velocities, edit, max_iterations, epsilon, method, step, order, rtol, atol,
+                max_step, antenna, estimate_antenna, antenna_sigma, edit_iterations, edit_cap );
         },
         "In a built model (lunorbit.model): the estimated parameters are the model's.", "model"_a, "start"_a, "end"_a,
         "fixes"_a, nb::keep_alive< 0, 1 >(), nb::kw_only() );

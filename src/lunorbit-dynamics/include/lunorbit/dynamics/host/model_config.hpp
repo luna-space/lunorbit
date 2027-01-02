@@ -156,7 +156,7 @@ struct lunorbit::config::Describe< lunorbit::dynamics::SphericalHarmonics >
         field( "order", &T::order, "Highest order (at most the degree)." ),
         field(
             "epoch", &T::epoch,
-            "Epoch of the time-variable coefficients (gfct with drifts). Without it, the start of the span." ),
+            "Holds the coefficients with a yearly rate (gfct) at this epoch. Without it they follow the time." ),
         field(
             "model", &T::model,
             "The field's axes: the Earth's ITRF without it (from earth_orientation); another body's pa, me or iau, "

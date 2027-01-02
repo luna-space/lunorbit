@@ -3,6 +3,7 @@
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Universe documents (lunorbit/dynamics/host/universe_config.hpp; spec 0032 increment 2.3).
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <iterator>
 #include <optional>
@@ -11,6 +12,7 @@
 #include <variant>
 
 #include <catch2/catch_test_macros.hpp>
+#include <unistd.h>
 
 #include "lunorbit/config.hpp"
 #include "lunorbit/dynamics/host/model.hpp"
@@ -135,7 +137,8 @@ public:
     }
 
 private:
-    std::filesystem::path dir_ = std::filesystem::temp_directory_path() / "lunorbit_universe_constants";
+    std::filesystem::path dir_ =
+        std::filesystem::temp_directory_path() / std::format( "lunorbit_universe_constants_{}", ::getpid() );
 };
 
 constexpr std::string_view constants = R"(schema_version: 1
@@ -315,6 +318,16 @@ TEST_CASE( "Universe documents: the constants from the kernels (spec 0032 increm
         files.load( constants_with( "  - Sun\n", "  - Sun\n  - Ceres\n" ) ).error() ==
         "earth.yaml:12:5: dynamics.universe: bodies.Ceres: no NAIF id for 'Ceres': give its naif_id" );
     CHECK( files.load( constants_with( "  - Sun\n", "  - Sun\n  - name: Ceres\n    naif_id: 2000001\n" ) ) );
+    // The oblateness counted twice (spec 0042 section 4.13 (2)).
+    CHECK(
+        files
+            .load( constants_with(
+                "      - type: third_body\n        body: Moon\n",
+                "      - type: spherical_harmonics\n        body: Earth\n        field: f.gfc\n        degree: 8\n"
+                "        order: 8\n" ) )
+            .error()
+            .find( "earth.yaml:20:9: dynamics.universe: dynamics.j2.forces[2]: zonal_j2 beside spherical_harmonics" ) !=
+        std::string::npos );
     CHECK(
         files.load( constants_with( "  - gm.tpc\n", "  - missing.tpc\n" ) ).error().starts_with( "earth.yaml:5:5: " ) );
 }

@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from typing import Annotated, overload
 
 import numpy
+import numpy.typing
 from numpy.typing import NDArray
 
 import lunorbit._lunorbit
@@ -38,11 +39,11 @@ class LambertSolution:
     """
 
     @property
-    def v1(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]:
+    def v1(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]:
         """The velocity at r1 [km/s]."""
 
     @property
-    def v2(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]:
+    def v2(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]:
         """The velocity at r2 [km/s]."""
 
     @property
@@ -59,12 +60,12 @@ class LambertSolution:
 
     def __repr__(self) -> str: ...
 
-def _lambert_solutions(r1: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], r2: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], tof: float, mu: float, revolutions: int, prograde: bool) -> list[LambertSolution]:
+def _lambert_solutions(r1: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')], r2: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')], tof: float, mu: float, revolutions: int, prograde: bool) -> list[LambertSolution]:
     """
     Every solution of one problem with up to that many revolutions (dynamics::lambert).
     """
 
-def _lambert_one(r1: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], r2: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], tof: float, mu: float, revolutions: int, low_path: bool, prograde: bool) -> tuple[Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]]:
+def _lambert_one(r1: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')], r2: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')], tof: float, mu: float, revolutions: int, low_path: bool, prograde: bool) -> tuple[Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')], Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]]:
     """
     One problem's solution with those revolutions on that path: ( v1, v2 ), an error where there is none.
     """
@@ -174,7 +175,7 @@ class KeplerianOrbit:
         """The field table as data: this type's and every type it reaches."""
 
     @overload
-    def state(self, universe: lunorbit._lunorbit.universe.Universe, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ..., dynamics: str | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def state(self, universe: lunorbit._lunorbit.universe.Universe, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ..., dynamics: str | None = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         The state the orbit is at an epoch, [x, y, z, vx, vy, vz] in km and km/s about `center` (the orbit's own by default) along `axes` (icrf by default, or one of the universe's; in axes that turn, the velocity relative to them): what a flight from a control point of this orbit starts at, to the bit where its dynamics are about the orbit's centre. Keplerian elements and an asymptote take their frame as fixed at the epoch; a Cartesian orbit's velocity is relative to its frame. A list or a grid of epochs gives a row an epoch. Named axes are read through `dynamics` (the universe's first by default). The universe resolved (load, resolved); the values as written, free or fixed.
         """
@@ -281,7 +282,7 @@ class CartesianOrbit:
         """The field table as data: this type's and every type it reaches."""
 
     @overload
-    def state(self, universe: lunorbit._lunorbit.universe.Universe, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ..., dynamics: str | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def state(self, universe: lunorbit._lunorbit.universe.Universe, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ..., dynamics: str | None = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         The state the orbit is at an epoch, [x, y, z, vx, vy, vz] in km and km/s about `center` (the orbit's own by default) along `axes` (icrf by default, or one of the universe's; in axes that turn, the velocity relative to them): what a flight from a control point of this orbit starts at, to the bit where its dynamics are about the orbit's centre. Keplerian elements and an asymptote take their frame as fixed at the epoch; a Cartesian orbit's velocity is relative to its frame. A list or a grid of epochs gives a row an epoch. Named axes are read through `dynamics` (the universe's first by default). The universe resolved (load, resolved); the values as written, free or fixed.
         """
@@ -397,10 +398,15 @@ class AsymptoteOrbit:
         """The field table as data: this type's and every type it reaches."""
 
     @overload
-    def state(self, universe: lunorbit._lunorbit.universe.Universe, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ..., dynamics: str | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def state(self, universe: lunorbit._lunorbit.universe.Universe, epoch: lunorbit._lunorbit.Epoch | str, *, center: str | None = ..., axes: str = ..., dynamics: str | None = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         The state the orbit is at an epoch, [x, y, z, vx, vy, vz] in km and km/s about `center` (the orbit's own by default) along `axes` (icrf by default, or one of the universe's; in axes that turn, the velocity relative to them): what a flight from a control point of this orbit starts at, to the bit where its dynamics are about the orbit's centre. Keplerian elements and an asymptote take their frame as fixed at the epoch; a Cartesian orbit's velocity is relative to its frame. A list or a grid of epochs gives a row an epoch. Named axes are read through `dynamics` (the universe's first by default). The universe resolved (load, resolved); the values as written, free or fixed.
         """
 
     @overload
     def state(self, universe: lunorbit._lunorbit.universe.Universe, epoch: Sequence[lunorbit._lunorbit.Epoch | str], *, center: str | None = ..., axes: str = ..., dynamics: str | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')]: ...
+
+def _earth_rotation(universe: lunorbit._lunorbit.universe.Universe, epochs: Sequence[lunorbit._lunorbit.Epoch | str], dynamics: str | None = ...) -> tuple[Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')], Annotated[NDArray[numpy.float64], dict(shape=(None, 3, 3))]]:
+    """
+    At each epoch the UT1 time of day [s] and the 3 x 3 rotation from ICRF into ITRF, by the universe's earth_orientation through `dynamics` (the first by default).
+    """

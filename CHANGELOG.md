@@ -4,6 +4,28 @@ Versions follow the tags `vX.Y.Z`. Until 1.0.0 a release may change a public nam
 names of `python/public_api.yaml`), and its section here says so; from 1.0.0 on a name leaves only through a release
 that warns first. The C++ headers may change between releases.
 
+## 0.90.0 (2027-01-02)
+
+- **Orbits by their purpose** ([the guide](docs/guide/orbits.md), section 7): `orbits.sun_synchronous( universe, epoch,
+  axes=..., repeat=( 227, 15 ), local_time="10:30" )` gives the orbit to fly, by its height, its semi-major axis or the
+  repeat of its ground track. With it `sun_synchronous_inclination`, `repeating_axis`, `local_time` (the local solar
+  time, mean or apparent, under a node) and `node_at`, its inverse; `MEAN_SUN` and `EARTH_ROTATION`.
+- **A station's passes, its pointing and a TLE of an estimate**: `products.passes`, `pointing` and `fit_tle` take an
+  `OdResult` or a `Prediction`, with `universe=`; a station may be given as the universe's `Station` itself, in
+  `events.contacts` too. `OdResult.start` and `.end` are the arc's.
+- `events.contacts` and `events.eclipses` refuse what is no flight with what to do instead.
+- **A gravity field's yearly rates follow the time** (EIGEN-5C has them for J2 and four more coefficients). They were
+  taken once, at the start of the dynamics' span, so that a flight moved with the span: by 7 cm in two days of a low
+  orbit for a span that starts three years early. Results with such a field change by less than a millimetre where the
+  span starts within weeks of the flight; a force with an `epoch` of its own gives the results it gave.
+- **`max_step`**, the largest step of DOP853 in seconds, in every function that integrates and in a run file's
+  integrator. With a gravity field of high degree the tolerances alone leave an error: 465 mm in a day of a low orbit at
+  70 × 70, and 0.1 mm with `max_step=60.0` ([the numbers](docs/methods/integration.md#accuracy)).
+- **A vector is any sequence of its numbers**: `od.Manoeuvre( delta_v=[ 0.0, 1e-5, 0.0 ], ... )` where an array was
+  asked for. What is given back is an array, as before.
+- `zonal_j2` beside `spherical_harmonics` for one body is an error. The oblateness counted twice, and nothing said so.
+- `products.run_ephemeris` and `lunorbit-ephemeris` convert a message in EME2000 to GCRF or ITRF.
+
 ## 0.89.0 (2027-01-01)
 
 - **The documentation as a site**: every public name of the Python interface on its module's page

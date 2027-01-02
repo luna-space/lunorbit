@@ -202,7 +202,7 @@ The estimator's settings.
 
 ## Dop853
 
-DOP853 with relative and absolute tolerances.
+DOP853 with relative and absolute tolerances and a largest step.
 
 An alternative: `type: dop853`.
 
@@ -210,6 +210,7 @@ An alternative: `type: dop853`.
 |---|---|---|---|---|---|
 | `rtol` | number |  | `1e-12` |  | Relative tolerance. |
 | `atol` | number |  | `1e-12` |  | Absolute tolerance. |
+| `max_step` | quantity | s, min, h, d | `0 s` | ≥ 0 s | The largest step; 0: no limit. |
 
 ## StormerCowell
 

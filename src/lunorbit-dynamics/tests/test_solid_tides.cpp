@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <map>
 #include <numbers>
@@ -22,6 +23,7 @@
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
+#include <unistd.h>
 
 #include "lunorbit/dynamics/host/model.hpp"
 #include "lunorbit/dynamics/host/model_config.hpp"
@@ -349,7 +351,8 @@ TEST_CASE( "Solid tides: the model layer (spec 0016 test 5)", "[tides][model]" )
     // The field's GM, radius and tide system: a zero-tide field turns Step 3 on, a mean-tide field is an error.
     const auto field = [&]( const char* system )
     {
-        const auto path = std::filesystem::temp_directory_path() / std::format( "lunorbit_tides_{}.gfc", system );
+        const auto path =
+            std::filesystem::temp_directory_path() / std::format( "lunorbit_tides_{}_{}.gfc", system, ::getpid() );
         std::ofstream out( path );
         out << "modelname test\nearth_gravity_constant 3.986004415E+14\nradius 6.3781363E+06\nmax_degree 2\n"
             << "norm fully_normalized\ntide_system " << system << "\nkey L M C S\nend_of_head\n"

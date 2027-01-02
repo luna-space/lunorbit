@@ -95,6 +95,7 @@ configure_file(lunorbit/manifolds.py "${_package}/manifolds.py" COPYONLY)
 configure_file(lunorbit/od.py "${_package}/od.py" COPYONLY)
 configure_file(lunorbit/orbits.py "${_package}/orbits.py" COPYONLY)
 configure_file(lunorbit/plan.py "${_package}/plan.py" COPYONLY)
+configure_file(lunorbit/_earth_orbits.py "${_package}/_earth_orbits.py" COPYONLY)
 configure_file(lunorbit/_patched_conic.py "${_package}/_patched_conic.py" COPYONLY)
 configure_file(lunorbit/problem.py "${_package}/problem.py" COPYONLY)
 configure_file(lunorbit/products.py "${_package}/products.py" COPYONLY)
@@ -194,7 +195,7 @@ foreach(example orbit burns contacts partials)
 endforeach()
 
 # The examples behind docs/guide/orbits.md (the interface's acceptance scripts A3 and A9, ADR-0036).
-foreach(example elements porkchop)
+foreach(example elements porkchop sun_synchronous)
     add_test(NAME example_python_${example}
         COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/${example}.py")
     set_tests_properties(example_python_${example} PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")

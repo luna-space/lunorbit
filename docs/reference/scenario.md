@@ -181,7 +181,7 @@ An alternative: `type: spherical_harmonics`.
 | `field` | path |  | required |  | ICGEM .gfc file or PDS SHADR table, fully normalised; relative paths resolve against the directory of this file. |
 | `degree` | integer |  | required |  | Highest degree (2 to 200). |
 | `order` | integer |  | required |  | Highest order (at most the degree). |
-| `epoch` | epoch (TDB) |  |  |  | Epoch of the time-variable coefficients (gfct with drifts). Without it, the start of the span. |
+| `epoch` | epoch (TDB) |  |  |  | Holds the coefficients with a yearly rate (gfct) at this epoch. Without it they follow the time. |
 | `model` | one of `itrf`, `pa`, `me`, `iau` |  |  |  | The field's axes: the Earth's ITRF without it (from earth_orientation); another body's pa, me or iau, from the orientations and constants (the field's file states its frame: GL1800F's is pa). |
 
 ## Drag

@@ -1,20 +1,26 @@
 // SPDX-License-Identifier: MPL-2.0
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// The spherical-harmonic force term in the model layer (spec 0012, tests 5 and 6): the derivative boundary against
-// duals through the whole evaluation (rotation and recursion), value parts, and the STM of a LEO arc by
-// co-propagation and by the two-pass method.
+// The spherical-harmonic force term in the model layer (spec 0012, tests 5, 6 and 9): the derivative boundary against
+// duals through the whole evaluation (rotation and recursion), value parts, the STM of a LEO arc by co-propagation and
+// by the two-pass method, and the coefficients' yearly rates in time.
 #include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
+#include <unistd.h>
 
 #include "lunorbit/dynamics/gravity_field.hpp"
 #include "lunorbit/dynamics/host/model.hpp"
@@ -124,7 +130,9 @@ TEST_CASE(
         {
             rb[i] = rot( 0, i ) * r[0] + rot( 1, i ) * r[1] + rot( 2, i ) * r[2];
         }
-        const Vec3< D4 > ab = dyn::field_acceleration( field, rb );
+        const double years = dyn::rate_years( field, t_ref, dt );
+        const D4 yd = ( ( t_ref - field.epoch ).to_seconds() + dtd ) / dyn::seconds_per_year;
+        const Vec3< D4 > ab = dyn::field_acceleration( field, rb, yd );
         Vec3< D4 > reference;
         for ( int i = 0; i < 3; ++i )
         {
@@ -133,9 +141,9 @@ TEST_CASE(
 
         // The model's term: the field in double and the boundary.
         const auto e = dyn::detail::model_impl::center_rotation( view, t_ref, dtd ).value();
-        const Vec3< D4 > term = dyn::detail::model_impl::field_term( field, e, r, dtd );
+        const Vec3< D4 > term = dyn::detail::model_impl::field_term( field, e, r, dtd, years );
         const Vec3d plain = dyn::detail::model_impl::field_term(
-            field, dyn::detail::model_impl::center_rotation( view, t_ref, dt ).value(), r0, dt );
+            field, dyn::detail::model_impl::center_rotation( view, t_ref, dt ).value(), r0, dt, years );
         double scale_state = 0.0;
         double scale_epoch = 0.0;
         for ( int i = 0; i < 3; ++i )
@@ -178,6 +186,73 @@ TEST_CASE(
     {
         CHECK( same_bits( ad[i].v, a[i] ) );
     }
+}
+
+TEST_CASE( "A field's yearly rates follow the time, whatever the span (spec 0012 test 9)", "[gravity_field][model]" )
+{
+    // A field of degree 3 whose rates are so large that a day shows: a thousandth of C20 a year.
+    const auto path = std::filesystem::temp_directory_path() / std::format( "lunorbit_rates_{}.gfc", ::getpid() );
+    {
+        std::ofstream out{ path };
+        out << "modelname rates\nearth_gravity_constant 3.986004415E+14\nradius 6378136.3\nmax_degree 3\n"
+               "norm fully_normalized\ntide_system tide_free\nend_of_head\ngfc 0 0 1.0 0.0\n"
+               "gfct 2 0 -4.8417e-4 0.0 0.0 0.0 20041001\ndot 2 0 4.8e-7 0.0 0.0 0.0\n"
+               "gfct 2 1 -2.1e-10 1.4e-9 0.0 0.0 20041001\ndot 2 1 3.0e-7 -2.0e-7 0.0 0.0\n"
+               "gfc 2 2 2.439e-6 -1.400e-6 0.0 0.0\ngfc 3 0 9.57e-7 0.0 0.0 0.0\n"
+               "gfc 3 1 2.03e-6 2.48e-7 0.0 0.0\ngfc 3 2 9.05e-7 -6.19e-7 0.0 0.0\n"
+               "gfc 3 3 7.21e-7 1.414e-6 0.0 0.0\n";
+    }
+    const auto built = [&]( const char* start, std::optional< Tdb > epoch )
+    {
+        dyn::ModelDescription d = model().description();
+        d.dynamics.span->start = tdb( start );
+        d.dynamics.forces = { dyn::PointMass{ .body = "Earth" },
+                              dyn::SphericalHarmonics{
+                                  .body = "Earth", .field = path, .degree = 3, .order = 3, .epoch = epoch } };
+        return dyn::build( std::move( d ) ).value();
+    };
+    const dyn::Model early = built( "2025-10-15T00:00:00 TDB", std::nullopt );
+    const dyn::Model late = built( "2026-01-01T00:00:00 TDB", std::nullopt );
+    const Tdb t = tdb( "2026-01-03T05:17:00 TDB" );
+    const dyn::Model held = built( "2025-10-15T00:00:00 TDB", t );
+    std::filesystem::remove( path );
+    const auto force = []( const dyn::Model& m, const Tdb& at, double dt )
+    { return Vec3d{ m.dynamics()( at, dt, leo() ).value().tail< 3 >() }; };
+
+    // The same force at an epoch from either span, and that of the field held at this epoch.
+    const Vec3d a = force( early, t, 0.0 );
+    CHECK( ( a - force( late, t, 0.0 ) ).norm() <= 2e-15 * a.norm() );
+    CHECK( ( a - force( held, t, 0.0 ) ).norm() <= 2e-15 * a.norm() );
+    // Held, it is another one ten days later; the two spans' stay together there.
+    const double apart = ( force( early, t, 4 * 86400.0 ) - force( held, t, 4 * 86400.0 ) ).norm() / a.norm();
+    UNSCOPED_INFO( "held against followed, four days on: " << apart );
+    CHECK( apart > 1e-9 );
+    CHECK( ( force( early, t, 4 * 86400.0 ) - force( late, t, 4 * 86400.0 ) ).norm() <= 2e-15 * a.norm() );
+
+    // The epoch column with the rates' part (14), against a central difference; without that part it would be off by
+    // the force's own change in time.
+    using D1 = lunorbit::math::Dual< double, lunorbit::math::Static< 1 > >;
+    const auto by_epoch = [&]( const dyn::Model& m )
+    {
+        const auto fd = m.dynamics( std::span< const D1 >{} ).value();
+        Vec< D1, 6 > x;
+        for ( int i = 0; i < 6; ++i )
+        {
+            x[i] = D1{ leo()[i] };
+        }
+        const auto d = fd( t, D1::variable( 0.0, 0 ), x ).value();
+        return Vec3d{ d[3].d[0], d[4].d[0], d[5].d[0] };
+    };
+    const Vec3d column = by_epoch( early );
+    const double h = 8.0;
+    const Vec3d difference = ( 8.0 * ( force( early, t, h ) - force( early, t, -h ) ) -
+                               ( force( early, t, 2.0 * h ) - force( early, t, -2.0 * h ) ) ) /
+                             ( 12.0 * h );
+    const double rates = ( column - by_epoch( held ) ).norm() / column.norm();
+    const double off = ( column - difference ).norm() / column.norm();
+    UNSCOPED_INFO( "the rates' part of the epoch column: " << rates << "; against differences: " << off );
+    CHECK( rates > 1e-7 );
+    CHECK( off < 0.01 * rates );
 }
 
 TEST_CASE(

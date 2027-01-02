@@ -420,7 +420,8 @@ NB_MODULE( _lunorbit, m )
     model.def(
         "propagate",
         []( const dyn::Model& built, const Tdb& t0, const lunorbit::Vec6d& x0, const Tdb& t1, const std::string& method,
-            std::optional< double > step, int order, std::optional< double > rtol, std::optional< double > atol )
+            std::optional< double > step, int order, std::optional< double > rtol, std::optional< double > atol,
+            std::optional< double > max_step )
         {
             const auto f = built.dynamics();
             return std::visit(
@@ -428,7 +429,9 @@ NB_MODULE( _lunorbit, m )
                 {
                     if constexpr ( std::same_as< I, dyn::Options > )
                     {
-                        const dyn::Dop853Settings dop853{ .rtol = settings.rtol, .atol = settings.atol };
+                        const dyn::Dop853Settings dop853{ .rtol = settings.rtol,
+                                                          .atol = settings.atol,
+                                                          .h_max = settings.h_max };
                         return PyTrajectory{ unwrap( dyn::propagate( f, dop853, t0, x0, t1 ) ) };
                     }
                     else
@@ -441,13 +444,15 @@ NB_MODULE( _lunorbit, m )
                         return PyTrajectory{ unwrap( dyn::propagate_stormer_cowell( f, s, t0, x0, t1 ) ) };
                     }
                 },
-                integrator( method, rtol, atol, step, order ) );
+                integrator( method, rtol, atol, step, order, max_step ) );
         },
         "model"_a, "t0"_a, "x0"_a, "t1"_a, nb::kw_only(), "method"_a = "dop853", "step"_a = nb::none(), "order"_a = 10,
-        "rtol"_a = nb::none(), "atol"_a = nb::none(), nb::call_guard< nb::gil_scoped_release >(),
+        "rtol"_a = nb::none(), "atol"_a = nb::none(), "max_step"_a = nb::none(),
+        nb::call_guard< nb::gil_scoped_release >(),
         "Propagates x0 = (r [km], v [km/s]) from t0 to t1 with the nominal parameters. method='dop853' (default: rtol "
-        "= atol = 1e-12) or 'stormer_cowell' (a fixed step in seconds, by default from the step rule for orders 8, 10 "
-        "and 12; the order 4 to 14; rtol and atol of its DOP853 start and end piece, default 1e-13)." );
+        "= atol = 1e-12, and `max_step`, the largest step [s], None: the tolerance alone) or 'stormer_cowell' (a fixed "
+        "step in seconds, by default from the step rule for orders 8, 10 and 12; the order 4 to 14; rtol and atol of "
+        "its DOP853 start and end piece, default 1e-13)." );
 
     nb::class_< dyn::LocalDerivatives >( model, "Derivatives", "The state and its derivatives at an epoch of an arc." )
         .def_ro( "x", &dyn::LocalDerivatives::x )
@@ -463,7 +468,8 @@ NB_MODULE( _lunorbit, m )
         "propagate_derivatives",
         []( const dyn::Model& built, const Tdb& t0, const lunorbit::Vec6d& x0, const Tdb& t1,
             const std::map< std::string, double >& parameters, bool epoch, const std::string& method,
-            std::optional< double > step, int order, std::optional< double > rtol, std::optional< double > atol )
+            std::optional< double > step, int order, std::optional< double > rtol, std::optional< double > atol,
+            std::optional< double > max_step )
         {
             using Global = lunorbit::math::Dual< double, lunorbit::math::Dynamic >;
             lunorbit::ad::Variables vars;
@@ -484,7 +490,7 @@ NB_MODULE( _lunorbit, m )
                 }
                 p[*k] = Global{ value };
             }
-            const auto settings = integrator( method, rtol, atol, step, order );
+            const auto settings = integrator( method, rtol, atol, step, order, max_step );
             return std::visit(
                 [&]( const auto& s )
                 {
@@ -499,9 +505,11 @@ NB_MODULE( _lunorbit, m )
         },
         "model"_a, "t0"_a, "x0"_a, "t1"_a, nb::kw_only(), "parameters"_a = std::map< std::string, double >{},
         "epoch"_a = false, "method"_a = "dop853", "step"_a = nb::none(), "order"_a = 10, "rtol"_a = nb::none(),
-        "atol"_a = nb::none(), nb::keep_alive< 0, 1 >(), nb::call_guard< nb::gil_scoped_release >(),
+        "atol"_a = nb::none(), "max_step"_a = nb::none(), nb::keep_alive< 0, 1 >(),
+        nb::call_guard< nb::gil_scoped_release >(),
         "Propagates with derivatives with respect to x0, every model parameter (values from `parameters`, nominal "
-        "otherwise) and, with epoch=True, the initial epoch. method, step, order, rtol and atol as for propagate." );
+        "otherwise) and, with epoch=True, the initial epoch. method, step, order, rtol, atol and max_step as for "
+        "propagate." );
 
     nb::class_< SegmentDerivatives >(
         model, "SegmentDerivatives", "The state of a segmented arc and its derivatives at an epoch." )
@@ -530,21 +538,22 @@ NB_MODULE( _lunorbit, m )
         []( const dyn::Model& built, const Tdb& t0, const lunorbit::Vec6d& x0, const Tdb& t1,
             const std::vector< Tdb >& boundaries, const std::map< std::string, std::vector< double > >& segments,
             const std::map< std::string, double >& parameters, bool epoch, const std::string& method,
-            std::optional< double > step, int order, std::optional< double > rtol, std::optional< double > atol )
+            std::optional< double > step, int order, std::optional< double > rtol, std::optional< double > atol,
+            std::optional< double > max_step )
         {
             return propagate_segments_py(
                 built, t0, x0, t1, boundaries, segments, parameters, epoch,
-                integrator( method, rtol, atol, step, order ) );
+                integrator( method, rtol, atol, step, order, max_step ) );
         },
         "model"_a, "t0"_a, "x0"_a, "t1"_a, nb::kw_only(), "boundaries"_a = std::vector< Tdb >{},
         "segments"_a = std::map< std::string, std::vector< double > >{},
         "parameters"_a = std::map< std::string, double >{}, "epoch"_a = false, "method"_a = "dop853",
-        "step"_a = nb::none(), "order"_a = 10, "rtol"_a = nb::none(), "atol"_a = nb::none(), nb::keep_alive< 0, 1 >(),
-        nb::call_guard< nb::gil_scoped_release >(),
+        "step"_a = nb::none(), "order"_a = 10, "rtol"_a = nb::none(), "atol"_a = nb::none(), "max_step"_a = nb::none(),
+        nb::keep_alive< 0, 1 >(), nb::call_guard< nb::gil_scoped_release >(),
         "Propagates in segments split at `boundaries` (epochs strictly between t0 and t1), with derivatives with "
         "respect to x0, every model parameter and, with epoch=True, the initial epoch. A parameter in `segments` "
         "takes one value per segment (len(boundaries) + 1 values); the others one value, from `parameters` or "
-        "nominal. method, step, order, rtol and atol as for propagate." );
+        "nominal. method, step, order, rtol, atol and max_step as for propagate." );
 
     // lunorbit.products' native area (spec 0042 section 4.5, part 4): the orbit ephemeris message's classes here,
     // before the signatures that name them (a prediction's `oem`, the passes, the TLE's fit); the passes, the TLEs,

@@ -566,7 +566,7 @@
         "epoch": {
           "type": "string",
           "pattern": "^([0-9]{4}-([0-9]{2}-[0-9]{2}|[0-9]{3})T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,18})?|[-+]?([0-9]+(\\.[0-9]{0,18})?|\\.[0-9]{1,18})) TDB$",
-          "description": "Epoch of the time-variable coefficients (gfct with drifts). Without it, the start of the span."
+          "description": "Holds the coefficients with a yearly rate (gfct) at this epoch. Without it they follow the time."
         },
         "model": {
           "type": "string",

@@ -492,6 +492,12 @@ struct GravityField
     std::vector< double > dq{};
     std::vector< double > acceleration{}; // the products of the view, in evaluation order
     std::vector< double > gradient{};
+    // The yearly rates where they are followed in time (follow_rates), from `epoch`; rate_degree 0: none, or held.
+    std::size_t rate_degree{ 0 };
+    std::size_t rate_order{ 0 };
+    std::vector< double > rate_acceleration{};
+    std::vector< double > rate_gradient{};
+    time_frames::Epoch< time_frames::TimeScale::TDB > epoch{};
 
     [[nodiscard]] GravityFieldView view() const
     {
@@ -502,7 +508,12 @@ struct GravityField
                  .alpha = alpha,
                  .beta = beta,
                  .acceleration = acceleration,
-                 .gradient = gradient };
+                 .gradient = gradient,
+                 .rate_degree = rate_degree,
+                 .rate_order = rate_order,
+                 .rate_acceleration = rate_acceleration,
+                 .rate_gradient = rate_gradient,
+                 .epoch = epoch };
     }
 };
 // NOLINTEND(readability-redundant-member-init)
@@ -576,6 +587,47 @@ void derivative_factors( Field& f )
     recursion_coefficients( f );
     derivative_factors( f );
     products( f );
+    return f;
+}
+
+// Spec 0012 (13): the field with its coefficients at `epoch` and their yearly rates followed in time from there; a file
+// without rates, or none within the degree and the order, gives build_gravity_field's.
+[[nodiscard]] inline std::expected< GravityField, Error > build_gravity_field_in_time(
+    const GravityFieldFile& file, std::size_t degree, std::size_t order,
+    const time_frames::Epoch< time_frames::TimeScale::TDB >& epoch )
+{
+    auto f = build_gravity_field( file, degree, order, epoch.offset().to_seconds() / 86400.0 );
+    if ( !f )
+    {
+        return f;
+    }
+    f->epoch = epoch;
+    std::vector< double > c( f->c.size(), 0.0 );
+    std::vector< double > s( f->c.size(), 0.0 );
+    for ( std::size_t n = 2; n <= degree; ++n )
+    {
+        for ( std::size_t m = 0; m <= std::min( n, order ); ++m )
+        {
+            const std::size_t i = triangle_index( n, m );
+            const GfcCoefficient& k = file.coefficients[i];
+            if ( !k.time_variable || ( k.c_rate == 0.0 && k.s_rate == 0.0 ) )
+            {
+                continue;
+            }
+            c[i] = k.c_rate;
+            s[i] = k.s_rate;
+            f->rate_degree = n;
+            f->rate_order = std::max( f->rate_order, m );
+        }
+    }
+    if ( f->rate_degree == 0 )
+    {
+        return f;
+    }
+    const std::size_t terms = field_terms( f->rate_degree, f->rate_order );
+    f->rate_acceleration.assign( terms * acceleration_term_size, 0.0 );
+    f->rate_gradient.assign( terms * gradient_term_size, 0.0 );
+    term_products( f->rate_degree, f->rate_order, c, s, f->dz, f->dp, f->dq, f->rate_acceleration, f->rate_gradient );
     return f;
 }
 

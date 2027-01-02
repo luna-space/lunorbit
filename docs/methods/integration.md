@@ -254,10 +254,26 @@ reference is DOP853 at 1e-15. After 7 days it is itself uncertain by up to 0.1 m
 | DOP853, 1e-13 | 25,943 | 5.3 cm | 1.9 m |
 | Störmer-Cowell, $k = 10$, 12 s | 17,471 | 1.6 mm | about 0.1 m |
 
+**The largest step.** The tolerances alone are not enough for a gravity field of high degree. This is a nearly
+circular orbit at 500 km after a day at the default tolerance of 1e-12, compared with 1e-15:
+
+| `max_step` | Field of 8 × 8 | 40 × 40 | 70 × 70 | Time at 70 × 70 |
+|---|---|---|---|---|
+| none | 0.08 mm | 70 mm | 465 mm | 0.29 s |
+| 90 s | 0.02 mm | 0.7 mm | 170 mm | 0.28 s |
+| 75 s | 0.002 mm | 0.07 mm | 15 mm | 0.31 s |
+| 60 s | 0.005 mm | 0.03 mm | 0.1 mm | 0.37 s |
+| 45 s | below 0.001 mm | 0.03 mm | 0.006 mm | 0.47 s |
+
+A field of degree $N$ has waves as short as the revolution's length over $N$. In a low orbit they pass in 140 s at
+$N = 40$ and in 80 s at $N = 70$. Two thirds of that time is a good largest step: 90 s and 55 s. Every function of Python
+that integrates by DOP853 has it as the keyword `max_step`, in seconds, and a run file as `max_step` of its integrator.
+There is none by default.
+
 ## Limits
 
-- **Largest step.** The Python functions have no option for it. With a gravity field of high degree, tighten the
-  tolerances or use the multistep method.
+- **A field of high degree needs a largest step.** DOP853 chooses its steps from the error that it estimates, and it
+  does not see a field's fine structure between its evaluations. Give `max_step`: the table above has what it brings.
 - **Jumps that are not events.** The space weather of NRLMSISE-00 changes every three hours, and the integrator does not
   stop there. This leaves about 0.1 m per day in a low orbit.
 - **The penumbra.** The steps through it leave 0.1 to 0.15 mm per day at 400 km. With a field of 70 × 70 it is about

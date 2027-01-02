@@ -42,6 +42,7 @@ import numpy as np
 
 from ._lunorbit import Epoch
 from ._lunorbit.trajectory import Crossing, Flight, Intervals
+from ._lunorbit.universe import Station
 
 __all__ = ["MASK", "Contact", "Crossing", "Eclipse", "Intervals", "contacts", "eclipses", "intervals"]
 
@@ -148,9 +149,33 @@ def _windows(crossings: Sequence, inside: bool, start: Epoch, end: Epoch) -> lis
     return out
 
 
+def _check_flight(flight) -> None:
+    """What is no flight refused, with the way to one."""
+    if not isinstance(flight, Flight):
+        raise TypeError(
+            f"the events are found on a Flight's steps, not on {type(flight).__name__}: fly the orbit from a state of "
+            "it (lunorbit.propagate), or ask lunorbit.products.passes, which takes a message and an estimate"
+        )
+
+
 def _names(given: str | Iterable[str]) -> list[str]:
     """Names as a list: one alone is that one, not its letters."""
     return [given] if isinstance(given, str) else list(given)
+
+
+def _station_names(given, known: dict[str, Station]) -> list[str]:
+    """The stations' names: names, or the universe's stations themselves."""
+    out = []
+    for s in [given] if isinstance(given, (str, Station)) else given:
+        if isinstance(s, Station):
+            if known.get(s.name) != s:
+                raise ValueError(
+                    f"the station '{s.name}' is not one of the flight's universe as it is given: add it to the "
+                    "universe's stations before the flight"
+                )
+            s = s.name
+        out.append(s)
+    return out
 
 
 def eclipses(flight: Flight, occulters: str | Iterable[str] | None = None, *, step: float = 300.0) -> list[Eclipse]:
@@ -159,6 +184,7 @@ def eclipses(flight: Flight, occulters: str | Iterable[str] | None = None, *, st
     `occulters`: the body whose shadow is looked for, or several (left out: the Earth and the Moon, where the universe
     has them). `step` [s]: the contacts' samples at most this far apart; a graze shorter than it can be missed.
     """
+    _check_flight(flight)
     runs = list(flight.span)
     if not runs:
         return []
@@ -217,19 +243,20 @@ def _bodies(universe, station, hidden_by: Iterable[str]) -> list[str]:
     return [b for b in hidden_by if b in names and b != station.body]
 
 
-def contacts(flight: Flight, stations: str | Iterable[str] | None = None,
+def contacts(flight: Flight, stations: str | Station | Iterable[str | Station] | None = None,
              hidden_by: str | Iterable[str] = ("Earth", "Moon"), *,
              elevation: float | None = None, step: float = 300.0) -> list[Contact]:
     """Each station's contacts along a flight, in the order of their starts.
 
-    `stations`: a station's name or several, every one of the universe's by default. `hidden_by`: the body, or the
-    bodies, that can stand in the way, of those the universe has (a station's own body is its horizon, the mask's).
-    `elevation` [rad]: the lowest for every station in place of their masks. `step` [s]: the crossings' samples at
-    most this far apart; a contact or a gap shorter than it can be missed.
+    `stations`: one of the universe's stations or several, by name or themselves, every one by default. `hidden_by`:
+    the body, or the bodies, that can stand in the way, of those the universe has (a station's own body is its horizon,
+    the mask's). `elevation` [rad]: the lowest for every station in place of their masks. `step` [s]: the crossings'
+    samples at most this far apart; a contact or a gap shorter than it can be missed.
     """
+    _check_flight(flight)
     universe = flight.universe
     known = {s.name: s for s in universe.stations}
-    chosen = list(known) if stations is None else _names(stations)
+    chosen = list(known) if stations is None else _station_names(stations, known)
     unknown = [name for name in chosen if name not in known]
     if unknown:
         raise ValueError(f"no station {', '.join(unknown)} in the universe: it has {', '.join(known) or 'none'}")

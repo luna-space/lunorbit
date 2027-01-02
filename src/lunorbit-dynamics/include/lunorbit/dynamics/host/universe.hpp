@@ -637,6 +637,11 @@ public:
         {
             force( d.forces[k], std::format( "{}.forces[{}]", at, k ), *center );
         }
+        if ( const auto second = build_impl::second_oblateness( d.forces ) )
+        {
+            errors_->push_back(
+                error( std::format( "{}.forces[{}]", at, *second ), std::string{ build_impl::oblateness_twice } ) );
+        }
     }
 
 private:

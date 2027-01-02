@@ -6,6 +6,7 @@ import pathlib
 from typing import Annotated, overload
 
 import numpy
+import numpy.typing
 from numpy.typing import NDArray
 
 import lunorbit._lunorbit
@@ -41,7 +42,7 @@ class Prediction:
         """The prediction's parameter values by name."""
 
     @overload
-    def state(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def state(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         The state at an epoch in [arc_start, end], about the dynamics' centre in ICRF [km, km/s]; a list or a grid of epochs gives a row an epoch.
         """
@@ -176,25 +177,25 @@ class FixSet:
     def __repr__(self) -> str: ...
 
 @overload
-def simulate_fixes(universe: lunorbit._lunorbit.universe.Universe, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit, epoch: lunorbit._lunorbit.Epoch | str, epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., sigma_r: float = ..., sigma_v: float = ..., velocities: bool = ..., outlier_fraction: float = ..., outlier_size: float = ..., antenna: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., seed: int = ...) -> FixSet:
+def simulate_fixes(universe: lunorbit._lunorbit.universe.Universe, orbit: lunorbit._lunorbit._orbits.KeplerianOrbit | lunorbit._lunorbit._orbits.CartesianOrbit | lunorbit._lunorbit._orbits.AsymptoteOrbit, epoch: lunorbit._lunorbit.Epoch | str, epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., sigma_r: float = ..., sigma_v: float = ..., velocities: bool = ..., outlier_fraction: float = ..., outlier_size: float = ..., antenna: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., seed: int = ...) -> FixSet:
     """
     Navigation fixes in ITRF at `epochs` (a list or a grid, not before `epoch`) of an orbit flown from `epoch` in one of the universe's dynamics: `orbit` a Keplerian, Cartesian or asymptote orbit as propagate's; `dynamics` and `spacecraft` the universe's first where none is named; `mass` [kg] at `epoch`, needed where a term of the dynamics has one (drag, radiation pressure). The universe needs earth_orientation. Gaussian noise per axis (sigma_r [km], sigma_v [km/s]; no velocities with velocities=False) and optional outliers: a fraction of the fixes moved by outlier_size [km] in a random direction; `antenna`: the fixes' constant offset [km] in the orbit's RTN axes. Reproducible from the seed.
     """
 
 @overload
-def simulate_fixes(model: lunorbit._lunorbit.model.Model, epoch: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, sigma_r: float = ..., sigma_v: float = ..., velocities: bool = ..., outlier_fraction: float = ..., outlier_size: float = ..., antenna: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., seed: int = ...) -> FixSet:
+def simulate_fixes(model: lunorbit._lunorbit.model.Model, epoch: lunorbit._lunorbit.Epoch | str, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], epochs: Sequence[lunorbit._lunorbit.Epoch | str], *, sigma_r: float = ..., sigma_v: float = ..., velocities: bool = ..., outlier_fraction: float = ..., outlier_size: float = ..., antenna: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., seed: int = ...) -> FixSet:
     """
     In a built model (lunorbit.model; Universe.model gives a universe's): the fixes of the state x0 (ICRF) at `epoch` propagated on the model, which needs earth_orientation.
     """
 
 @overload
-def initial_state(universe: lunorbit._lunorbit.universe.Universe, fixes: FixSet, epoch: lunorbit._lunorbit.Epoch | str, *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., degree: int = ..., window: float = ..., refine: float = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+def initial_state(universe: lunorbit._lunorbit.universe.Universe, fixes: FixSet, epoch: lunorbit._lunorbit.Epoch | str, *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., degree: int = ..., window: float = ..., refine: float = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
     """
     The state at `epoch` about the dynamics' centre in ICRF [km, km/s] from the fixes: a polynomial of degree at most `degree` fitted to the fixes within `window` seconds of the epoch, then the state alone fitted in the dynamics to the fixes of the `refine` seconds after it (0: the polynomial's state). `dynamics`, `spacecraft` and `mass` as estimate's.
     """
 
 @overload
-def initial_state(model: lunorbit._lunorbit.model.Model, fixes: FixSet, epoch: lunorbit._lunorbit.Epoch | str, *, degree: int = ..., window: float = ..., refine: float = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+def initial_state(model: lunorbit._lunorbit.model.Model, fixes: FixSet, epoch: lunorbit._lunorbit.Epoch | str, *, degree: int = ..., window: float = ..., refine: float = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
     """In a built model (lunorbit.model)."""
 
 def segment_boundaries(start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str, length: float) -> list[lunorbit._lunorbit.Epoch]:
@@ -246,16 +247,16 @@ class Manoeuvre:
     An impulsive manoeuvre at a TDB epoch inside the arc: delta_v in the orbit's RTN axes [km/s], applied as given (estimated=False) or estimated from it as the initial and a priori value, with a priori sigmas (0: none). Its mass change: delta_mass [kg], negative, the propellant spent as reported, or specific_impulse [s], with which the rocket equation gives it from the burn's own delta_v; neither: the mass stays.
     """
 
-    def __init__(self, epoch: lunorbit._lunorbit.Epoch | str, *, delta_v: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., sigma: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimated: bool = ..., delta_mass: float = ..., specific_impulse: float = ...) -> None: ...
+    def __init__(self, epoch: lunorbit._lunorbit.Epoch | str, *, delta_v: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., sigma: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimated: bool = ..., delta_mass: float = ..., specific_impulse: float = ...) -> None: ...
 
     @property
     def epoch(self) -> lunorbit._lunorbit.Epoch: ...
 
     @property
-    def delta_v(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
+    def delta_v(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
 
     @property
-    def sigma(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
+    def sigma(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
 
     @property
     def estimated(self) -> bool: ...
@@ -277,15 +278,15 @@ class ManoeuvreResult:
     def epoch(self) -> lunorbit._lunorbit.Epoch: ...
 
     @property
-    def delta_v(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]:
+    def delta_v(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]:
         """RTN [km/s]."""
 
     @property
-    def sigma(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]:
+    def sigma(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]:
         """Formal, per component [km/s]; 0 when applied as given."""
 
     @property
-    def significance(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]:
+    def significance(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]:
         """|delta_v| / sigma per component."""
 
     @property
@@ -314,10 +315,10 @@ class SegmentStatistics:
     def fixes(self) -> int: ...
 
     @property
-    def residual_rms_rtn(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
+    def residual_rms_rtn(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
 
     @property
-    def residual_mean_rtn(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
+    def residual_mean_rtn(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
 
     def __repr__(self) -> str: ...
 
@@ -351,13 +352,21 @@ class OdResult:
     def q(self) -> Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]: ...
 
     @property
-    def x0(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def start(self) -> lunorbit._lunorbit.Epoch:
+        """The arc's start."""
+
+    @property
+    def end(self) -> lunorbit._lunorbit.Epoch:
+        """The arc's end."""
+
+    @property
+    def x0(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         The estimated state at the arc's start, about the dynamics' centre in ICRF [km, km/s].
         """
 
     @property
-    def antenna(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]:
+    def antenna(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]:
         """
         The fixes' offset in the orbit's RTN axes [km]: estimated, or the known one.
         """
@@ -443,7 +452,7 @@ class OdResult:
         """Per segment, the position residuals of the fixes used."""
 
     @overload
-    def state(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def state(self, epoch: lunorbit._lunorbit.Epoch | str) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """
         The estimated orbit's state at an epoch of the arc, about the dynamics' centre in ICRF [km, km/s]; a list or a grid of epochs gives a row an epoch.
         """
@@ -451,21 +460,28 @@ class OdResult:
     @overload
     def state(self, epoch: Sequence[lunorbit._lunorbit.Epoch | str]) -> Annotated[NDArray[numpy.float64], dict(shape=(None, 6), order='C')]: ...
 
-    def predict(self, until: lunorbit._lunorbit.Epoch | str | float, *, start: lunorbit._lunorbit.Epoch | str | None = ..., values: Mapping[str, float] = ..., consider: Mapping[str, float] = ..., consider_relative: Mapping[str, float] = ..., mean_hours: float = ..., covariance_scale: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ...) -> Prediction:
+    def predict(self, until: lunorbit._lunorbit.Epoch | str | float, *, start: lunorbit._lunorbit.Epoch | str | None = ..., values: Mapping[str, float] = ..., consider: Mapping[str, float] = ..., consider_relative: Mapping[str, float] = ..., mean_hours: float = ..., covariance_scale: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., max_step: float | None = ...) -> Prediction:
         """
-        The estimated orbit predicted from `start` (default: the arc's end) to `until`, an epoch or a duration from there (seconds, or a text with its unit: '6 h'), in the dynamics it was estimated in: parameters in `values` as given, the others from the estimate (one per segment: the mean over the segments of the last `mean_hours` before `start`) or nominal; `consider`: standard deviations of consider parameters by name, `consider_relative`: as shares of their predicted values; the estimate's covariance scaled by `covariance_scale` squared. method, step, order, rtol and atol as estimate's.
+        The estimated orbit predicted from `start` (default: the arc's end) to `until`, an epoch or a duration from there (seconds, or a text with its unit: '6 h'), in the dynamics it was estimated in: parameters in `values` as given, the others from the estimate (one per segment: the mean over the segments of the last `mean_hours` before `start`) or nominal; `consider`: standard deviations of consider parameters by name, `consider_relative`: as shares of their predicted values; the estimate's covariance scaled by `covariance_scale` squared. method, step, order, rtol, atol and max_step as estimate's.
         """
 
     def __repr__(self) -> str: ...
 
 @overload
-def estimate(universe: lunorbit._lunorbit.universe.Universe, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str | float, fixes: FixSet, *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_sigma: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_covariance: Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')] | None = ..., estimated: Sequence[Estimated | str] = ..., boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., manoeuvres: Sequence[Manoeuvre] = ..., segment_length: float | None = ..., use_velocities: bool = ..., edit: float = ..., max_iterations: int = ..., epsilon: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., antenna: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimate_antenna: str = ..., antenna_sigma: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., edit_iterations: int = ..., edit_cap: float = ...) -> OdResult:
+def _impulse_epochs(orbit: OdResult) -> list[lunorbit._lunorbit.Epoch]:
+    """The epochs of the orbit's impulses, in order."""
+
+@overload
+def _impulse_epochs(orbit: Prediction) -> list[lunorbit._lunorbit.Epoch]: ...
+
+@overload
+def estimate(universe: lunorbit._lunorbit.universe.Universe, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str | float, fixes: FixSet, *, dynamics: str | None = ..., spacecraft: str | None = ..., mass: float | None = ..., x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_sigma: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_covariance: Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')] | None = ..., estimated: Sequence[Estimated | str] = ..., boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., manoeuvres: Sequence[Manoeuvre] = ..., segment_length: float | None = ..., use_velocities: bool = ..., edit: float = ..., max_iterations: int = ..., epsilon: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., max_step: float | None = ..., antenna: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimate_antenna: str = ..., antenna_sigma: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., edit_iterations: int = ..., edit_cap: float = ...) -> OdResult:
     """
     Batch least-squares orbit determination from the fixes over [start, end] in one of the universe's dynamics, `end` an epoch or a duration from `start` (seconds, or a text with its unit: '12 h'): `dynamics` and `spacecraft` the universe's first where none is named, `mass` [kg] at `start`, needed where a term of the dynamics has one (drag, radiation pressure); the model is the one a flight of the universe flies in, and the universe needs earth_orientation. Estimated: x0, the state at `start` about the dynamics' centre in ICRF (default: from the fixes, initial_state), and the `estimated` parameters of the dynamics (names or Estimated; `mass` where a term has one), in segments split at `boundaries` or every `segment_length` seconds (x0_sigma: diagonal a priori sigmas, or x0_covariance: a full 6x6 a priori covariance); positions only unless use_velocities; fixes edited beyond `edit` times the median-scaled normalised residual (0: no editing), decided in the first `edit_iterations` linearisations after the first and then frozen, at most `edit_cap` of the fixes; after max_iterations the last iterate is the result with `converged` false. method ('dop853' or 'stormer_cowell'), step, order, rtol and atol: the integrator. `antenna`: the fixes' offset from the centre of mass in the orbit's RTN axes [km], known; the letters of `estimate_antenna` ("RN": radial and cross-track) estimated from it, with `antenna_sigma` as a priori sigmas (the along-track component is barely observable: known, or with a sigma). `manoeuvres`: impulsive manoeuvres (Manoeuvre) at epochs inside the arc, applied as given or estimated.
     """
 
 @overload
-def estimate(model: lunorbit._lunorbit.model.Model, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str | float, fixes: FixSet, *, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_sigma: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_covariance: Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')] | None = ..., estimated: Sequence[Estimated | str] = ..., boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., manoeuvres: Sequence[Manoeuvre] = ..., segment_length: float | None = ..., use_velocities: bool = ..., edit: float = ..., max_iterations: int = ..., epsilon: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., antenna: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimate_antenna: str = ..., antenna_sigma: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., edit_iterations: int = ..., edit_cap: float = ...) -> OdResult:
+def estimate(model: lunorbit._lunorbit.model.Model, start: lunorbit._lunorbit.Epoch | str, end: lunorbit._lunorbit.Epoch | str | float, fixes: FixSet, *, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_sigma: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')] | None = ..., x0_covariance: Annotated[NDArray[numpy.float64], dict(shape=(6, 6), order='F')] | None = ..., estimated: Sequence[Estimated | str] = ..., boundaries: Sequence[lunorbit._lunorbit.Epoch | str] = ..., manoeuvres: Sequence[Manoeuvre] = ..., segment_length: float | None = ..., use_velocities: bool = ..., edit: float = ..., max_iterations: int = ..., epsilon: float = ..., method: str = ..., step: float | None = ..., order: int = ..., rtol: float | None = ..., atol: float | None = ..., max_step: float | None = ..., antenna: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., estimate_antenna: str = ..., antenna_sigma: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., edit_iterations: int = ..., edit_cap: float = ...) -> OdResult:
     """
     In a built model (lunorbit.model): the estimated parameters are the model's.
     """
@@ -862,9 +878,9 @@ class Antenna:
         """The field table as data: this type's and every type it reaches."""
 
 class Dop853:
-    """DOP853 with relative and absolute tolerances."""
+    """DOP853 with relative and absolute tolerances and a largest step."""
 
-    def __init__(self, *, rtol: float = 1e-12, atol: float = 1e-12) -> None: ...
+    def __init__(self, *, rtol: float = 1e-12, atol: float = 1e-12, max_step: float | str = 0.0) -> None: ...
 
     @property
     def rtol(self) -> float:
@@ -879,6 +895,13 @@ class Dop853:
 
     @atol.setter
     def atol(self, arg: float, /) -> None: ...
+
+    @property
+    def max_step(self) -> float:
+        """The largest step; 0: no limit. [s]"""
+
+    @max_step.setter
+    def max_step(self, arg: float | str, /) -> None: ...
 
     def __repr__(self) -> str: ...
 

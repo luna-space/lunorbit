@@ -23,6 +23,7 @@
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
+#include <unistd.h>
 
 #include "lunorbit/dynamics/gravity_field.hpp"
 #include "lunorbit/dynamics/host/gravity_field.hpp"
@@ -75,7 +76,10 @@ std::string shadr_table( std::string_view end, std::string_view state = "1", std
 
 std::filesystem::path written( std::string_view name, const std::string& text )
 {
-    const auto path = std::filesystem::temp_directory_path() / name;
+    // A folder of this process's own: the file's name is the model's.
+    const auto folder = std::filesystem::temp_directory_path() / std::format( "lunorbit_moon_field_{}", ::getpid() );
+    std::filesystem::create_directories( folder );
+    const auto path = folder / name;
     std::ofstream( path, std::ios::binary ) << text;
     return path;
 }

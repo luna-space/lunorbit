@@ -575,7 +575,7 @@ using ModelAdjustment = std::function< std::expected< void, Error >( dynamics::M
 {
     if ( const auto* d = std::get_if< Dop853Description >( &i ) )
     {
-        return dynamics::Options{ .rtol = d->rtol, .atol = d->atol };
+        return dynamics::Options{ .rtol = d->rtol, .atol = d->atol, .h_max = d->max_step };
     }
     const auto& s = std::get< StormerCowellDescription >( i );
     return dynamics::StormerCowellSettings{ .step = s.step, .order = s.order };

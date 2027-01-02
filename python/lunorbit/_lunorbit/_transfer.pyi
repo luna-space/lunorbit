@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 from typing import Annotated
 
 import numpy
+import numpy.typing
 from numpy.typing import NDArray
 
 import lunorbit._lunorbit
@@ -66,7 +67,7 @@ class AveragedBodies:
 
     def __repr__(self) -> str: ...
 
-def low_precision_bodies(epoch: lunorbit._lunorbit.Epoch | str) -> tuple[Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]]:
+def low_precision_bodies(epoch: lunorbit._lunorbit.Epoch | str) -> tuple[Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')], Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]]:
     """
     The Sun's and the Moon's geocentric positions [km] in EME2000 at the epoch by the averaged dynamics' low-precision series: ( sun, moon ).
     """
@@ -133,7 +134,7 @@ class AveragedModel:
     def __init__(self, mu: float, thrust: float, exhaust: float, j2: float = ..., radius: float = ..., samples: int = ..., fraction: float = ..., switch_width: float = ..., placement: str = ..., pointing: Sequence[float] = ..., j3: float = ..., drag: AveragedDrag | None = ..., bodies: AveragedBodies | None = ..., eclipses: bool = ..., shadow_width: float = ..., sun_exclusion: float = ..., exclusion_width: float = ...) -> None: ...
 
     @property
-    def pointing(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
+    def pointing(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
 
     @property
     def mu(self) -> float: ...
@@ -502,7 +503,7 @@ class AttitudeRevolution:
     def node_power(self) -> Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]: ...
 
     @property
-    def sun(self) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
+    def sun(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')]: ...
 
     def __repr__(self) -> str: ...
 
@@ -569,7 +570,7 @@ def mesh_cone(intervals: int) -> float:
     +Z's cone at the midpoints [rad, an axis] of a revolution in `intervals` where none is given: 2 ( 2 pi / intervals )^4 within [ 1e-3, 0.2 ].
     """
 
-def attitude_over_revolution(model: AveragedModel, state: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], costates: Annotated[NDArray[numpy.float64], dict(shape=(5), order='C')], *, time: float = ..., sun: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., intervals: int = ..., limits: AttitudeLimits = ..., slewing: float = ..., fraction: float | None = ..., max_iterations: int = ..., max_seconds: float | None = ..., sun_at_epoch: bool = ..., margin: float = ..., jerk: float = ..., cone: float | None = ..., smoothing: float = ..., refusal: float = ...) -> AttitudeRevolution:
+def attitude_over_revolution(model: AveragedModel, state: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], costates: Annotated[NDArray[numpy.float64], dict(shape=(5), order='C')], *, time: float = ..., sun: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., intervals: int = ..., limits: AttitudeLimits = ..., slewing: float = ..., fraction: float | None = ..., max_iterations: int = ..., max_seconds: float | None = ..., sun_at_epoch: bool = ..., margin: float = ..., jerk: float = ..., cone: float | None = ..., smoothing: float = ..., refusal: float = ...) -> AttitudeRevolution:
     """
     A design point's revolution in attitude (its averaged state p [km], f, g, h, k, m [kg], its five costates, its time [s since the model's bodies' epoch]), the thrust along the body's +Z on the law, the solar array about Y turned for the most power within the limits (AttitudeLimits); the Sun's direction given, or the model's at the time (its Sun's pull or eclipses; `sun_at_epoch`: by the low-precision series at its bodies' epoch and frame even without them); M intervals in the eccentric longitude. With coasts (a fraction below one, the model's or `fraction`; eclipses): +Z is free on them and on the law wherever the engine is on, the thrust's weight one half or more, released over `margin` of the switch's widths into each coast; `pointing` is +Z's largest angle from the law where the thrust's weight (`weights`) is one half or more, `coast_pointing` where it is less. The accelerations are linear between the mesh points (the even points; a midpoint's is its neighbours' mean), +Z is on the law at the mesh points and within `cone` [rad, an axis; none: the mesh's, 1e-3 from 43 intervals on and wider below] of it at the midpoints, and `jerk` weighs the accelerations' variation from mesh point to mesh point beside `slewing`; `mesh_pointing` is `pointing` at the mesh points alone. The slewing's and the jerk's accelerations are measured against the lesser of the body's limit and `smoothing` times the revolution's mean motion squared (inf: the limit alone, as before). `demand_rate` is the most the pointing asks of the body, the law's turn between two mesh points with the engine on or the slew across a coast (`demand_coast`), from `demand_time` over `demand_duration`, and `demand_available` what the body reaches across +Z; beyond `refusal` times that the revolution is answered at once, unsolved: stop 'infeasible', `refused`, the attitude the first guess's (inf: every revolution solved). Not converged is not an error: check converged, met and stop.
     """
@@ -579,7 +580,7 @@ def attitudes_along(setup: TransferSetup, transfer: CollocatedTransfer, *, inter
     The attitude at the points of a collocated transfer (`points`, by index; all by default), over threads: each point's revolution in attitude at its state, its costates (linear between the law's nodes) and its time; suns (one a chosen point, by rows) or the setup's model's Sun. `progress`, a callable, hears each point as its solve ends, progress(k, revolution) with k its place in `points` (in the order the solves end, on the calling thread); an exception it raises stops the points not yet begun and is raised once those under way have ended. The answers are the same for any threads and with or without it. Max_iterations and max_seconds bound each point's solve (a point cut short answers with the best point it met that meets its constraints, its stop 'time' or 'iterations'); with coasts (the model's fraction below one, the transfer's free fractions, eclipses) +Z is free on them, as attitude_over_revolution's (`margin`). `times` [s from the transfer's start] in place of `points`, revolutions at epochs of their own: each state the law flown from the transfer's point at or before it (law_states), the costates and the fraction linear between the nodes; suns then one a time. `smoothing`, as attitude_over_revolution's. `refusal`, as attitude_over_revolution's: a point whose law the body cannot follow is answered at once, `refused`, with what it asks.
     """
 
-def attitude_transfer(setup: TransferSetup, intervals: int, *, revolution: int = ..., limits: AttitudeLimits = ..., slewing: float = ..., weight: float = ..., sun: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., threads: int = ..., device: str = ..., max_iterations: int = ..., max_seconds: float | None = ..., progress: Callable | None = ..., sun_at_epoch: bool = ..., margin: float = ..., jerk: float = ..., cone: float | None = ..., first_progress: Callable | None = ..., places: Sequence[float] | None = ..., smoothing: float = ...) -> AttitudeTransfer:
+def attitude_transfer(setup: TransferSetup, intervals: int, *, revolution: int = ..., limits: AttitudeLimits = ..., slewing: float = ..., weight: float = ..., sun: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(3), order='C')] | None = ..., threads: int = ..., device: str = ..., max_iterations: int = ..., max_seconds: float | None = ..., progress: Callable | None = ..., sun_at_epoch: bool = ..., margin: float = ..., jerk: float = ..., cone: float | None = ..., first_progress: Callable | None = ..., places: Sequence[float] | None = ..., smoothing: float = ...) -> AttitudeTransfer:
     """
     The transfer (collocated on `intervals`) and each design point's revolution in attitude (`revolution` intervals) together, the costates the law's controls and +Z held on their law, the limits changing the law where the body cannot follow it; the transfer-average power lost weighted against the transfer's objective (`weight`); the Sun fixed (given, or each point's in the transfer alone). With coasts (the model's fraction below one, a free fraction, eclipses): +Z free on them and on the law wherever the engine is on (`margin`, as attitude_over_revolution's), the costates still deciding where the engine coasts. `device`: 'cpu', or 'gpu' (a CUDA build) for the blocks' partials with continuous thrust (the attitude's blocks on the device take no coasts yet). `first_progress`, a callable, hears each point's attitude solved alone (the joint solve's first guess) as its solve ends, first_progress(k, revolution), k the point's index among the transfer's 2 intervals + 1 points and revolution an AttitudeRevolution of that solve (its record, figures and seconds), on the calling thread in the order they end; an exception it raises stops the points not yet begun and is raised once those under way have ended. The answer is the same with or without it. `places`, shares of the transfer's time (0 to 1), the revolutions there in place of the points, their inputs lifted (unknowns of their own held to the transcription's interpolants by rows), each one's time its share of the transfer alone's duration; `shares` in the result says where each revolution is (a point's k / ( 2 intervals )). `smoothing`, as attitude_over_revolution's, each point's mean motion the transfer alone's.
     """
@@ -589,7 +590,7 @@ class TransferSetup:
     A transfer: the averaged model, the start's averaged state x0 = ( p [km], f, g, h, k, mass [kg] ), the target, the number of costate nodes, and the integration's tolerances (the first guess's propagation). The fastest: duration 0 (free) and fraction 'given' (the model's). The least propellant for a given duration [s]: the fraction free, 'one' for the transfer or 'nodes' (one per costate node), between fraction_min and fraction_max (below one). start: the start given by its elements as a TransferTarget is (any of them free; its drift ignored), the mass x0's: the collocation's start is then unknowns constrained by them, x0 its first guess (turned onto the target's plane where the start's node is free: the target's must be given). None: x0 itself, fixed. path: PathConstraints held at every point of the collocation's mesh (the collocation's only). gauge: the costate of ln p of the first guess (and of the shooting's law), +1 raises the orbit, -1 lowers it (a spiral down needs -1).
     """
 
-    def __init__(self, model: AveragedModel, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], target: TransferTarget, nodes: int = ..., rtol: float = ..., atol: float = ..., duration: float = ..., fraction: str = ..., fraction_min: float = ..., fraction_max: float = ..., start: TransferTarget | None = ..., path: Sequence[PathConstraint] = ..., gauge: float = ...) -> None: ...
+    def __init__(self, model: AveragedModel, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], target: TransferTarget, nodes: int = ..., rtol: float = ..., atol: float = ..., duration: float = ..., fraction: str = ..., fraction_min: float = ..., fraction_max: float = ..., start: TransferTarget | None = ..., path: Sequence[PathConstraint] = ..., gauge: float = ...) -> None: ...
 
     @property
     def path(self) -> list[PathConstraint]: ...
@@ -628,10 +629,10 @@ class TransferSetup:
     def model(self, arg: AveragedModel, /) -> None: ...
 
     @property
-    def x0(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def x0(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @x0.setter
-    def x0(self, arg: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], /) -> None: ...
+    def x0(self, arg: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], /) -> None: ...
 
     @property
     def target(self) -> TransferTarget: ...
@@ -686,17 +687,17 @@ class TransferSetup:
 
     def __repr__(self) -> str: ...
 
-def averaged_state(a: float, e: float, i: float, raan: float, aop: float, mass: float) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+def averaged_state(a: float, e: float, i: float, raan: float, aop: float, mass: float) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
     """
     The averaged state ( p, f, g, h, k, mass ) of mean elements: a [km], e, i, raan and the argument of perigee [rad], the mass [kg].
     """
 
-def averaged_elements(state: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]) -> dict:
+def averaged_elements(state: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]) -> dict:
     """
     The mean elements of an averaged state ( p, f, g, h, k, mass ): a dict of a [km], e, i, raan, aop [rad] and mass [kg] (aop undefined where e = 0, raan where i = 0).
     """
 
-def averaged_rates(model: AveragedModel, state: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], costates: Annotated[NDArray[numpy.float64], dict(shape=(5), order='C')], *, fraction: float | None = ..., time: float = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+def averaged_rates(model: AveragedModel, state: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], costates: Annotated[NDArray[numpy.float64], dict(shape=(5), order='C')], *, fraction: float | None = ..., time: float = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
     """
     The rates of the averaged state ( p, f, g, h, k, mass ) under the costates of ( ln p, f, g, h, k ) (with a fraction below one (33)): per second. `fraction` in place of the model's (37); `time` [s since the model's bodies' epoch] where it has the Sun or the Moon (72).
     """
@@ -706,12 +707,12 @@ def j2_rates(model: AveragedModel, a: float, e: float, i: float) -> tuple[float,
     The secular rates [rad/s] of the node and of the argument of perigee of the mean orbit a [km], e, i [rad] under the model's J2: a target's drift.
     """
 
-def thrust_profile(model: AveragedModel, state: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], costates: Annotated[NDArray[numpy.float64], dict(shape=(5), order='C')], *, points: int = ..., time: float = ...) -> dict:
+def thrust_profile(model: AveragedModel, state: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], costates: Annotated[NDArray[numpy.float64], dict(shape=(5), order='C')], *, points: int = ..., time: float = ...) -> dict:
     """
     The thrust over the revolution of the averaged state x under the costates: at `points` true longitudes uniform over [0, 2 pi), the switch's value (1 throughout where the fraction is one), the light (0 in the body's shadow, 1 throughout without eclipses; at `time` [s since the bodies' epoch]), the zone's factor (0 near the Sun's line, 1 throughout without the zone), the effectivity and the direction in RTN; the threshold and the radius of the switch (None without one). The thrust flown is the switch's value times the light times the zone's factor.
     """
 
-def averaged_start(state: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], mass: float, model: AveragedModel) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+def averaged_start(state: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], mass: float, model: AveragedModel) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
     """
     The averaged state of an osculating state ( r [km], v [km/s] ) in the transfer's frame, by the analytical mean elements of J2's first-order theory.
     """
@@ -776,7 +777,7 @@ class CollocatedTransfer:
     def propellant(self) -> float: ...
 
     @property
-    def end(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def end(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def nodes(self) -> Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')]: ...
@@ -935,13 +936,13 @@ class PhasedSetup:
     A transfer of phases: the start's averaged state x0 = ( p [km], f, g, h, k, mass [kg] ), the target (after the total duration where it drifts), the phases in order (each starts where the one before ends), and the total duration: 0 for the least total time (every fraction the model's), given [s] for the most final mass; the integration's tolerances (the first guess's propagation).
     """
 
-    def __init__(self, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], target: TransferTarget, phases: Sequence[PhaseSetup], duration: float = ..., rtol: float = ..., atol: float = ...) -> None: ...
+    def __init__(self, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], target: TransferTarget, phases: Sequence[PhaseSetup], duration: float = ..., rtol: float = ..., atol: float = ...) -> None: ...
 
     @property
-    def x0(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def x0(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @x0.setter
-    def x0(self, arg: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], /) -> None: ...
+    def x0(self, arg: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], /) -> None: ...
 
     @property
     def target(self) -> TransferTarget: ...
@@ -1023,7 +1024,7 @@ class PhasedTransfer:
     def propellant(self) -> float: ...
 
     @property
-    def end(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def end(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def phases(self) -> list[CollocatedTransfer]: ...
@@ -1075,7 +1076,7 @@ def law_states(setup: TransferSetup, nodes: Annotated[NDArray[numpy.float64], di
     The averaged states at `times` [s from the law's start, increasing, within [ start, duration ]] of the law of `nodes` (K x 5) and its fractions over the duration [s], propagated from setup.x0 at the law's time `start` under setup.model: a stretch of a law flown from any state, under any model (a thrust scaled, a pointing error, 0 for a coast).
     """
 
-def law_end(setup: TransferSetup, nodes: Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')], duration: float, *, rtol: float = ..., atol: float = ..., fractions: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | None = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+def law_end(setup: TransferSetup, nodes: Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')], duration: float, *, rtol: float = ..., atol: float = ..., fractions: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | None = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
     """
     The averaged state at the end of the law of `nodes` (K x 5, linear between s_j = j / ( K - 1 )) over the duration [s], with the free fractions (one, or one per node; None: the model's), propagated from the setup's start by an integrator with its own step control: the collocation's accuracy.
     """
@@ -1117,7 +1118,7 @@ def equator_axes(model: lunorbit._lunorbit.model.Model, t0: lunorbit._lunorbit.E
     The transfer's frame at t0, its axes as rows in ICRF: z the Earth's celestial intermediate pole (the CIP: precession and nutation, without the polar motion), x ICRF's x projected onto the equator. A model without Earth orientation (J2 about ICRF's z) gives the identity. A state x in ICRF is axes @ x in the frame (position and velocity alike).
     """
 
-def coasting_mean(model: lunorbit._lunorbit.model.Model, t: lunorbit._lunorbit.Epoch | str, x: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], *, mu: float, mass: float = ..., axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ...) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+def coasting_mean(model: lunorbit._lunorbit.model.Model, t: lunorbit._lunorbit.Epoch | str, x: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], *, mu: float, mass: float = ..., axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ...) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
     """
     The mean elements of the osculating state x = ( r [km], v [km/s] ) at t, in the transfer's frame `axes` (rows in ICRF; None: equator_axes( model, t )), by numerical averaging: the osculating ( p, f, g, h, k ) averaged in time with a triangular weight over the revolution before t and the revolution after it, the model's dynamics alone from x (no thrust). The averaged state ( p [km], f, g, h, k, mass [kg] ), the mass as given; averaged_elements() gives a, e, i, raan, aop. Any eccentricity below one, any prograde inclination.
     """
@@ -1126,7 +1127,7 @@ class CoastingState:
     """The osculating state of mean elements, and how it was found."""
 
     @property
-    def x(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]:
+    def x(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]:
         """The state ( r [km], v [km/s] ) in the transfer's frame."""
 
     @property
@@ -1140,7 +1141,7 @@ class CoastingState:
 
     def __repr__(self) -> str: ...
 
-def coasting_state(model: lunorbit._lunorbit.model.Model, t: lunorbit._lunorbit.Epoch | str, mean: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], *, mu: float, true_longitude: float = ..., axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ..., tolerance: float = ..., max_iterations: int = ...) -> CoastingState:
+def coasting_state(model: lunorbit._lunorbit.model.Model, t: lunorbit._lunorbit.Epoch | str, mean: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], *, mu: float, true_longitude: float = ..., axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ..., tolerance: float = ..., max_iterations: int = ...) -> CoastingState:
     """
     The osculating state at t whose coasting mean (coasting_mean) is the averaged state `mean` ( p, f, g, h, k, mass; the mass unused), at the osculating true longitude [rad] (Omega + omega + nu, in the frame), by the fixed point on the osculating elements (about three digits an iteration). In the transfer's frame `axes` (None: equator_axes( model, t )).
     """
@@ -1154,7 +1155,7 @@ class FlownTransfer:
     def end_epoch(self) -> lunorbit._lunorbit.Epoch: ...
 
     @property
-    def end(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def end(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def end_mass(self) -> float: ...
@@ -1169,7 +1170,7 @@ class FlownTransfer:
     def designed(self) -> Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')]: ...
 
     @property
-    def designed_end(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def designed_end(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def steps(self) -> int: ...
@@ -1185,7 +1186,7 @@ class FlownTransfer:
 
     def __repr__(self) -> str: ...
 
-def fly_transfer(model: lunorbit._lunorbit.model.Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], setup: TransferSetup, nodes: Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')], duration: float, *, axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ..., fractions: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | None = ..., until: float | None = ..., switch: str = ..., light_threshold: float = ...) -> FlownTransfer:
+def fly_transfer(model: lunorbit._lunorbit.model.Model, t0: lunorbit._lunorbit.Epoch | str, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], setup: TransferSetup, nodes: Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')], duration: float, *, axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ..., fractions: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | None = ..., until: float | None = ..., switch: str = ..., light_threshold: float = ...) -> FlownTransfer:
     """
     The law of `nodes` (K x 5, as collocated_transfer gives them) over the duration [s] flown in the model's dynamics from the osculating state x0 at t0, in the transfer's frame `axes` (None: equator_axes( model, t0 )): the setup's thrust, exhaust velocity and starting mass, the thrust on throughout or switched by the design's switch (35) under the model's fraction or the free `fractions` (36), the direction from the osculating state (16), turned by the setup model's pointing error (41). The flight's mean elements at each revolution (27) against the averaged arc of the same law from setup.x0. `until` [s from t0]: the flight stopped there, inside the law (None: at its end). The model must cover the flight. `switch`: 'design', the design's switch and with eclipses the thrust times the model's shadow factor, the mass the design's; 'engine', the engine on where the fraction's arcs about the nodes and, with eclipses, the light at `light_threshold` or more allow it, exactly (the flight in pieces between the switches), its mass its own, `on_time` and `switches` its own (one fraction, no pointing error).
     """
@@ -1229,7 +1230,7 @@ class HybridStep:
     def propellant(self) -> float: ...
 
     @property
-    def mismatch(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def mismatch(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def agreement(self) -> float: ...
@@ -1254,13 +1255,13 @@ class HybridTransfer:
     def design(self) -> PhasedTransfer: ...
 
     @property
-    def start(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def start(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def flight(self) -> FlownTransfer: ...
 
     @property
-    def flown_end(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def flown_end(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def bias(self) -> list[float]: ...
@@ -1273,7 +1274,7 @@ class HybridTransfer:
 
     def __repr__(self) -> str: ...
 
-def hybrid_transfer(model: lunorbit._lunorbit.model.Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], setup: TransferSetup, *, horizon: float = ..., horizon_nodes: int = ..., horizon_intervals: int = ..., intervals: int = ..., threads: int = ..., corrections: int = ..., tolerance: float = ..., axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ..., guess_nodes: Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')] | None = ..., guess_duration: float = ..., guess_fractions: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | None = ...) -> HybridTransfer:
+def hybrid_transfer(model: lunorbit._lunorbit.model.Model, t0: lunorbit._lunorbit.Epoch | str, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], setup: TransferSetup, *, horizon: float = ..., horizon_nodes: int = ..., horizon_intervals: int = ..., intervals: int = ..., threads: int = ..., corrections: int = ..., tolerance: float = ..., axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ..., guess_nodes: Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')] | None = ..., guess_duration: float = ..., guess_fractions: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')] | None = ...) -> HybridTransfer:
     """
     The hybrid transfer by iteration: from the osculating state x0 at t0 (in the transfer's frame `axes`, None: equator_axes( model, t0 )), the averaged setup's transfer (its x0's mass the start's, its elements replaced by x0's mean) solved in two phases, the horizon [s] (its own nodes and mesh) then the rest (the setup's nodes, `intervals`); the horizon's law flown in the model's dynamics, its end's mean against the averaged horizon's end, the difference over the horizon added to the horizon's averaged rates, solved again until they agree (the largest of | dp | / p, | df | to | dk | within `tolerance`) or after `corrections` more solves. The fastest transfer, or the most final mass for the setup's given duration (its fraction form and bounds in each phase). `guess_nodes` (the setup's K x 5) over `guess_duration` [s] with `guess_fractions`: the whole transfer's first guess (a previous plan's law, as collocated_transfer's warm start); None: Edelbaum's.
     """
@@ -1302,10 +1303,10 @@ class JointTransfer:
     def horizon_nodes(self) -> Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')]: ...
 
     @property
-    def horizon_end(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def horizon_end(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
-    def flown_end(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def flown_end(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def rest(self) -> CollocatedTransfer: ...
@@ -1318,7 +1319,7 @@ class JointTransfer:
 
     def __repr__(self) -> str: ...
 
-def joint_transfer(model: lunorbit._lunorbit.model.Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], setup: TransferSetup, *, horizon: float = ..., horizon_nodes: int = ..., horizon_intervals: int = ..., intervals: int = ..., threads: int = ..., corrections: int = ..., tolerance: float = ..., fixed_step: float = ..., axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ...) -> JointTransfer:
+def joint_transfer(model: lunorbit._lunorbit.model.Model, t0: lunorbit._lunorbit.Epoch | str, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], setup: TransferSetup, *, horizon: float = ..., horizon_nodes: int = ..., horizon_intervals: int = ..., intervals: int = ..., threads: int = ..., corrections: int = ..., tolerance: float = ..., fixed_step: float = ..., axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ...) -> JointTransfer:
     """
     The joint hybrid transfer: hybrid_transfer's result (option 1) as the first guess of one problem whose horizon is the model's dynamics itself (the horizon's law flown from x0 on a fixed step, `fixed_step` [s], 0: 1/256 of the start's period), joined to the averaged rest by the mean elements (p, f, g, h, k and the mass; never the anomaly) within `tolerance`; the join's partials by duals and differences, the horizon's curvature by a damped BFGS block, the rest's exact.
     """
@@ -1377,7 +1378,7 @@ class FullShootingTransfer:
     def masses(self) -> Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]: ...
 
     @property
-    def arrival(self) -> Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
+    def arrival(self) -> Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')]: ...
 
     @property
     def on_time(self) -> float: ...
@@ -1428,7 +1429,7 @@ class FullShootingTransfer:
 
     def __repr__(self) -> str: ...
 
-def full_shooting(model: lunorbit._lunorbit.model.Model, t0: lunorbit._lunorbit.Epoch | str, x0: Annotated[NDArray[numpy.float64], dict(shape=(6), order='C')], setup: TransferSetup, nodes: Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')], duration: float, *, segments: int = ..., segment: float = ..., free_node: bool = ..., stages: int = ..., stage_optimality: float = ..., diagnosis: bool = ..., tolerance: float = ..., threads: int = ..., axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ..., update: str = ..., memory: int = ..., max_iterations: int = ..., optimality: float = ..., progress: Callable | None = ..., max_seconds: float | None = ..., sliding_boundaries: bool = ..., feasible_stages: bool = ..., arrival_margin: float = ..., device: str = ..., keep_flights: bool = ..., light_threshold: float = ...) -> FullShootingTransfer:
+def full_shooting(model: lunorbit._lunorbit.model.Model, t0: lunorbit._lunorbit.Epoch | str, x0: Sequence[float] | Annotated[numpy.typing.NDArray[numpy.float64], dict(shape=(6), order='C')], setup: TransferSetup, nodes: Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')], duration: float, *, segments: int = ..., segment: float = ..., free_node: bool = ..., stages: int = ..., stage_optimality: float = ..., diagnosis: bool = ..., tolerance: float = ..., threads: int = ..., axes: Annotated[NDArray[numpy.float64], dict(shape=(3, 3), order='F')] | None = ..., rtol: float = ..., atol: float = ..., update: str = ..., memory: int = ..., max_iterations: int = ..., optimality: float = ..., progress: Callable | None = ..., max_seconds: float | None = ..., sliding_boundaries: bool = ..., feasible_stages: bool = ..., arrival_margin: float = ..., device: str = ..., keep_flights: bool = ..., light_threshold: float = ...) -> FullShootingTransfer:
     """
     A transfer solved again in the model's full dynamics by multiple shooting: from the osculating state x0 at t0 (in the transfer's frame `axes`, None: equator_axes( model, t0 )) to the averaged setup's target at the coasting mean of the last state, the fastest; the setup's engine, fraction (the arcs at the nodes, exact: the engine on where the argument of latitude is within the fraction's half-width of a node), eclipses (the engine off where the model's shadow factor is below `light_threshold`, exact; the model must have the body's shadow, a radiation pressure term with occulters) and x0's mass; `nodes` (K x 5) over `duration` [s], the first guess's law (collocated_transfer's), flown from x0 for the first guess's states. `segments` (0: of `segment` seconds each at the first guess's duration), their inner boundaries epochs fixed at the first guess's and the last the transfer's end (`sliding_boundaries`: each at its share of the duration, the form before 0.49.0, for comparison); the unknowns the law's nodes, the duration and each segment end's equinoctial elements and mass; the defects within `tolerance` (p and the mass in the start's). `free_node`: the start's node free (the whole transfer turned about the pole by an unknown angle, x0 with it; the target's node must be given). `stages`: the target approached in that many steps from where the first guess arrives, each solved from the one before (a first guess far from the target in the model's dynamics: a real gravity field's eccentricity and node against an averaged J2's); the result's stages are those solved, stage_iterations each one's and then the optimisation's: every stage is solved for its target alone, without the objective, and the fastest transfer is sought from the last one's answer, so that the result meets the target whether that converges or not (`feasible_stages` False: each stage the fastest transfer to its target, the stages before the last to `stage_optimality`); between the stages and before the first the arrival is kept inside a thrust arc, `arrival_margin` of an arc from its edges (0: left where it is), and out of the shadow with eclipses, since in a coast the duration moves nothing. `diagnosis`: what holds the last stage back at its answer (an SqpDiagnosis, as collocated_transfer's). The flights at `rtol`, `atol`, the segments over `threads` (0: the hardware's). `update`: the quasi-Newton update of the Hessian, 'rank_one' (each function's own), 'limited_bfgs' (`memory` pairs) or 'damped_bfgs' (dense, to 1000 unknowns). `progress`, `max_seconds`: as collocated_transfer's. The model's own mass (its drag's and radiation pressure's) stays its parameter's. `device`: where the partials' pass 2 takes the model's node Jacobians: 'cpu' (each segment's two passes on a thread), 'gpu' (a CUDA build: every segment's pass 1 on the threads, the model's Jacobians at all their nodes on the device in one call, each segment's pass 2 from them on the threads; the same partials to the rounding), 'cpu-batch' (that form with the host's threads in the device's place, the same bits as 'cpu', for comparison); the parts' times in the result. `keep_flights`: the values call's flights kept for the partials at the same point, where the solver asks for them (pass 1 once a point, the same partials; a long raise some 125 MB), kept_flights in the result. Not converged is not an error: check converged, met and stop.
     """

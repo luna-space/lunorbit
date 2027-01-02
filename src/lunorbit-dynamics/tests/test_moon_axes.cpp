@@ -23,6 +23,7 @@
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
+#include <unistd.h>
 
 #include "lunorbit/dynamics/host/model.hpp"
 #include "lunorbit/dynamics/host/trajectory_description.hpp"
@@ -571,7 +572,8 @@ TEST_CASE( "Moon axes: the universe's errors (spec 0034 test 4)", "[lunar]" )
                                        .data = tf::test::chebyshev_data(
                                            0.0, 100.0, 1, 2, 3,
                                            []( std::size_t, std::size_t, std::size_t ) { return 0.0; } ) };
-    const auto path = std::filesystem::temp_directory_path() / "lunorbit_moon_axes_other.bpc";
+    const auto path =
+        std::filesystem::temp_directory_path() / std::format( "lunorbit_moon_axes_other_{}.bpc", ::getpid() );
     {
         const auto bytes = tf::test::write_spk( std::vector{ other }, tf::ByteOrder::Little, true );
         std::ofstream out{ path, std::ios::binary };

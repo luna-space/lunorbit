@@ -54,6 +54,7 @@ using lunorbit::dynamics::ModelView;
 using lunorbit::dynamics::ParameterDescription;
 using lunorbit::dynamics::PointMass;
 using lunorbit::dynamics::SliceDynamics;
+using lunorbit::dynamics::SphericalHarmonics;
 using lunorbit::dynamics::ThirdBody;
 using lunorbit::dynamics::ZonalJ2;
 using lunorbit::dynamics::test::Json;
@@ -329,6 +330,14 @@ TEST_CASE( "Model build errors name the entry (spec 0007 test 4)", "[model][buil
     CHECK(
         build_error( []( ModelDescription& d ) { d.bodies[0].radius = 0.0; } ) ==
         "dynamics.model: dynamics.forces[1]: the centre 'Earth' needs a radius" );
+    // The oblateness twice (spec 0042 section 4.13 (2)): at the second of the two terms, whichever it is.
+    const SphericalHarmonics field{ .body = "Earth", .field = "no-such-field.gfc", .degree = 8, .order = 8 };
+    CHECK_THAT(
+        build_error( [&]( ModelDescription& d ) { d.dynamics.forces.emplace_back( field ); } ),
+        ContainsSubstring( "dynamics.model: dynamics.forces[4]: zonal_j2 beside spherical_harmonics: the field's" ) );
+    CHECK_THAT(
+        build_error( [&]( ModelDescription& d ) { d.dynamics.forces.insert( d.dynamics.forces.begin(), field ); } ),
+        ContainsSubstring( "dynamics.model: dynamics.forces[2]: zonal_j2 beside spherical_harmonics" ) );
     CHECK(
         build_error( []( ModelDescription& d ) { d.dynamics.forces.clear(); } ) ==
         "dynamics.model: dynamics.forces: no force terms" );

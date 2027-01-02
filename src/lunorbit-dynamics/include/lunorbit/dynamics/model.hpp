@@ -225,22 +225,24 @@ template< math::Real T >
 // Spec 0012 (10)-(12): the field term in ICRF. For double states the field is evaluated as it is; for dual
 // states (and dual time offsets) through the derivative boundary: the field and its gradient in double at the
 // primal position, then a.d = ( R G Rt ) r.d + ( R_dot a_b + R G R_dot_t r ) dt.d. The recursion never runs in
-// duals, so its cost does not depend on the number of columns.
+// duals, so its cost does not depend on the number of columns. `years`: rate_years at the evaluation, for a field whose
+// coefficients' rates are followed in time; their own acceleration is then a part of the epoch column too (14).
 template< math::Real T, math::Real Dt >
 [[nodiscard]] LUNORBIT_HD Vec3< T > field_term(
-    const GravityFieldView& f, const CenterRotation& rot, const Vec3< T >& r, const Dt& dt ) noexcept
+    const GravityFieldView& f, const CenterRotation& rot, const Vec3< T >& r, const Dt& dt,
+    double years = 0.0 ) noexcept
 {
     using time_frames::detail::axes_impl::product;
     if constexpr ( std::same_as< T, double > )
     {
-        return product( rot.r, field_acceleration( f, transposed_product( rot.r, r ) ) );
+        return product( rot.r, field_acceleration( f, transposed_product( rot.r, r ), years ) );
     }
     else
     {
         static_assert( std::same_as< math::PrimalOf< T >, double >, "first-order duals of double only" );
         const Vec3d r0 = primal_vector( r );
         const Vec3d rb = transposed_product( rot.r, r0 );
-        const FieldAccelerationGradient ag = field_acceleration_gradient( f, rb );
+        const FieldAccelerationGradient ag = field_acceleration_gradient( f, rb, years );
         const Vec3d a = product( rot.r, ag.a );
         const Mat3d j = product( product( rot.r, ag.g ), Mat3d{ rot.r.transpose() } );
         Vec3< T > out;
@@ -255,8 +257,13 @@ template< math::Real T, math::Real Dt >
         }
         if constexpr ( !std::same_as< Dt, double > )
         {
-            const Vec3d rate =
+            Vec3d rate =
                 product( rot.r_dot, ag.a ) + product( product( rot.r, ag.g ), transposed_product( rot.r_dot, r0 ) );
+            if ( f.rate_degree > 0 )
+            {
+                const double year = seconds_per_year; // nvcc: no reference to a namespace's constant
+                rate += product( rot.r, ag.rate ) / year;
+            }
             const T dt_part = T{ dt } - T{ math::primal( dt ) };
             for ( int i = 0; i < 3; ++i )
             {
@@ -363,7 +370,10 @@ template< math::Real T, math::Real Dt, class Tp >
     case ForceKind::ZonalJ2:
         return j2_acceleration( r, term.field );
     case ForceKind::SphericalHarmonics:
-        return field_term( m.fields[static_cast< std::size_t >( term.gravity )], rot, r, dt );
+    {
+        const GravityFieldView& field = m.fields[static_cast< std::size_t >( term.gravity )];
+        return field_term( field, rot, r, dt, rate_years( field, e.t_ref, math::primal( dt ) ) );
+    }
     case ForceKind::Drag:
         return term.drag.atmosphere == AtmosphereKind::Nrlmsise00
                    ? nrlmsise00_drag_term( term.drag, m, e.atmosphere, rot, r, v, dt )

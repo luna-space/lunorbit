@@ -233,7 +233,8 @@ TEST_CASE( "Plan: the analytical mean elements as the targets' definition (spec 
     REQUIRE( solved );
     CHECK( solved->met );
     CHECK( solved->iterations <= 4 );
-    const auto check = pr::check_derivatives( p, solved->z, pr::CheckOptions{ .step = 0.1, .tolerance = 1e-6 } );
+    // A whole scale's step: over a tenth of it the integration's rounding is 1e-6 of the difference, here 1e-9.
+    const auto check = pr::check_derivatives( p, solved->z, pr::CheckOptions{ .step = 1.0, .tolerance = 1e-6 } );
     REQUIRE( check );
     CHECK( check->passed() );
     std::println(

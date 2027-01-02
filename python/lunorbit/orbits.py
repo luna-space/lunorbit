@@ -27,6 +27,10 @@ is written in) gives its state at an epoch, about any body along any axes:
 `rtn` gives a state's difference from another along that one's radial, transverse and normal axes: two flights
 compared along the track.
 
+`sun_synchronous` gives the Earth orbit asked for by its height or its repeating ground track and the local time of its
+node, to fly; `sun_synchronous_inclination` and `repeating_axis` are its numbers alone, `local_time` and `node_at` a
+node's local solar time and the node of one.
+
 `lambert` gives the conic between two positions in a time, `porkchop` the transfers between two bodies over a grid
 of departures and arrivals, `patched_conic` the textbook's direct transfer between two bodies on circles.
 """
@@ -39,13 +43,24 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from ._earth_orbits import (
+    EARTH_ROTATION,
+    MEAN_SUN,
+    local_time,
+    node_at,
+    repeating_axis,
+    sun_synchronous,
+    sun_synchronous_inclination,
+)
 from ._lunorbit import Epoch
 from ._lunorbit import _orbits as _native
 from ._lunorbit._orbits import AsymptoteOrbit, CartesianOrbit, KeplerianOrbit, LambertSolution
 from ._patched_conic import PatchedConic, patched_conic, sphere_of_influence
 
 __all__ = [
+    "EARTH_ROTATION",
     "FORMS",
+    "MEAN_SUN",
     "AsymptoteOrbit",
     "CartesianOrbit",
     "KeplerianOrbit",
@@ -57,18 +72,23 @@ __all__ = [
     "elements",
     "lambert",
     "lambert_solutions",
+    "local_time",
     "mean_argument_of_latitude",
     "mean_elements",
     "mean_motion",
+    "node_at",
     "osculating_state",
     "patched_conic",
     "period",
     "porkchop",
+    "repeating_axis",
     "rtn",
     "rtn_axes",
     "secular_rates",
     "sphere_of_influence",
     "state",
+    "sun_synchronous",
+    "sun_synchronous_inclination",
 ]
 
 #: Each form's six columns: `keplerian` (a, e, i, raan, aop, ta), `equinoctial` (p, f, g, h, k, L: the modified

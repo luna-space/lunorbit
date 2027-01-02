@@ -169,8 +169,8 @@ using passes_run_impl::utc_text;
     return d.opm ? manoeuvres_problem( *d.opm ) : std::nullopt;
 }
 
-// Whether a frame asked for changes the frame of a segment of the ephemerides.
-[[nodiscard]] inline std::expected< bool, Error > changes(
+// Whether a frame asked for needs the Earth's orientation for a segment of the ephemerides.
+[[nodiscard]] inline std::expected< bool, Error > turned(
     const std::vector< time_frames::Oem >& oems, std::string_view frame )
 {
     const FrameChoice choice = frame_choice_of( frame ).value_or( FrameChoice::Same );
@@ -184,7 +184,7 @@ using passes_run_impl::utc_text;
             {
                 return std::unexpected{ change.error() };
             }
-            any = any || *change != convert_impl::Change::None;
+            any = any || convert_impl::needs_orientation( *change );
         }
     }
     return any;
@@ -347,16 +347,15 @@ struct Source
         return std::unexpected{ span.error() };
     }
     // The frames asked for against the ephemerides': a change needs the Earth orientation.
-    const auto oem_changes = changes( out.oems, d.oem ? d.oem->frame : std::string{} );
-    const auto opm_changes = changes( out.oems, d.opm ? d.opm->frame : std::string{} );
-    if ( !oem_changes || !opm_changes )
+    const auto oem_turned = turned( out.oems, d.oem ? d.oem->frame : std::string{} );
+    const auto opm_turned = turned( out.oems, d.opm ? d.opm->frame : std::string{} );
+    if ( !oem_turned || !opm_turned )
     {
         return failed(
-            EphemerisStage::Orbit, error(
-                                       oem_changes ? "opm.frame" : "oem.frame",
-                                       ( oem_changes ? opm_changes : oem_changes ).error().message ) );
+            EphemerisStage::Orbit,
+            error( oem_turned ? "opm.frame" : "oem.frame", ( oem_turned ? opm_turned : oem_turned ).error().message ) );
     }
-    if ( ( *oem_changes || *opm_changes ) && !d.earth_orientation )
+    if ( ( *oem_turned || *opm_turned ) && !d.earth_orientation )
     {
         return failed(
             EphemerisStage::Description,

@@ -560,7 +560,7 @@
     },
     "Dop853": {
       "type": "object",
-      "description": "DOP853 with relative and absolute tolerances.",
+      "description": "DOP853 with relative and absolute tolerances and a largest step.",
       "properties": {
         "type": {
           "const": "dop853"
@@ -572,6 +572,12 @@
         "atol": {
           "type": "number",
           "description": "Absolute tolerance."
+        },
+        "max_step": {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][-+]?[0-9]+)? +[A-Za-z][A-Za-z0-9^*/-]*$",
+          "examples": [ "1 s" ],
+          "description": "The largest step; 0: no limit. At least 0 s. Unit: s or another unit of time."
         }
       },
       "required": [ "type" ],

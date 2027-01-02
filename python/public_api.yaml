@@ -224,9 +224,11 @@ lunorbit.od:
 lunorbit.orbits:
   AsymptoteOrbit: orbits
   CartesianOrbit: orbits
+  EARTH_ROTATION: orbits
   FORMS: orbits
   KeplerianOrbit: orbits
   LambertSolution: orbits
+  MEAN_SUN: orbits
   PatchedConic: orbits
   Porkchop: orbits
   anomaly: orbits
@@ -234,18 +236,23 @@ lunorbit.orbits:
   elements: orbits
   lambert: orbits
   lambert_solutions: orbits
+  local_time: orbits
   mean_argument_of_latitude: orbits
   mean_elements: orbits
   mean_motion: orbits
+  node_at: orbits
   osculating_state: orbits
   patched_conic: orbits
   period: orbits
   porkchop: orbits
+  repeating_axis: orbits
   rtn: orbits
   rtn_axes: orbits
   secular_rates: orbits
   sphere_of_influence: orbits
   state: orbits
+  sun_synchronous: orbits
+  sun_synchronous_inclination: orbits
 
 lunorbit.plan:
   read_result: plan
