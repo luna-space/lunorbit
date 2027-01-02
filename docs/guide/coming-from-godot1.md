@@ -22,7 +22,7 @@ you know is, what is different, and what is not here.
 | get partials through automatic differentiation, keyed by parameter name | `flight.partials( of, to )`: the partials of a state or a function to the start, to parameters, to an epoch | [Flights](flights.md), section 9 |
 | free parameters, add constraints and an objective, and hand the problem to an optimiser | the problem document, `lo.Problem`, `lo.solve( universe, trajectory, problem )`; the optimiser is built in | [Problems](problems.md), [Scenario documents](scenarios.md) |
 | convert between Cartesian states and elements, compute a period, solve Lambert's problem | `lunorbit.orbits.elements`, `state`, `period`, `lambert`, `porkchop` | [Orbits](orbits.md) |
-| estimate an orbit from tracking data | `lunorbit.od.estimate` from navigation fixes | [Orbit determination in Python](od.md) |
+| estimate an orbit from tracking data | `lunorbit.od.estimate` from navigation fixes, from stations' ranges, range rates and angles, or from both | [Orbit determination in Python](od.md), [Orbits from ground stations](tracking.md) |
 | write an orbit file for someone else | `lunorbit.products.oem`, and passes, pointing and TLEs beside it | [Orbit files, passes and TLEs](products.md) |
 | design a low-thrust transfer with the averaged tool beside it | `lunorbit.transfer`, and the tool `luneor` on it | [Low-thrust transfers](transfers.md) |
 
@@ -58,9 +58,9 @@ as the YAML a file would hold and reads back the same, so a study can be kept, c
 
 ## What is not here
 
-- **Radiometric and optical observables.** The orbit determination fits navigation fixes (positions from a GNSS
-  receiver, with drag and empirical accelerations estimated). Range, Doppler and angle measurements are not
-  observables it takes; a station's range and range rate along a pass are there as geometry, among the products.
+- **Other observables.** The orbit determination fits navigation fixes and ground stations' ranges, range rates and
+  angles, of a spacecraft about the Earth, with the troposphere by climate. It reads CCSDS tracking data messages, has
+  no ionosphere, and takes no optical right ascension and declination, inter-satellite link or interferometry.
 - **Plotting helpers.** The guide plots with matplotlib from the arrays.
 - **Other platforms.** The wheels are for Linux on x86-64.
 

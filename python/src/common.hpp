@@ -317,10 +317,15 @@ void bind_time( nb::module_& m );
 // both, so that a result outlives what made it. `model` owns the model (a universe's kept one, a run's result) or, for
 // a Model's Python object, points at it (the binding then keeps that object alive). Shared by estimation.cpp,
 // products.cpp and runs.cpp.
+// With stations' tracking among its measurements (spec 0043), `tracking` holds them by their stations' names
+// (tracking.hpp).
+struct PyTracking;
 struct PyOdResult
 {
     std::shared_ptr< const lunorbit::dynamics::Model > model;
     std::shared_ptr< const lunorbit::estimation::OdResult > result;
+    std::shared_ptr< const PyTracking > tracking{};
+    Scale scale{ Scale::UTC }; // the arc's end was given in: a prediction's length counts in it
 
     [[nodiscard]] const lunorbit::estimation::OdResult& r() const noexcept { return *result; }
 };
@@ -352,6 +357,10 @@ inline void save_document( const std::string& text, const std::filesystem::path&
 // messages' classes and before the estimation, whose signatures name it).
 void bind_products( nb::module_& m );
 void bind_prediction( nb::module_& od );
+
+// Ground stations' tracking (tracking.cpp, spec 0043) into lunorbit.od's native area, before the estimation, whose
+// signatures name it.
+void bind_tracking( nb::module_& od );
 
 // The orbit determination (estimation.cpp) into lunorbit.od's native area (spec 0042 section 4.5, part 3); the model's
 // own helper (itrf_to_icrf) into lunorbit.model (part 5).

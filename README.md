@@ -24,9 +24,9 @@ or nothing but documents and the command line.
   [LUNOPT](https://github.com/luna-space/lunopt)'s sparse SQP on the flights' exact first derivatives. Scans over a
   value; Lambert's problem and porkchop tables; periodic orbits of the three-body problem, their families and
   manifolds.
-- **Orbit determination.** Batch least squares in square-root information form on GNSS navigation fixes, with drag
-  and empirical accelerations per segment, impulsive manoeuvres and finite burns estimated; the prediction with its
-  covariance.
+- **Orbit determination.** Batch least squares in square-root information form on GNSS navigation fixes and ground
+  stations' ranges, range rates and angles, with drag and empirical accelerations per segment, impulsive manoeuvres,
+  finite burns and the stations' biases estimated; the prediction with its covariance.
 - **Products.** Orbit files (CCSDS OEM, with covariance), a state as an OPM, a station's passes and pointing with
   the Doppler shift, a TLE or OMM fitted to an orbit (SGP4), orbit events.
 - **Low-thrust transfers.** Averaged dynamics under a costate law, transcribed by collocation with exact Hessians:

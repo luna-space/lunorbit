@@ -28,9 +28,9 @@ struct UniverseOrbit
     lunorbit::products::Orbit orbit;
 };
 
-// The message must outlive what is returned. The model is the one the universe's axes are read in through its first
-// dynamics (any of them has the universe's Earth orientation).
-[[nodiscard]] inline UniverseOrbit universe_orbit( const UniverseArg& universe, const lunorbit::time_frames::Oem& oem )
+// The model the universe's axes are read in through its first dynamics (any of them has the universe's Earth
+// orientation).
+[[nodiscard]] inline std::shared_ptr< const lunorbit::dynamics::Model > axes_model_of( const UniverseArg& universe )
 {
     if ( ( *universe ).dynamics.empty() )
     {
@@ -39,8 +39,13 @@ struct UniverseOrbit
                              .message = "the universe has no dynamics to read its Earth orientation through",
                              .path = "dynamics" } );
     }
-    auto model =
-        unwrap( lunorbit::dynamics::axes_model( *universe, ( *universe ).dynamics.front().name, universe.kept ) );
+    return unwrap( lunorbit::dynamics::axes_model( *universe, ( *universe ).dynamics.front().name, universe.kept ) );
+}
+
+// The message must outlive what is returned.
+[[nodiscard]] inline UniverseOrbit universe_orbit( const UniverseArg& universe, const lunorbit::time_frames::Oem& oem )
+{
+    auto model = axes_model_of( universe );
     auto orbit = unwrap( lunorbit::products::universe_orbit( oem, *model ) );
     return UniverseOrbit{ .model = std::move( model ), .orbit = std::move( orbit ) };
 }

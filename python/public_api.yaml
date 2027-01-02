@@ -178,6 +178,8 @@ lunorbit.manifolds:
 
 lunorbit.od:
   Antenna: od
+  Bias: od
+  BiasResult: od
   Consider: od
   DeltaVPrior: od
   Dop853: od
@@ -210,6 +212,9 @@ lunorbit.od:
   State: od
   StormerCowell: od
   ThrustVector: od
+  Tracking: od
+  TrackingFit: od
+  TrackingStatistics: od
   error_schema: od
   estimate: od
   fixes_of: od
@@ -220,6 +225,7 @@ lunorbit.od:
   run: od
   segment_boundaries: od
   simulate_fixes: od
+  simulate_tracking: od
 
 lunorbit.orbits:
   AsymptoteOrbit: orbits

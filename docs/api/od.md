@@ -9,6 +9,12 @@ reference](../reference/run.md).
 
 <!-- api: lunorbit.od: Fixes FixSet fixes_of simulate_fixes Sp3File Sp3Satellite -->
 
+## Tracking from ground stations
+
+[Orbits from ground stations](../guide/tracking.md) in the guide shows these at work.
+
+<!-- api: lunorbit.od: Tracking Bias simulate_tracking TrackingFit TrackingStatistics BiasResult -->
+
 ## The estimation
 
 <!-- api: lunorbit.od: initial_state estimate Settings Estimated State Dop853 StormerCowell OdResult Iteration

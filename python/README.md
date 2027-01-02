@@ -2,8 +2,8 @@
 
 Flight dynamics for Python: epochs and time scales, a universe of bodies, axes, stations and dynamics, orbits flown
 with their partials, events as sets of intervals, problems solved on trajectories, orbit determination from
-navigation fixes, orbit products, and low-thrust transfer design. The engine is C++; what you write is Python and
-YAML documents, or nothing but documents and the command line.
+navigation fixes and ground stations' tracking, orbit products, and low-thrust transfer design. The engine is C++;
+what you write is Python and YAML documents, or nothing but documents and the command line.
 
 ```bash
 pip install lunorbit
@@ -95,7 +95,7 @@ print(f"in full sunlight {sunlit.total() / flight.span.total():.0%} of the time,
 | `lunorbit.events` | Interval sets and their algebra, eclipses, station contacts | [Flights](https://github.com/luna-space/lunorbit/blob/main/docs/guide/flights.md) |
 | `lunorbit.orbits` | States and elements, their conversions, Lambert's problem, a porkchop table | [Orbits](https://github.com/luna-space/lunorbit/blob/main/docs/guide/orbits.md) |
 | `lunorbit.problem` | Free values, constraints, an objective, the solve, scans | [Problems](https://github.com/luna-space/lunorbit/blob/main/docs/guide/problems.md), [Scenario documents](https://github.com/luna-space/lunorbit/blob/main/docs/guide/scenarios.md) |
-| `lunorbit.od` | Orbit determination from navigation fixes, the prediction, the run files | [Orbit determination in Python](https://github.com/luna-space/lunorbit/blob/main/docs/guide/od.md) |
+| `lunorbit.od` | Orbit determination from navigation fixes and ground stations' tracking, the prediction, the run files | [Orbit determination in Python](https://github.com/luna-space/lunorbit/blob/main/docs/guide/od.md), [Orbits from ground stations](https://github.com/luna-space/lunorbit/blob/main/docs/guide/tracking.md) |
 | `lunorbit.products` | Orbit files (CCSDS OEM), passes and pointing, TLEs | [Orbit files, passes and TLEs](https://github.com/luna-space/lunorbit/blob/main/docs/guide/products.md) |
 | `lunorbit.plan` | The manoeuvre planner | [The manoeuvre planner](https://github.com/luna-space/lunorbit/blob/main/docs/guide/planning.md) |
 | `lunorbit.transfer` | Low-thrust transfer design on averaged dynamics, its law flown and solved again | [Low-thrust transfers](https://github.com/luna-space/lunorbit/blob/main/docs/guide/transfers.md) |

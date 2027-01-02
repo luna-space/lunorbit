@@ -3,9 +3,9 @@
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #pragma once
 // Batch least-squares orbit determination from GNSS navigation fixes (spec 0015, "Estimated parameters" and
-// "Estimator"), tier H: Gauss-Newton on a segmented arc (spec 0014), each step by the square-root information
-// solver (srif.hpp), with a priori information, data editing (eq. (8)), convergence in units of the formal standard
-// deviations, residuals, statistics and the formal covariance.
+// "Estimator") and from ground stations' tracking (spec 0043), either or both, tier H: Gauss-Newton on a segmented arc
+// (spec 0014), each step by the square-root information solver (srif.hpp), with a priori information, data editing (eq.
+// (8)), convergence in units of the formal standard deviations, residuals, statistics and the formal covariance.
 //
 //   const Vec6d guess = estimation::initial_state( model, fixes, t0 ).value();  // from the fixes near t0
 //   estimation::OdProblem problem{ .model = &model, .t0 = t0, .t1 = t1, .boundaries = b, .x0 = guess,
@@ -37,6 +37,7 @@
 #include "lunorbit/dynamics/stormer_cowell.hpp"
 #include "lunorbit/estimation/host/fixes.hpp"
 #include "lunorbit/estimation/host/srif.hpp"
+#include "lunorbit/estimation/host/tracking.hpp"
 #include "lunorbit/host/error.hpp"
 #include "lunorbit/math/dual.hpp"
 #include "lunorbit/math/eigen.hpp"
@@ -218,6 +219,8 @@ struct OdProblem
     AntennaOffset antenna{};
     std::vector< Manoeuvre > manoeuvres{}; // spec 0019; their epochs become boundaries
     std::vector< FiniteBurn > burns{};     // spec 0027; their epochs become boundaries
+    Tracking tracking{};                   // spec 0043: beside the fixes, or alone
+    std::vector< TrackingBias > biases{};  // of the tracking, one a station and kind at most
 };
 
 using Integrator = std::variant< dynamics::Options, dynamics::StormerCowellSettings >;
@@ -225,7 +228,7 @@ using Integrator = std::variant< dynamics::Options, dynamics::StormerCowellSetti
 struct OdSettings
 {
     Integrator integrator{ dynamics::Options{} };
-    int max_iterations{ 10 };
+    int max_iterations{ 20 };     // anew where the tracking's edits are reviewed (spec 0043), three times at most
     double epsilon{ 1e-2 };       // eq. (7); above the integration's noise in steps (spec 0015)
     bool use_velocities{ false }; // fit the fixes' velocities as well (they need sigma_v > 0)
     double edit{ 4.0 };           // eq. (8): k; 0: no editing
@@ -234,8 +237,8 @@ struct OdSettings
     Eigen::Index batch_rows{ 1000 };
 };
 
-// One Gauss-Newton iteration: at its linearisation point, the weighted RMS of the fixes used and the fixes edited;
-// its step, eq. (7).
+// One Gauss-Newton iteration: at its linearisation point, the weighted RMS of the measurements used and how many are
+// edited; its step, eq. (7).
 struct Iteration
 {
     double rms{ 0.0 };
@@ -243,10 +246,30 @@ struct Iteration
     double step{ 0.0 };
 };
 
+// Spec 0043: a tracking measurement on the estimated orbit: y - h less the bias, in its kind's unit; the elevation it
+// was seen at [rad]; false: edited, eq. (8) within its kind.
+struct TrackingResidual
+{
+    double residual{ 0.0 };
+    double elevation{ 0.0 };
+    bool used{ true };
+};
+
+// A bias as estimated (or applied), with its formal sigma.
+struct TrackingBiasResult
+{
+    std::string station{};
+    TrackingKind kind{ TrackingKind::Range };
+    double value{ 0.0 };
+    double sigma{ 0.0 };
+    bool estimated{ true };
+};
+
 struct OdResult
 {
-    std::vector< std::string >
-        columns{}; // x0[0] .. x0[5], the estimated parameters (aT[k] per segment), antenna[R/T/N]
+    std::vector< std::string > columns{}; // x0[0] .. x0[5], the estimated parameters (aT[k] per
+                                          // segment), antenna[R/T/N], the burns' and the manoeuvres',
+                                          // bias[STATION.KIND]
     Eigen::VectorXd q{};
     Vec6d x0{ Vec6d::Zero() };
     Vec3d antenna{ Vec3d::Zero() };              // the fixes' offset in RTN, eq. (2a) [km]: estimated, or the known one
@@ -261,15 +284,18 @@ struct OdResult
     std::vector< Vec6d > residuals{};     // per fix, y - h in ITRF [km, km/s]; velocities 0 when not fitted
     std::vector< Vec3d > residuals_rtn{}; // the position residuals in the RTN axes of the estimated orbit
     std::vector< bool > used{};           // per fix: false when edited, eq. (8)
-    std::size_t edited{ 0 };              // fixes edited
+    std::size_t edited{ 0 };              // fixes and tracking measurements edited
     double edit_threshold{ 0.0 };         // eq. (8): k max( 1, s ); infinite without editing
     bool converged{ true };               // revision 8: false after max_iterations without convergence
     double rms{ 0.0 };                    // weighted RMS of the fitted components (1: as their sigma)
     double variance_factor{ 0.0 };        // J( q ) / ( m - n + n_a )
-    std::size_t measurements{ 0 };        // fitted components m (of the fixes used)
+    std::size_t measurements{ 0 };        // fitted components m (of the fixes and the tracking used)
     int iterations{ 0 };                  // Gauss-Newton steps
     std::vector< Iteration > history{};
-    dynamics::SegmentedArc< math::Dynamic, false > arc{}; // the estimated orbit (values and columns of q)
+    std::vector< TrackingResidual > tracking{}; // spec 0043: per tracking measurement
+    std::vector< TrackingBiasResult > biases{};
+    std::array< double, tracking_kinds.size() > tracking_thresholds{}; // eq. (8) by kind; infinite without editing
+    dynamics::SegmentedArc< math::Dynamic, false > arc{};              // the estimated orbit (values and columns of q)
 };
 
 // NOLINTEND(readability-redundant-member-init)
@@ -300,6 +326,7 @@ struct Layout
     std::array< Eigen::Index, 3 > antenna{ -1, -1, -1 }; // the column of each offset component; -1: known
     std::vector< Eigen::Index > manoeuvres;              // the first of the three columns of each manoeuvre; -1: known
     std::vector< Eigen::Index > burns;                   // the first of the three columns of each burn; -1: known
+    std::vector< Eigen::Index > biases;                  // the column of each tracking bias; -1: known
     Eigen::VectorXd scale;          // column j of the scaled problem is column j of q times scale[j]
     Eigen::VectorXd sigma;          // a priori; 0: none
     Eigen::VectorXd prior;          // a priori values
@@ -440,6 +467,34 @@ struct Layout
     return {};
 }
 
+// Spec 0043: the biases are of the tracking's stations, one a station and kind, finite, their sigmas not negative.
+[[nodiscard]] inline std::expected< void, Error > check_biases( const OdProblem& p )
+{
+    for ( std::size_t k = 0; k < p.biases.size(); ++k )
+    {
+        const TrackingBias& b = p.biases[k];
+        if ( b.station >= p.tracking.stations.size() )
+        {
+            return std::unexpected{ error(
+                std::format( "bias {}: station {} of {}", k, b.station, p.tracking.stations.size() ) ) };
+        }
+        const auto name = std::format( "{}.{}", p.tracking.stations[b.station].name, tracking_kind_name( b.kind ) );
+        if ( !std::isfinite( b.value ) || !( b.sigma >= 0.0 ) || !std::isfinite( b.sigma ) )
+        {
+            return std::unexpected{ error(
+                std::format( "the bias of {}: a finite value, and a sigma not negative", name ) ) };
+        }
+        for ( std::size_t j = 0; j < k; ++j )
+        {
+            if ( p.biases[j].station == b.station && p.biases[j].kind == b.kind )
+            {
+                return std::unexpected{ error( std::format( "the bias of {} given twice", name ) ) };
+            }
+        }
+    }
+    return {};
+}
+
 // The estimated parameters exist, once each, with sigma >= 0.
 [[nodiscard]] inline std::expected< void, Error > check_estimated( const OdProblem& p )
 {
@@ -475,6 +530,10 @@ struct Layout
         return std::unexpected{ error( "x0_covariance and x0_sigma: one or the other" ) };
     }
     if ( auto ok = check_manoeuvres( p ); !ok )
+    {
+        return ok;
+    }
+    if ( auto ok = check_biases( p ); !ok )
     {
         return ok;
     }
@@ -611,6 +670,32 @@ inline void manoeuvre_columns( const OdProblem& p, Layout& l, ColumnList& c )
     }
 }
 
+// Spec 0043: a column per estimated bias, after every column of the propagation's variables, which the orbit's partials
+// have: a bias is a measurement's alone.
+inline void bias_columns( const OdProblem& p, Layout& l, ColumnList& c )
+{
+    for ( const TrackingBias& b : p.biases )
+    {
+        if ( !b.estimated )
+        {
+            l.biases.push_back( -1 );
+            continue;
+        }
+        double scale = 1e-4; // an angle's [rad]
+        if ( b.kind == TrackingKind::Range || b.kind == TrackingKind::RangeOneWay )
+        {
+            scale = 1e-2; // 10 m
+        }
+        else if ( b.kind == TrackingKind::RangeRate )
+        {
+            scale = 1e-6; // 1 mm/s
+        }
+        l.biases.push_back( c.add(
+            std::format( "bias[{}.{}]", p.tracking.stations[b.station].name, tracking_kind_name( b.kind ) ),
+            b.sigma > 0.0 ? b.sigma : scale, b.sigma, b.value ) );
+    }
+}
+
 [[nodiscard]] inline std::expected< Layout, Error > layout(
     const OdProblem& p, std::size_t segments, std::span< const dynamics::ParameterSteps > steps = {} )
 {
@@ -628,6 +713,7 @@ inline void manoeuvre_columns( const OdProblem& p, Layout& l, ColumnList& c )
     antenna_columns( p, l, c );
     burn_columns( p, l, c );
     manoeuvre_columns( p, l, c );
+    bias_columns( p, l, c );
     const auto vec = []( const std::vector< double >& v )
     {
         return Eigen::VectorXd{ Eigen::Map< const Eigen::VectorXd >(
@@ -657,19 +743,29 @@ struct Linearisation
     std::vector< bool > used;
     std::size_t edited{ 0 };
     double threshold{ 0.0 };
-    double fixes_sum{ 0.0 }; // the first sum of eq. (5), over the fixes used
-    double prior_sum{ 0.0 }; // the second
+    double measured_sum{ 0.0 }; // the first sum of eq. (5), over the fixes and the tracking used
+    double prior_sum{ 0.0 };    // the second
     std::size_t measurements{ 0 };
+    std::vector< TrackingResidual > tracking; // spec 0043
+    std::array< double, tracking_kinds.size() > tracking_thresholds{};
     dynamics::SegmentedArc< math::Dynamic, false > arc;
 
     [[nodiscard]] double rms() const
     {
-        return measurements > 0 ? std::sqrt( fixes_sum / static_cast< double >( measurements ) ) : 0.0;
+        return measurements > 0 ? std::sqrt( measured_sum / static_cast< double >( measurements ) ) : 0.0;
+    }
+
+    // Whether another linearisation edits the same measurements.
+    [[nodiscard]] bool same_edits( const Linearisation& o ) const
+    {
+        return used == o.used &&
+               std::ranges::equal( tracking, o.tracking, {}, &TrackingResidual::used, &TrackingResidual::used );
     }
 };
 
-// Eq. (8): the median of e for Gaussian errors at their sigma, sqrt( median( chi^2_d ) / d ) for d = 3 and 6
+// Eq. (8): the median of e for Gaussian errors at their sigma, sqrt( median( chi^2_d ) / d ) for d = 1, 3 and 6
 // (SciPy's chi2.median).
+inline constexpr double median_e1 = 0.6744897501960817;
 inline constexpr double median_e3 = 0.8880641651696379;
 inline constexpr double median_e6 = 0.9441151613589589;
 
@@ -683,7 +779,16 @@ inline constexpr double median_e6 = 0.9441151613589589;
     }
     const auto middle = e.begin() + static_cast< std::ptrdiff_t >( e.size() / 2 );
     std::ranges::nth_element( e, middle );
-    const double s = *middle / ( components == 3 ? median_e3 : median_e6 );
+    double of_gaussian = median_e6;
+    if ( components == 1 )
+    {
+        of_gaussian = median_e1;
+    }
+    else if ( components == 3 )
+    {
+        of_gaussian = median_e3;
+    }
+    const double s = *middle / of_gaussian;
     return k * std::max( 1.0, s );
 }
 
@@ -803,35 +908,62 @@ inline void merge_manoeuvres( const OdProblem& p, Prepared& out )
     burn_segments( p, out );
 }
 
-[[nodiscard]] inline std::expected< Prepared, Error > prepare( const OdProblem& p, const OdSettings& s )
+// What is wrong with the problem as given.
+[[nodiscard]] inline std::optional< Error > problem_with( const OdProblem& p, const OdSettings& s )
 {
     if ( p.model == nullptr )
     {
-        return std::unexpected{ error( "no model" ) };
+        return error( "no model" );
     }
-    const auto table = p.model->earth_orientation();
-    if ( table.count == 0 )
+    if ( p.model->earth_orientation().count == 0 )
     {
-        return std::unexpected{ error( "the model needs earth_orientation for fixes in ITRF" ) };
+        return error(
+            p.fixes.epochs.empty() && !p.tracking.measurements.empty()
+                ? "the model needs earth_orientation for the stations' places"
+                : "the model needs earth_orientation for fixes in ITRF" );
     }
     if ( !( p.t0 < p.t1 ) )
     {
-        return std::unexpected{ error( std::format( "t0 {} is not before t1 {}", p.t0, p.t1 ) ) };
+        return error( std::format( "t0 {} is not before t1 {}", p.t0, p.t1 ) );
     }
     const FixSet& f = p.fixes;
     if ( f.positions.size() != f.epochs.size() || ( !f.velocities.empty() && f.velocities.size() != f.epochs.size() ) )
     {
-        return std::unexpected{ error( "the fixes have different numbers of epochs, positions and velocities" ) };
+        return error( "the fixes have different numbers of epochs, positions and velocities" );
     }
-    if ( f.epochs.empty() )
+    if ( f.epochs.empty() && p.tracking.measurements.empty() )
     {
-        return std::unexpected{ error( "no fixes" ) };
+        return error( "no measurements: neither fixes nor tracking" );
     }
-    if ( !( f.sigma_r > 0.0 ) || ( s.use_velocities && ( f.velocities.empty() || !( f.sigma_v > 0.0 ) ) ) )
+    if ( const auto e = tracking_problem( p.tracking ) )
     {
-        return std::unexpected{ error(
-            "sigma_r (and, fitting velocities, the velocities and sigma_v) must be given" ) };
+        return e;
     }
+    const auto& d = p.model->description();
+    const auto center = std::ranges::find( d.bodies, d.dynamics.center, &dynamics::BodyDescription::name );
+    if ( center != d.bodies.end() && center->naif_id != 399 )
+    {
+        return error(
+            std::format(
+                "the dynamics' centre is '{}': fixes and stations are the Earth's, and so is the orbit they determine",
+                center->name ) );
+    }
+    if ( !f.epochs.empty() &&
+         ( !( f.sigma_r > 0.0 ) || ( s.use_velocities && ( f.velocities.empty() || !( f.sigma_v > 0.0 ) ) ) ) )
+    {
+        return error( "sigma_r (and, fitting velocities, the velocities and sigma_v) must be given" );
+    }
+    return std::nullopt;
+}
+
+[[nodiscard]] inline std::expected< Prepared, Error > prepare( const OdProblem& p, const OdSettings& s )
+{
+    if ( const auto e = problem_with( p, s ) )
+    {
+        return std::unexpected{ *e };
+    }
+    const auto table = p.model->earth_orientation();
+    const FixSet& f = p.fixes;
     Prepared out;
     merge_manoeuvres( p, out );
     for ( std::size_t i = 0; i < f.epochs.size(); ++i )
@@ -1242,6 +1374,15 @@ inline void prior_rows( const Layout& l, const Eigen::VectorXd& q, Linearisation
     return used;
 }
 
+// Spec 0043: which of the tracking is edited, eq. (8) within each kind, by the residuals of `out`; whether it changed.
+bool decide_tracking_edits( const OdProblem& p, const OdSettings& s, bool first, Linearisation& out );
+
+// Spec 0043: the tracking's residuals on the arc, y - h less the biases at q; its edits, eq. (8) within each kind, or
+// those of `frozen`; and the rows of the measurements used, after the fixes'.
+[[nodiscard]] std::expected< void, Error > track(
+    const OdProblem& p, const OdSettings& s, const Layout& l, const Eigen::VectorXd& q, bool first,
+    const Linearisation* frozen, Linearisation& out );
+
 // The propagation and eq. (6) at q: the a priori rows, then the rows of the fixes, all in scaled columns. The first
 // linearisation edits by first_edit_factor times the threshold; with `frozen` (revision 8) the edits are its.
 [[nodiscard]] inline std::expected< Linearisation, Error > linearise(
@@ -1288,9 +1429,10 @@ inline void prior_rows( const Layout& l, const Eigen::VectorXd& q, Linearisation
                        .used = {},
                        .edited = 0,
                        .threshold = 0.0,
-                       .fixes_sum = 0.0,
+                       .measured_sum = 0.0,
                        .prior_sum = 0.0,
                        .measurements = 0,
+                       .tracking = {},
                        .arc = std::move( *arc ) };
     prior_rows( l, q, out );
     // Eq. (8): the residuals of all fixes, their normalised size e and the threshold.
@@ -1338,9 +1480,13 @@ inline void prior_rows( const Layout& l, const Eigen::VectorXd& q, Linearisation
                 row( j ) = w * h[c].d[static_cast< std::size_t >( j )] * l.scale[j];
             }
             row( n ) = w * out.residuals[i][c];
-            out.fixes_sum += row( n ) * row( n );
+            out.measured_sum += row( n ) * row( n );
             ++out.measurements;
         }
+    }
+    if ( auto ok = track( p, s, l, q, first, frozen, out ); !ok )
+    {
+        return std::unexpected{ ok.error() };
     }
     out.srif.flush();
     return out;
@@ -1353,7 +1499,8 @@ inline void prior_rows( const Layout& l, const Eigen::VectorXd& q, Linearisation
     {
         return error(
             std::format(
-                "rank deficient: '{}' is not determined by the fixes (a segment without fixes needs an a priori sigma)",
+                "rank deficient: '{}' is not determined by the measurements (a segment without any needs an a priori "
+                "sigma)",
                 l.names[static_cast< std::size_t >( *j )] ) );
     }
     return std::nullopt;
@@ -1387,6 +1534,22 @@ inline void prior_rows( const Layout& l, const Eigen::VectorXd& q, Linearisation
         out[k].end = k == prep.boundaries.size() ? od.arc.epochs.back() : prep.boundaries[k];
     }
     return out;
+}
+
+// Spec 0043: the stations' biases, estimated or as given.
+inline void bias_results( const OdProblem& p, const Layout& l, const Eigen::VectorXd& q, OdResult& out )
+{
+    for ( std::size_t k = 0; k < p.biases.size(); ++k )
+    {
+        const TrackingBias& b = p.biases[k];
+        const Eigen::Index j = l.biases[k];
+        out.biases.push_back(
+            { .station = p.tracking.stations[b.station].name,
+              .kind = b.kind,
+              .value = j >= 0 ? q[j] : b.value,
+              .sigma = j >= 0 ? std::sqrt( out.covariance( j, j ) ) : 0.0,
+              .estimated = j >= 0 } );
+    }
 }
 
 [[nodiscard]] inline std::expected< OdResult, Error > result(
@@ -1433,11 +1596,13 @@ inline void prior_rows( const Layout& l, const Eigen::VectorXd& q, Linearisation
                   .edited = lin.edited,
                   .edit_threshold = lin.threshold,
                   .rms = lin.rms(),
-                  .variance_factor = dof > 0 ? ( lin.fixes_sum + lin.prior_sum ) / static_cast< double >( dof )
+                  .variance_factor = dof > 0 ? ( lin.measured_sum + lin.prior_sum ) / static_cast< double >( dof )
                                              : std::numeric_limits< double >::quiet_NaN(),
                   .measurements = lin.measurements,
                   .iterations = iterations,
                   .history = std::move( history ),
+                  .tracking = std::move( lin.tracking ),
+                  .tracking_thresholds = lin.tracking_thresholds,
                   .arc = std::move( lin.arc ) };
     for ( const auto& par : l.parameters )
     {
@@ -1465,6 +1630,7 @@ inline void prior_rows( const Layout& l, const Eigen::VectorXd& q, Linearisation
         }
         out.manoeuvres.push_back( m );
     }
+    bias_results( p, l, q, out );
     burn_results( p, l, q, out );
     manoeuvre_masses( p, out );
     out.segments = segment_statistics( prep, out );
@@ -1473,8 +1639,9 @@ inline void prior_rows( const Layout& l, const Eigen::VectorXd& q, Linearisation
 
 } // namespace detail::od_impl
 
-// Spec 0015: estimates x0 and the estimated parameters from the fixes by Gauss-Newton until eq. (7) holds and the
-// linearisation at the new iterate edits the same fixes as the one before it; the result is that linearisation.
+// Spec 0015: estimates x0 and the estimated parameters from the fixes and the tracking (spec 0043) by Gauss-Newton
+// until eq. (7) holds and the linearisation at the new iterate edits the same measurements as the one before it; the
+// result is that linearisation.
 [[nodiscard]] std::expected< OdResult, Error > estimate( const OdProblem& problem, const OdSettings& settings = {} );
 
 // Spec 0015, "Initial state": the polynomial state of the fixes near t0, refined by fitting the state alone (the

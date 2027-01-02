@@ -258,6 +258,8 @@ does, and gives the plan document as a dictionary; `plan.read_result( path )`, `
 
 - What a call is about comes by position, every option by keyword: `od.estimate( universe, start, end, fixes,
   mass=150.0, estimated=[ "Cd" ] )`.
+- In the fixes' place, or beside them in a list, `estimate` takes what ground stations measure: ranges, range rates and
+  angles ([Orbits from ground stations](tracking.md)).
 - A span's end is an epoch or a length from its start, in seconds or with its unit: `od.estimate( universe, start,
   "12 h", fixes )`, `fit.predict( "6 h" )`. Every fix lies inside the span: `fixes.within( start, end )` keeps those
   that do.

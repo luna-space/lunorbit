@@ -87,6 +87,33 @@ enum class FunctionForm : std::uint8_t
     std::span< const time_frames::Epoch< time_frames::TimeScale::TDB > > epochs,
     const std::shared_ptr< dynamics::FlightModels >& models = nullptr );
 
+// Functions on a flight flown with keep_solutions, set up once, for their values an epoch at a time. The flight must
+// outlive it.
+class FlightFunctions
+{
+public:
+    [[nodiscard]] static std::expected< FlightFunctions, std::vector< Error > > make(
+        const dynamics::UniverseDescription& universe, const dynamics::TrajectoryDescription& trajectory,
+        const dynamics::TrajectoryFlight& flight, const std::vector< ConstraintDescription >& functions,
+        const std::shared_ptr< dynamics::FlightModels >& models = nullptr );
+
+    // Each function's value, as function_values reads the epoch, into `out`, one a function.
+    [[nodiscard]] std::expected< void, Error > at(
+        const time_frames::Epoch< time_frames::TimeScale::TDB >& epoch, std::span< double > out ) const;
+
+private:
+    FlightFunctions( const dynamics::TrajectoryFlight& flight, RowsSetup setup, std::vector< std::string > names )
+        : flight_{ &flight }
+        , setup_{ std::move( setup ) }
+        , names_{ std::move( names ) }
+    {
+    }
+
+    const dynamics::TrajectoryFlight* flight_;
+    RowsSetup setup_;
+    std::vector< std::string > names_;
+};
+
 // The times a flight covers (spec 0042 section 4.3): an interval for each run of its arcs that join end to start, in
 // time order; two arcs that meet to within 0.1 s join, as function_values reads an epoch between them. Of the arcs'
 // ends alone: no stored steps needed.

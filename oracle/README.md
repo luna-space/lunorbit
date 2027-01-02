@@ -15,9 +15,11 @@ Nothing here is linked into lunorbit; the tests read the data files alone.
   epoch partials, DOP853's own runs and its events, a finite burn's arc, the three-body models.
 - **SPICE** (CSPICE through SpiceyPy): states from SPK files, the bodies' orientation models, the Moon's frames and
   the places over it, elements and conics, an OPM's elements, eclipses and the Sun's geometry.
-- **ERFA** (PyERFA): the time scales, the Earth's orientation, ground stations.
+- **ERFA** (PyERFA): the time scales, the Earth's orientation, ground stations and, with mpmath, their tracking (the
+  light times iterated, the rates by differences).
 - **mpmath** (30 digits or more): gravity in spherical harmonics, drag, radiation pressure and the shadows, the
-  anomalies, the low-thrust law's rates and their average over a revolution.
+  anomalies, the low-thrust law's rates and their average over a revolution, a ray traced through the air for the
+  troposphere's delay and bending.
 - **ERFA, CSPICE and mpmath together**: the drag and the radiation pressure of a whole model.
 - **NRL's NRLMSISE-00 Fortran**, compiled with gfortran: the atmosphere (lunorbit's is a translation of it).
 - **The `sgp4` package**: SGP4. **The `oem` package**: an orbit file that lunorbit wrote, read by another reader.

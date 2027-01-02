@@ -4,6 +4,25 @@ Versions follow the tags `vX.Y.Z`. Until 1.0.0 a release may change a public nam
 names of `python/public_api.yaml`), and its section here says so; from 1.0.0 on a name leaves only through a release
 that warns first. The C++ headers may change between releases.
 
+## 0.91.0 (2027-01-02)
+
+- **Orbits from ground stations' tracking** ([the guide](docs/guide/tracking.md)): `od.estimate` takes an `od.Tracking`,
+  alone with a first state or beside a receiver's fixes: two-way, three-way and one-way ranges, range rates counted or
+  of an instant, azimuths and elevations, each with its sigma. `biases=[ od.Bias( "perth", "range", sigma=0.1 ) ]`
+  estimates a station's bias with the orbit, or takes a known one off; `troposphere=True` models the air's delay and
+  bending. `OdResult.tracking` has the residuals, by measurement and by station and kind, and `OdResult.biases` the
+  biases.
+- **A station's file**: `od.Tracking.load( "pass.tdm", sigma=..., two_way="whole" )` reads a CCSDS Tracking Data Message.
+  What the standard leaves to an agreement with the station is asked for where the message needs it.
+- **`od.simulate_tracking`**: what stations would measure of a flight, an estimate or an ephemeris.
+- `od.estimate` takes 20 iterations by default, 10 until now; a run file's default stays 10. From tracking it finds the
+  orbit from a first state tens of kilometres off, and says so where that is too far.
+- The argument `fixes` of `od.estimate` is now `measurements`: a call that gives it by name changes, one that gives it by
+  position does not.
+- `OdResult.predict( "3 h" )` counts the length in the scale the arc's end was given in, as `propagate` does: it ended
+  microseconds from the epoch its caller computes.
+- The methods: [what is measured and how it is modelled](docs/methods/orbit-determination.md).
+
 ## 0.90.0 (2027-01-02)
 
 - **Orbits by their purpose** ([the guide](docs/guide/orbits.md), section 7): `orbits.sun_synchronous( universe, epoch,

@@ -32,7 +32,7 @@ endif()
 nanobind_add_module(_lunorbit STABLE_ABI NB_STATIC NOMINSIZE src/module.cpp src/estimation.cpp src/products.cpp
     src/runs.cpp src/stations.cpp src/elements.cpp src/passes.cpp src/tle.cpp src/events.cpp
     src/ephemeris.cpp src/scenario.cpp src/tables.cpp src/solver.cpp src/time.cpp src/intervals.cpp src/orbits.cpp
-    src/printed.cpp)
+    src/printed.cpp src/tracking.cpp)
 # The transfer design's bindings (spec 0028 to 0031) with LUNORBIT_TRANSFER_DESIGN alone (the release preset, the wheels).
 if(LUNORBIT_TRANSFER_DESIGN)
     target_sources(_lunorbit PRIVATE src/transfers.cpp)
@@ -210,6 +210,11 @@ set_tests_properties(example_python_targeting PROPERTIES ENVIRONMENT "PYTHONPATH
 add_test(NAME example_python_orbit_determination
     COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/orbit_determination.py")
 set_tests_properties(example_python_orbit_determination PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")
+
+# The example behind docs/guide/tracking.md.
+add_test(NAME example_python_station_tracking
+    COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/examples/station_tracking.py")
+set_tests_properties(example_python_station_tracking PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_BINARY_DIR}/python")
 
 # The example behind docs/guide/products.md (the interface's acceptance script A11, ADR-0036).
 add_test(NAME example_python_products

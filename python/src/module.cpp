@@ -598,6 +598,7 @@ NB_MODULE( _lunorbit, m )
     nb::module_ od = m.def_submodule( "_od", "The native part of lunorbit.od: see that module." );
     nb::module_ plan = m.def_submodule( "_plan", "The native part of lunorbit.plan: see that module." );
     lunorbit_python::bind_prediction( od );
+    lunorbit_python::bind_tracking( od );
     lunorbit_python::bind_estimation( model, od );
     lunorbit_python::bind_runs( od, plan );
     lunorbit_python::bind_tables( m );

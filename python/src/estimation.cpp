@@ -45,6 +45,7 @@
 #include "lunorbit/time_frames/host/sp3.hpp"
 
 #include "common.hpp"
+#include "tracking.hpp"
 #include "universe.hpp"
 #include "universe_model.hpp"
 
@@ -173,8 +174,67 @@ est::AntennaOffset antenna_offset(
     return out;
 }
 
+// What an orbit is fitted to: a receiver's fixes, stations' tracking, or a list of them.
+using MeasurementsItem = std::variant< est::FixSet, PyTracking >;
+using MeasurementsArg = std::variant< est::FixSet, PyTracking, std::vector< MeasurementsItem > >;
+
+struct Measured
+{
+    est::FixSet fixes;
+    PyTracking tracking;
+};
+
+Measured measured( const MeasurementsArg& given )
+{
+    std::vector< MeasurementsItem > items;
+    if ( const auto* fixes = std::get_if< est::FixSet >( &given ) )
+    {
+        items.emplace_back( *fixes );
+    }
+    else if ( const auto* tracking = std::get_if< PyTracking >( &given ) )
+    {
+        items.emplace_back( *tracking );
+    }
+    else
+    {
+        items = std::get< std::vector< MeasurementsItem > >( given );
+    }
+    Measured out;
+    bool receiver = false;
+    for ( const MeasurementsItem& item : items )
+    {
+        if ( const auto* tracking = std::get_if< PyTracking >( &item ) )
+        {
+            out.tracking = joined( std::move( out.tracking ), *tracking );
+            continue;
+        }
+        if ( receiver )
+        {
+            fail( "measurements: one FixSet, a receiver's fixes, and any number of Tracking" );
+        }
+        receiver = true;
+        out.fixes = std::get< est::FixSet >( item );
+    }
+    return out;
+}
+
+// What of a problem comes from the stations' tracking, its places read in the universe.
+struct Tracked
+{
+    est::Tracking tracking;
+    std::vector< est::TrackingBias > biases;
+};
+
+Tracked tracked(
+    const Measured& m, const std::vector< PyBias >& biases, bool troposphere, const dyn::UniverseDescription& universe )
+{
+    Tracked out{ .tracking = placed_tracking( m.tracking, universe ), .biases = placed_biases( biases, m.tracking ) };
+    out.tracking.troposphere = troposphere;
+    return out;
+}
+
 est::OdProblem od_problem(
-    const dyn::Model& model, const Tdb& t0, const Tdb& t1, const est::FixSet& fixes,
+    const dyn::Model& model, const Tdb& t0, const Tdb& t1, const est::FixSet& fixes, Tracked stations,
     const std::optional< lunorbit::Vec6d >& x0, const std::optional< lunorbit::Vec6d >& x0_sigma,
     const std::optional< lunorbit::Mat6d >& x0_covariance, const std::vector< EstimatedItem >& estimated,
     const std::vector< Tdb >& boundaries, const std::vector< est::Manoeuvre >& manoeuvres,
@@ -183,6 +243,10 @@ est::OdProblem od_problem(
     if ( !boundaries.empty() && segment_length )
     {
         fail( "give boundaries or segment_length, not both" );
+    }
+    if ( !x0 && fixes.epochs.empty() && !stations.tracking.measurements.empty() )
+    {
+        fail( "tracking alone needs `x0`, a first state at the arc's start (fixes give one by themselves)" );
     }
     est::OdProblem p{ .model = &model,
                       .t0 = t0,
@@ -195,7 +259,9 @@ est::OdProblem od_problem(
                       .estimated = {},
                       .fixes = fixes,
                       .antenna = antenna,
-                      .manoeuvres = manoeuvres };
+                      .manoeuvres = manoeuvres,
+                      .tracking = std::move( stations.tracking ),
+                      .biases = std::move( stations.biases ) };
     for ( const auto& e : estimated )
     {
         p.estimated.push_back(
@@ -465,10 +531,9 @@ std::vector< Tdb > impulse_epochs( const est::OdResult& od, std::span< const est
     return out;
 }
 
-// Estimated parameters, the result with its prediction, and estimate(), into lunorbit.od's area.
-void bind_od( nb::module_& od )
+// What an estimate is asked for and what it says of itself.
+void bind_estimated( nb::module_& od )
 {
-    // Estimation.
     nb::class_< est::Estimated >(
         od, "Estimated",
         "A parameter of the dynamics to estimate: one value for the arc or one per segment, from `value` (default: "
@@ -544,9 +609,15 @@ void bind_od( nb::module_& od )
         .def_ro( "residual_rms_rtn", &est::SegmentStatistics::residual_rms_rtn )
         .def_ro( "residual_mean_rtn", &est::SegmentStatistics::residual_mean_rtn );
     nb::class_< est::Iteration >( od, "Iteration", "One Gauss-Newton iteration." )
-        .def_ro( "rms", &est::Iteration::rms, "Weighted RMS of the fixes used at its linearisation point." )
-        .def_ro( "edited", &est::Iteration::edited, "Fixes edited at its linearisation point." )
+        .def_ro( "rms", &est::Iteration::rms, "Weighted RMS of the measurements used at its linearisation point." )
+        .def_ro(
+            "edited", &est::Iteration::edited, "Fixes and tracking measurements edited at its linearisation point." )
         .def_ro( "step", &est::Iteration::step, "Its largest step in formal standard deviations." );
+}
+
+// The result with its prediction.
+void bind_result( nb::module_& od )
+{
     nb::class_< PyOdResult >(
         od, "OdResult",
         "The result of estimate(): the estimate, its covariance and residuals, the fitted orbit, and its prediction "
@@ -619,7 +690,26 @@ void bind_od( nb::module_& od )
                 return out;
             },
             "Per fix: False when edited." )
-        .def_prop_ro( "edited", []( const PyOdResult& o ) { return o.r().edited; } )
+        .def_prop_ro(
+            "tracking", []( const PyOdResult& o ) -> std::optional< PyTrackingFit >
+            { return o.tracking ? std::optional{ PyTrackingFit{ .od = o } } : std::nullopt; },
+            "What is left of the stations' tracking: its residuals, by measurement and by station and kind; None "
+            "where the orbit was fitted to fixes alone." )
+        .def_prop_ro(
+            "biases",
+            []( const PyOdResult& o )
+            {
+                std::map< std::string, est::TrackingBiasResult > out;
+                for ( const est::TrackingBiasResult& b : o.r().biases )
+                {
+                    out[std::format( "{}.{}", b.station, est::tracking_kind_name( b.kind ) )] = b;
+                }
+                return out;
+            },
+            "The tracking's biases by station and kind, 'kiruna.range': estimated, or as given." )
+        .def_prop_ro(
+            "edited", []( const PyOdResult& o ) { return o.r().edited; },
+            "How many fixes and tracking measurements were edited." )
         .def_prop_ro(
             "edit_threshold", []( const PyOdResult& o ) { return o.r().edit_threshold; },
             "Of the normalised residual; inf without editing." )
@@ -661,7 +751,7 @@ void bind_od( nb::module_& od )
             "epoch"_a )
         .def(
             "predict",
-            []( const PyOdResult& o, const GivenEnd& until, const std::optional< Tdb >& start,
+            []( const PyOdResult& o, const GivenEnd& until, const std::optional< GivenEpoch >& start,
                 const std::map< std::string, double >& values, const std::map< std::string, double >& consider,
                 const std::map< std::string, double >& consider_relative, double mean_hours, double covariance_scale,
                 const std::string& method, std::optional< double > step, int order, std::optional< double > rtol,
@@ -672,17 +762,19 @@ void bind_od( nb::module_& od )
                 {
                     fail( std::format( "mean_hours {}", mean_hours ) );
                 }
-                // The engine's default start, which a duration counts from.
-                const Tdb from = start.value_or( o.r().arc.epochs.empty() ? Tdb{} : o.r().arc.epochs.back() );
-                const est::PredictionSettings s{ .from = start,
-                                                 .to = span_end( python_epoch( from ), until ),
-                                                 .values = values,
-                                                 .mean_over = *mean_over,
-                                                 .consider = consider,
-                                                 .consider_relative = consider_relative,
-                                                 .covariance_scale = covariance_scale,
-                                                 .integrator =
-                                                     integrator( method, rtol, atol, step, order, max_step ) };
+                // A duration counts from the start, the engine's default the arc's end, in the scale it was given in.
+                const Tdb last = o.r().arc.epochs.empty() ? Tdb{} : o.r().arc.epochs.back();
+                const PyEpoch from = start ? start->epoch : in_scale( python_epoch( last ), o.scale );
+                const est::PredictionSettings s{
+                    .from = start ? std::optional{ engine_epoch< tf::TimeScale::TDB >( start->epoch ) } : std::nullopt,
+                    .to = span_end( from, until ),
+                    .values = values,
+                    .mean_over = *mean_over,
+                    .consider = consider,
+                    .consider_relative = consider_relative,
+                    .covariance_scale = covariance_scale,
+                    .integrator = integrator( method, rtol, atol, step, order, max_step )
+                };
                 // The engine's prediction points at the result and its model: held with it.
                 return PyPrediction{ .od = o,
                                      .prediction = std::make_shared< const est::Prediction >(
@@ -707,10 +799,14 @@ void bind_od( nb::module_& od )
     od.def(
         "_impulse_epochs", []( const PyPrediction& p ) { return impulse_epochs( p.od.r(), p.p().manoeuvres ); },
         "orbit"_a );
+}
+
+void bind_estimate( nb::module_& od )
+{
     // The estimate's options after the arc and the fixes, the same in a universe's dynamics and in a built model.
     const auto fitted =
         []( std::shared_ptr< const dyn::Model > model, const GivenEpoch& from, const GivenEnd& to,
-            const est::FixSet& fixes, const std::optional< lunorbit::Vec6d >& x0,
+            const Measured& measurements, Tracked stations, const std::optional< lunorbit::Vec6d >& x0,
             const std::optional< lunorbit::Vec6d >& x0_sigma, const std::optional< lunorbit::Mat6d >& x0_covariance,
             const std::vector< EstimatedItem >& estimated, const std::vector< Tdb >& boundaries,
             const std::vector< est::Manoeuvre >& manoeuvres, std::optional< double > segment_length,
@@ -723,8 +819,8 @@ void bind_od( nb::module_& od )
         const Tdb t0 = engine_epoch< tf::TimeScale::TDB >( from.epoch );
         const Tdb t1 = span_end( from.epoch, to );
         const est::OdProblem problem = od_problem(
-            *model, t0, t1, fixes, x0, x0_sigma, x0_covariance, estimated, boundaries, manoeuvres, segment_length,
-            antenna_offset( antenna, estimate_antenna, antenna_sigma ) );
+            *model, t0, t1, measurements.fixes, std::move( stations ), x0, x0_sigma, x0_covariance, estimated,
+            boundaries, manoeuvres, segment_length, antenna_offset( antenna, estimate_antenna, antenna_sigma ) );
         const est::OdSettings settings{ .integrator = integrator( method, rtol, atol, step, order, max_step ),
                                         .max_iterations = max_iterations,
                                         .epsilon = epsilon,
@@ -733,7 +829,14 @@ void bind_od( nb::module_& od )
                                         .edit_iterations = edit_iterations,
                                         .edit_cap = edit_cap };
         auto result = std::make_shared< const est::OdResult >( unwrap( est::estimate( problem, settings ) ) );
-        return PyOdResult{ .model = std::move( model ), .result = std::move( result ) };
+        return PyOdResult{ .model = std::move( model ),
+                           .result = std::move( result ),
+                           .tracking = measurements.tracking.measured.empty()
+                                           ? nullptr
+                                           : std::make_shared< const PyTracking >( measurements.tracking ),
+                           .scale = std::holds_alternative< PyEpoch >( to.given )
+                                        ? std::get< PyEpoch >( to.given ).scale
+                                        : from.epoch.scale };
     };
     // estimate( FIRST..., *, [the universe's options,] the options ): `leading` the positional names, the keyword
     // marker and what the overload has of its own.
@@ -743,7 +846,7 @@ void bind_od( nb::module_& od )
             "estimate", std::forward< decltype( function ) >( function ), leading..., "x0"_a = nb::none(),
             "x0_sigma"_a = nb::none(), "x0_covariance"_a = nb::none(), "estimated"_a = std::vector< EstimatedItem >{},
             "boundaries"_a = std::vector< Tdb >{}, "manoeuvres"_a = std::vector< est::Manoeuvre >{},
-            "segment_length"_a = nb::none(), "use_velocities"_a = false, "edit"_a = 4.0, "max_iterations"_a = 10,
+            "segment_length"_a = nb::none(), "use_velocities"_a = false, "edit"_a = 4.0, "max_iterations"_a = 20,
             "epsilon"_a = 1e-2, "method"_a = "dop853", "step"_a = nb::none(), "order"_a = 10, "rtol"_a = nb::none(),
             "atol"_a = nb::none(), "max_step"_a = nb::none(), "antenna"_a = nb::none(), "estimate_antenna"_a = "",
             "antenna_sigma"_a = nb::none(), "edit_iterations"_a = 3, "edit_cap"_a = 0.1,
@@ -751,9 +854,10 @@ void bind_od( nb::module_& od )
     };
     define(
         [fitted](
-            const UniverseArg& universe, const GivenEpoch& start, const GivenEnd& end, const est::FixSet& fixes,
-            const std::optional< std::string >& dynamics, const std::optional< std::string >& spacecraft,
-            std::optional< double > mass, const std::optional< lunorbit::Vec6d >& x0,
+            const UniverseArg& universe, const GivenEpoch& start, const GivenEnd& end,
+            const MeasurementsArg& measurements, const std::optional< std::string >& dynamics,
+            const std::optional< std::string >& spacecraft, std::optional< double > mass,
+            const std::vector< PyBias >& biases, bool troposphere, const std::optional< lunorbit::Vec6d >& x0,
             const std::optional< lunorbit::Vec6d >& x0_sigma, const std::optional< lunorbit::Mat6d >& x0_covariance,
             const std::vector< EstimatedItem >& estimated, const std::vector< Tdb >& boundaries,
             const std::vector< est::Manoeuvre >& manoeuvres, std::optional< double > segment_length,
@@ -763,33 +867,44 @@ void bind_od( nb::module_& od )
             const std::string& estimate_antenna, const std::optional< lunorbit::Vec3d >& antenna_sigma,
             int edit_iterations, double edit_cap )
         {
+            const Measured given = measured( measurements );
             return fitted(
-                universe_model( universe, dynamics, spacecraft, mass, "estimate" ).model, start, end, fixes, x0,
-                x0_sigma, x0_covariance, estimated, boundaries, manoeuvres, segment_length, use_velocities, edit,
-                max_iterations, epsilon, method, step, order, rtol, atol, max_step, antenna, estimate_antenna,
-                antenna_sigma, edit_iterations, edit_cap );
+                universe_model( universe, dynamics, spacecraft, mass, "estimate" ).model, start, end, given,
+                tracked( given, biases, troposphere, *universe ), x0, x0_sigma, x0_covariance, estimated, boundaries,
+                manoeuvres, segment_length, use_velocities, edit, max_iterations, epsilon, method, step, order, rtol,
+                atol, max_step, antenna, estimate_antenna, antenna_sigma, edit_iterations, edit_cap );
         },
-        "Batch least-squares orbit determination from the fixes over [start, end] in one of the universe's dynamics, "
-        "`end` an epoch or a duration from `start` (seconds, or a text with its unit: '12 h'): `dynamics` and "
+        "Batch least-squares orbit determination over [start, end] in one of the universe's dynamics, `end` an epoch "
+        "or a duration from `start` (seconds, or a text with its unit: '12 h'), from `measurements`: a receiver's "
+        "fixes (FixSet), ground stations' tracking (Tracking), or a list of them. `dynamics` and "
         "`spacecraft` the universe's first where none is named, `mass` [kg] at `start`, needed where a term of the "
         "dynamics has one (drag, radiation pressure); the model is the one a flight of the universe flies in, and the "
         "universe needs earth_orientation. Estimated: x0, the state at `start` about the dynamics' centre in ICRF "
-        "(default: from the fixes, initial_state), and the `estimated` parameters of the dynamics (names or "
-        "Estimated; `mass` where a term has one), in segments split at `boundaries` or every `segment_length` seconds "
+        "(default: from the fixes, initial_state; tracking alone needs it given), and the `estimated` parameters of "
+        "the dynamics (names or Estimated; `mass` where a term has one), in segments split at `boundaries` or every "
+        "`segment_length` seconds "
         "(x0_sigma: diagonal a priori sigmas, or x0_covariance: a full 6x6 a priori covariance); positions only "
         "unless use_velocities; fixes edited beyond `edit` times the median-scaled normalised residual (0: no "
         "editing), decided in the first `edit_iterations` linearisations after the first and then frozen, at most "
-        "`edit_cap` of the fixes; after max_iterations the last iterate is the result with `converged` false. method "
+        "`edit_cap` of them; a tracking's by kind, decided again at the orbit found, up to three times, each with "
+        "iterations of its own. From a first state far off tracking corrects the state alone until it is near, and a "
+        "step that raises the residuals is halved. After "
+        "max_iterations the last iterate is the result with `converged` false. method "
         "('dop853' or 'stormer_cowell'), step, order, rtol and atol: the integrator. `antenna`: the fixes' offset "
         "from the centre of mass in the orbit's RTN axes [km], known; the letters of `estimate_antenna` (\"RN\": "
         "radial and cross-track) estimated from it, with `antenna_sigma` as a priori sigmas (the along-track "
         "component is barely observable: known, or with a sigma). `manoeuvres`: impulsive manoeuvres (Manoeuvre) at "
-        "epochs inside the arc, applied as given or estimated.",
-        "universe"_a, "start"_a, "end"_a, "fixes"_a, nb::kw_only(), "dynamics"_a = nb::none(),
-        "spacecraft"_a = nb::none(), "mass"_a = nb::none() );
+        "epochs inside the arc, applied as given or estimated. `biases`: the tracking's (Bias), by station and kind, "
+        "applied as given or estimated. `troposphere`: the tracking is as the antennas measured it, the air's delay "
+        "and bending in it, and both are modelled by the climate of each station's place and day; False: they were "
+        "taken "
+        "off it. The tracking is edited by kind, each with its own median.",
+        "universe"_a, "start"_a, "end"_a, "measurements"_a, nb::kw_only(), "dynamics"_a = nb::none(),
+        "spacecraft"_a = nb::none(), "mass"_a = nb::none(), "biases"_a = std::vector< PyBias >{},
+        "troposphere"_a = false );
     define(
         [fitted](
-            const dyn::Model& model, const GivenEpoch& start, const GivenEnd& end, const est::FixSet& fixes,
+            const dyn::Model& model, const GivenEpoch& start, const GivenEnd& end, const MeasurementsArg& measurements,
             const std::optional< lunorbit::Vec6d >& x0, const std::optional< lunorbit::Vec6d >& x0_sigma,
             const std::optional< lunorbit::Mat6d >& x0_covariance, const std::vector< EstimatedItem >& estimated,
             const std::vector< Tdb >& boundaries, const std::vector< est::Manoeuvre >& manoeuvres,
@@ -799,13 +914,26 @@ void bind_od( nb::module_& od )
             const std::optional< lunorbit::Vec3d >& antenna, const std::string& estimate_antenna,
             const std::optional< lunorbit::Vec3d >& antenna_sigma, int edit_iterations, double edit_cap )
         {
+            const Measured given = measured( measurements );
+            if ( !given.tracking.measured.empty() )
+            {
+                fail( "tracking needs the universe its stations are in: give it in the model's place" );
+            }
             return fitted(
-                borrowed( model ), start, end, fixes, x0, x0_sigma, x0_covariance, estimated, boundaries, manoeuvres,
-                segment_length, use_velocities, edit, max_iterations, epsilon, method, step, order, rtol, atol,
-                max_step, antenna, estimate_antenna, antenna_sigma, edit_iterations, edit_cap );
+                borrowed( model ), start, end, given, {}, x0, x0_sigma, x0_covariance, estimated, boundaries,
+                manoeuvres, segment_length, use_velocities, edit, max_iterations, epsilon, method, step, order, rtol,
+                atol, max_step, antenna, estimate_antenna, antenna_sigma, edit_iterations, edit_cap );
         },
         "In a built model (lunorbit.model): the estimated parameters are the model's.", "model"_a, "start"_a, "end"_a,
-        "fixes"_a, nb::keep_alive< 0, 1 >(), nb::kw_only() );
+        "measurements"_a, nb::keep_alive< 0, 1 >(), nb::kw_only() );
+}
+
+// Estimated parameters, the result with its prediction, and estimate(), into lunorbit.od's area.
+void bind_od( nb::module_& od )
+{
+    bind_estimated( od );
+    bind_result( od );
+    bind_estimate( od );
 }
 
 } // namespace

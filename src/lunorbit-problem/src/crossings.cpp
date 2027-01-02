@@ -945,10 +945,10 @@ struct Place
 
 } // namespace
 
-std::expected< std::vector< std::vector< double > >, std::vector< Error > > function_values(
+std::expected< FlightFunctions, std::vector< Error > > FlightFunctions::make(
     const dynamics::UniverseDescription& universe, const dynamics::TrajectoryDescription& trajectory,
     const dynamics::TrajectoryFlight& flight, const std::vector< ConstraintDescription >& functions,
-    std::span< const Tdb > epochs, const std::shared_ptr< dynamics::FlightModels >& models )
+    const std::shared_ptr< dynamics::FlightModels >& models )
 {
     const std::vector< std::string > arcs = arc_names( trajectory );
     if ( arcs.size() != flight.arcs.size() || arcs.empty() )
@@ -963,40 +963,69 @@ std::expected< std::vector< std::vector< double > >, std::vector< Error > > func
             return std::unexpected{ std::vector{ ok.error() } };
         }
     }
-    const auto setup = setup_of( universe, trajectory, functions, arcs, models );
+    auto setup = setup_of( universe, trajectory, functions, arcs, models );
     if ( !setup )
     {
         return std::unexpected{ setup.error() };
     }
-    std::vector< Place > places;
-    places.reserve( epochs.size() );
-    for ( std::size_t j = 0; j < epochs.size(); ++j )
+    std::vector< std::string > names;
+    names.reserve( functions.size() );
+    for ( const ConstraintDescription& f : functions )
     {
-        const std::optional< Place > place = place_of( flight, epochs[j] );
-        if ( !place )
+        names.push_back( f.name );
+    }
+    return FlightFunctions{ flight, std::move( *setup ), std::move( names ) };
+}
+
+std::expected< void, Error > FlightFunctions::at( const Tdb& epoch, std::span< double > out ) const
+{
+    const std::optional< Place > place = place_of( *flight_, epoch );
+    if ( !place )
+    {
+        return std::unexpected{ error(
+            "", std::format(
+                    "{} is outside the flight ({} to {})", epoch, flight_->arcs.front().start.epoch,
+                    flight_->arcs.back().end.epoch ) ) };
+    }
+    const std::size_t arcs = flight_->arcs.size();
+    for ( std::size_t i = 0; i < names_.size(); ++i )
+    {
+        const auto v =
+            ri::sampled_at( setup_.constraints[i * arcs + place->arc], flight_->arcs[place->arc], place->epoch );
+        if ( !v )
         {
-            return std::unexpected{ std::vector{ error(
-                std::format( "epochs[{}]", j ),
-                std::format(
-                    "{} is outside the flight ({} to {})", epochs[j], flight.arcs.front().start.epoch,
-                    flight.arcs.back().end.epoch ) ) } };
+            Error e = v.error();
+            e.path = "functions." + names_[i];
+            return std::unexpected{ std::move( e ) };
         }
-        places.push_back( *place );
+        out[i] = *v;
+    }
+    return {};
+}
+
+std::expected< std::vector< std::vector< double > >, std::vector< Error > > function_values(
+    const dynamics::UniverseDescription& universe, const dynamics::TrajectoryDescription& trajectory,
+    const dynamics::TrajectoryFlight& flight, const std::vector< ConstraintDescription >& functions,
+    std::span< const Tdb > epochs, const std::shared_ptr< dynamics::FlightModels >& models )
+{
+    const auto f = FlightFunctions::make( universe, trajectory, flight, functions, models );
+    if ( !f )
+    {
+        return std::unexpected{ f.error() };
     }
     std::vector< std::vector< double > > out( functions.size(), std::vector< double >( epochs.size(), 0.0 ) );
-    for ( std::size_t i = 0; i < functions.size(); ++i )
+    std::vector< double > row( functions.size(), 0.0 );
+    for ( std::size_t j = 0; j < epochs.size(); ++j )
     {
-        for ( std::size_t j = 0; j < epochs.size(); ++j )
+        if ( auto ok = f->at( epochs[j], row ); !ok )
         {
-            const auto& [k, epoch] = places[j];
-            const auto v = ri::sampled_at( setup->constraints[i * arcs.size() + k], flight.arcs[k], epoch );
-            if ( !v )
-            {
-                Error e = v.error();
-                e.path = "functions." + functions[i].name;
-                return std::unexpected{ std::vector{ std::move( e ) } };
-            }
-            out[i][j] = *v;
+            Error e = std::move( ok.error() );
+            e.path = e.path.empty() ? std::format( "epochs[{}]", j ) : e.path;
+            return std::unexpected{ std::vector{ std::move( e ) } };
+        }
+        for ( std::size_t i = 0; i < functions.size(); ++i )
+        {
+            out[i][j] = row[i];
         }
     }
     return out;

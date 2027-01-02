@@ -348,8 +348,9 @@ TEST_CASE( "Orbit determination: errors (spec 0015 test 7)", "[estimation][od]" 
         p.boundaries = { t0 + tf::Duration::from_minutes( 90 ) };
         p.estimated = { { .name = "aT", .per_segment = true } };
         CHECK(
-            message( p ) == "rank deficient: 'aT[1]' is not determined by the fixes (a segment without fixes needs an "
-                            "a priori sigma)" );
+            message( p ) ==
+            "rank deficient: 'aT[1]' is not determined by the measurements (a segment without any needs an "
+            "a priori sigma)" );
         p.estimated = { { .name = "aT", .per_segment = true, .sigma = 1e-9 } };
         CHECK( estimate( p ) );
     }

@@ -307,8 +307,267 @@ std::optional< std::string > mass_change_problem( const Manoeuvre& m )
     return std::nullopt;
 }
 
+namespace detail::od_impl
+{
+
+bool decide_tracking_edits( const OdProblem& p, const OdSettings& s, bool first, Linearisation& out )
+{
+    const auto& measured = p.tracking.measurements;
+    bool changed = false;
+    for ( const TrackingKind kind : tracking_kinds )
+    {
+        std::vector< std::size_t > of_kind;
+        std::vector< double > e;
+        for ( std::size_t i = 0; i < measured.size(); ++i )
+        {
+            if ( measured[i].kind == kind )
+            {
+                of_kind.push_back( i );
+                e.push_back( std::abs( out.tracking[i].residual ) / measured[i].sigma );
+            }
+        }
+        double& threshold = out.tracking_thresholds[static_cast< std::size_t >( kind )];
+        threshold = edit_threshold( e, s.edit, 1 ) * ( first ? first_edit_factor : 1.0 );
+        const auto used = edits( e, threshold, s.edit_cap );
+        for ( std::size_t k = 0; k < of_kind.size(); ++k )
+        {
+            bool& before = out.tracking[of_kind[k]].used;
+            changed = changed || before != used[k];
+            before = used[k];
+        }
+    }
+    return changed;
+}
+
+namespace
+{
+
+// The number of a measurement's bias among the problem's.
+[[nodiscard]] std::optional< std::size_t > bias_of( const OdProblem& p, const TrackingMeasurement& m )
+{
+    const auto b = std::ranges::find_if(
+        p.biases, [&]( const TrackingBias& x ) { return x.station == m.station && x.kind == m.kind; } );
+    return b == p.biases.end() ? std::nullopt : std::optional{ static_cast< std::size_t >( b - p.biases.begin() ) };
+}
+
+// Every measurement as the orbit has it, its residual with its bias at q.
+[[nodiscard]] std::expected< std::vector< TrackingValue >, Error > observe(
+    const OdProblem& p, const Layout& l, const Eigen::VectorXd& q, Linearisation& out )
+{
+    const std::vector< TrackingMeasurement >& measured = p.tracking.measurements;
+    const auto table = p.model->earth_orientation();
+    const StateAt at = [&]( const Tdb& t ) { return out.arc.values( t ); };
+    std::vector< TrackingValue > values;
+    values.reserve( measured.size() );
+    out.tracking.reserve( measured.size() );
+    for ( std::size_t i = 0; i < measured.size(); ++i )
+    {
+        const TrackingMeasurement& m = measured[i];
+        auto h = tracking_value( p.tracking, i, table, at );
+        if ( !h )
+        {
+            return std::unexpected{ error(
+                std::format(
+                    "tracking measurement {} ({} at {}, received at {}): {}; keep those whose signal met the "
+                    "spacecraft inside the arc (tracking_within; in Python, tracking.within( start, end ))",
+                    i, tracking_kind_name( m.kind ), p.tracking.stations[m.station].name, m.epoch,
+                    h.error().message ) ) };
+        }
+        double bias = 0.0;
+        if ( const auto b = bias_of( p, m ) )
+        {
+            const Eigen::Index j = l.biases[*b];
+            bias = j >= 0 ? q[j] : p.biases[*b].value;
+        }
+        out.tracking.push_back(
+            { .residual = tracking_residual( m.kind, m.value, h->value + bias ), .elevation = h->elevation } );
+        values.push_back( std::move( *h ) );
+    }
+    return values;
+}
+
+// (6), (7): a measurement's partials to the arc's columns, n of them.
+[[nodiscard]] std::expected< Eigen::VectorXd, Error > partials_of(
+    const TrackingValue& value, const Linearisation& lin, Eigen::Index n )
+{
+    Eigen::VectorXd out = Eigen::VectorXd::Zero( n );
+    for ( std::size_t place = 0; place < value.count; ++place )
+    {
+        const auto x = lin.arc.state( value.places[place].epoch );
+        if ( !x )
+        {
+            return std::unexpected{ x.error() };
+        }
+        for ( int c = 0; c < 6; ++c )
+        {
+            const double g = value.places[place].gradient[c];
+            const auto width = std::min( static_cast< Eigen::Index >( ( *x )[c].columns() ), n );
+            for ( Eigen::Index j = 0; j < width; ++j )
+            {
+                out[j] += g * ( *x )[c].d[static_cast< std::size_t >( j )];
+            }
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+std::expected< void, Error > track(
+    const OdProblem& p, const OdSettings& s, const Layout& l, const Eigen::VectorXd& q, bool first,
+    const Linearisation* frozen, Linearisation& out )
+{
+    const std::vector< TrackingMeasurement >& measured = p.tracking.measurements;
+    out.tracking_thresholds.fill( std::numeric_limits< double >::infinity() );
+    if ( measured.empty() )
+    {
+        return {};
+    }
+    const auto values = observe( p, l, q, out );
+    if ( !values )
+    {
+        return std::unexpected{ values.error() };
+    }
+    if ( frozen != nullptr )
+    {
+        out.tracking_thresholds = frozen->tracking_thresholds;
+        for ( std::size_t i = 0; i < measured.size(); ++i )
+        {
+            out.tracking[i].used = frozen->tracking[i].used;
+        }
+    }
+    else
+    {
+        decide_tracking_edits( p, s, first, out );
+    }
+    const auto n = static_cast< Eigen::Index >( l.names.size() );
+    for ( std::size_t i = 0; i < measured.size(); ++i )
+    {
+        if ( !out.tracking[i].used )
+        {
+            ++out.edited;
+            continue;
+        }
+        auto partials = partials_of( ( *values )[i], out, n );
+        if ( !partials )
+        {
+            return std::unexpected{ partials.error() };
+        }
+        if ( const auto b = bias_of( p, measured[i] ); b && l.biases[*b] >= 0 )
+        {
+            ( *partials )[l.biases[*b]] = 1.0;
+        }
+        const double w = 1.0 / measured[i].sigma;
+        auto row = out.srif.row();
+        for ( Eigen::Index j = 0; j < n; ++j )
+        {
+            row( j ) = w * ( *partials )[j] * l.scale[j];
+        }
+        row( n ) = w * out.tracking[i].residual;
+        out.measured_sum += row( n ) * row( n );
+        ++out.measurements;
+    }
+    return {};
+}
+
+namespace
+{
+
+// A step of Gauss-Newton from a linearisation: the unknowns' change, and its size in their formal sigmas (7).
+struct Change
+{
+    Eigen::VectorXd q;
+    double size{ 0.0 };
+};
+
+[[nodiscard]] double in_sigmas( const Eigen::VectorXd& delta, const Eigen::MatrixXd& covariance )
+{
+    return ( delta.array().abs() / covariance.diagonal().array().sqrt() ).maxCoeff();
+}
+
+[[nodiscard]] std::expected< Change, Error > step_of( Linearisation& lin, const Layout& l )
+{
+    if ( auto e = deficiency( lin.srif, l ) )
+    {
+        return std::unexpected{ *e };
+    }
+    const auto delta = lin.srif.solve();
+    const auto p = lin.srif.covariance();
+    if ( !delta || !p )
+    {
+        return std::unexpected{ delta ? p.error() : delta.error() };
+    }
+    return Change{ .q = l.scale.cwiseProduct( *delta ), .size = in_sigmas( *delta, *p ) };
+}
+
+// The step of the state alone, the other unknowns held: [ U | z ] is triangular and the state comes first, so that its
+// own corner is the information about it. After step_of, which checks the rank.
+[[nodiscard]] Change state_step_of( const Linearisation& lin, const Layout& l )
+{
+    const Eigen::MatrixXd& info = lin.srif.information();
+    const auto corner = info.topLeftCorner( 6, 6 ).triangularView< Eigen::Upper >();
+    const Eigen::VectorXd delta = corner.solve( info.col( info.cols() - 1 ).head( 6 ) );
+    const Eigen::MatrixXd inverse = corner.solve( Eigen::MatrixXd::Identity( 6, 6 ) );
+    Change out{ .q = Eigen::VectorXd::Zero( l.scale.size() ),
+                .size = in_sigmas( delta, inverse * inverse.transpose() ) };
+    out.q.head( 6 ) = l.scale.head( 6 ).cwiseProduct( delta );
+    return out;
+}
+
+// In formal sigmas: beyond what the measurements' noise or an edit moves.
+constexpr double far_step = 100.0;
+
+// From a first state far off what tracking sees of its error would go into the dynamics' parameters too, a drag
+// coefficient of thousands: the state alone is corrected until it is near. Fixes are linear enough in it.
+[[nodiscard]] Change step_taken( const OdProblem& p, const Layout& l, const Linearisation& lin, const Change& whole )
+{
+    if ( p.tracking.measurements.empty() )
+    {
+        return whole;
+    }
+    const Change state = state_step_of( lin, l );
+    return state.size > far_step ? state : whole;
+}
+
+// The linearisation after a step, and q moved by it. A step from far off may lead farther still, or out of what can be
+// computed: a part of it does not, as its direction is one of descent, and it is halved, six times at most.
+[[nodiscard]] std::expected< Linearisation, Error > linearise_after(
+    const OdProblem& p, const OdSettings& s, const Prepared& prep, const Linearisation& lin, const Change& step,
+    bool freeze, Eigen::VectorXd& q )
+{
+    constexpr int halvings = 6;
+    const Eigen::VectorXd from = q;
+    for ( int k = 0;; ++k )
+    {
+        q = from + std::ldexp( 1.0, -k ) * step.q;
+        auto next = linearise( p, s, prep, q, false, freeze ? &lin : nullptr );
+        const bool farther = !next || next->rms() > lin.rms();
+        if ( !farther || !( step.size > far_step ) || k == halvings )
+        {
+            return next;
+        }
+    }
+}
+
+// Why no step could be taken; after steps from far off the unknown the error names is not the reason.
+[[nodiscard]] Error lost( Error e, const std::vector< Iteration >& history, double rms )
+{
+    if ( !history.empty() && history.back().step > far_step )
+    {
+        e.message = std::format(
+            "the first state is too far off: after {} {} the RMS is {:.3g} sigma, and {}", history.size(),
+            history.size() == 1 ? "step" : "steps", rms, e.message );
+    }
+    return e;
+}
+
+} // namespace
+
+} // namespace detail::od_impl
+
 std::expected< OdResult, Error > estimate( const OdProblem& problem, const OdSettings& settings )
 {
+    constexpr int tracking_edit_reviews = 3;
     using namespace detail::od_impl;
     auto prep = prepare( problem, settings );
     if ( !prep )
@@ -324,36 +583,41 @@ std::expected< OdResult, Error > estimate( const OdProblem& problem, const OdSet
     }
     std::optional< Linearisation > lin{ std::move( *first ) };
     std::vector< Iteration > history;
-    for ( int k = 1; k <= settings.max_iterations; ++k )
+    int reviews = 0;
+    int allowed = settings.max_iterations;
+    for ( int k = 1; k <= allowed; ++k )
     {
-        if ( auto e = deficiency( lin->srif, l ) )
+        const auto step = step_of( *lin, l );
+        if ( !step )
         {
-            return std::unexpected{ *e };
+            return std::unexpected{ lost( step.error(), history, lin->rms() ) };
         }
-        const auto delta = lin->srif.solve();
-        const auto p = lin->srif.covariance();
-        if ( !delta || !p )
-        {
-            return std::unexpected{ delta ? p.error() : delta.error() };
-        }
-        double step = 0.0;
-        for ( Eigen::Index j = 0; j < q.size(); ++j )
-        {
-            step = std::max( step, std::abs( ( *delta )[j] ) / std::sqrt( ( *p )( j, j ) ) );
-        }
-        history.push_back( { .rms = lin->rms(), .edited = lin->edited, .step = step } );
-        q += l.scale.cwiseProduct( *delta );
+        history.push_back( { .rms = lin->rms(), .edited = lin->edited, .step = step->size } );
         // Revision 8: after edit_iterations linearisations besides the first, the edits are frozen.
-        const bool freeze = k > settings.edit_iterations;
-        auto next = linearise( problem, settings, *prep, q, false, freeze ? &*lin : nullptr );
+        auto next = linearise_after(
+            problem, settings, *prep, *lin, step_taken( problem, l, *lin, *step ), k > settings.edit_iterations, q );
         if ( !next )
         {
             return std::unexpected{ next.error() };
         }
-        const bool same_edits = next->used == lin->used;
+        const bool same_edits = next->same_edits( *lin );
         lin.emplace( std::move( *next ) );
-        if ( step < settings.epsilon && same_edits )
+        if ( step->size < settings.epsilon && same_edits )
         {
+            // Spec 0043: the tracking's edits were decided while the orbit was still off, kilometres where the first
+            // state was given. At the orbit found they are decided again, and the fit goes on where they change.
+            if ( reviews < tracking_edit_reviews && decide_tracking_edits( problem, settings, false, *lin ) )
+            {
+                ++reviews;
+                allowed = k + settings.max_iterations; // the fit with other edits is one of its own
+                auto reviewed = linearise( problem, settings, *prep, q, false, &*lin );
+                if ( !reviewed )
+                {
+                    return std::unexpected{ reviewed.error() };
+                }
+                lin.emplace( std::move( *reviewed ) );
+                continue;
+            }
             return result( problem, *prep, q, antenna_at( problem, l, q ), std::move( *lin ), k, std::move( history ) );
         }
     }
@@ -362,12 +626,11 @@ std::expected< OdResult, Error > estimate( const OdProblem& problem, const OdSet
     {
         return std::unexpected{ error(
             std::format(
-                "no convergence after {} iterations (last step {:.3g} sigma)", settings.max_iterations,
+                "no convergence after {} iterations (last step {:.3g} sigma)", allowed,
                 history.empty() ? 0.0 : history.back().step ) ) };
     }
-    auto out = result(
-        problem, *prep, q, antenna_at( problem, l, q ), std::move( *lin ), settings.max_iterations,
-        std::move( history ) );
+    auto out =
+        result( problem, *prep, q, antenna_at( problem, l, q ), std::move( *lin ), allowed, std::move( history ) );
     if ( out )
     {
         out->converged = false;

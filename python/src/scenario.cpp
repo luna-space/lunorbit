@@ -73,6 +73,7 @@
 #include "common.hpp"
 #include "described.hpp"
 #include "intervals.hpp"
+#include "orbit_states.hpp"
 #include "universe.hpp"
 #include "universe_model.hpp"
 
@@ -1606,6 +1607,34 @@ T unwrap_once( std::expected< T, std::vector< lunorbit::Error > > r )
     return unwrap_once( pr::function_values( *f.universe, *f.trajectory, flown, described, epochs, f.models ) );
 }
 
+// The flight's state at any epoch about the Earth, `earth` the universe's name of it, set up once.
+[[nodiscard]] PyOrbitStates states_of( const PyFlight& f, const std::string& earth, const Tdb& start )
+{
+    struct Held
+    {
+        PyFlight flight; // the shared parts: no step is copied
+        pr::FlightFunctions functions;
+    };
+    std::vector< std::string > heads;
+    for ( const std::string_view component : { "x", "y", "z", "vx", "vy", "vz" } )
+    {
+        heads.push_back( std::format( "{}.{}(icrf)", earth, component ) );
+    }
+    const dyn::TrajectoryFlight& flown = steps_of( f );
+    const nb::gil_scoped_release release;
+    const auto described =
+        unwrap_once( pr::flight_functions( numbered( heads ), *f.universe, *f.trajectory, pr::FunctionForm::Value ) );
+    auto held = std::make_shared< const Held >(
+        f, unwrap_once( pr::FlightFunctions::make( *f.universe, *f.trajectory, flown, described, f.models ) ) );
+    return { .at = [held]( const Tdb& t ) -> std::expected< lunorbit::Vec6d, lunorbit::Error >
+             {
+                 lunorbit::Vec6d x;
+                 const auto ok = held->functions.at( t, { x.data(), 6 } );
+                 return ok ? std::expected< lunorbit::Vec6d, lunorbit::Error >{ x } : std::unexpected{ ok.error() };
+             },
+             .start = start };
+}
+
 // The times a condition holds along the flight (spec 0042 (5), (6)).
 [[nodiscard]] PyIntervals intervals_at( const PyFlight& f, const std::string& condition, double step, double tolerance )
 {
@@ -2357,6 +2386,9 @@ void bind_flight_class( nb::module_& m )
                 std::string_view axes )
             { return by_epoch( state_at( f, center, axes, epochs.epochs ), epochs.epochs.size() ); },
             "epoch"_a, nb::kw_only(), "center"_a = nb::none(), "axes"_a = "icrf" )
+        .def(
+            "_states", [first_of]( const PyFlight& f, const std::string& earth )
+            { return states_of( f, earth, first_of( f ).epoch ); }, "earth"_a )
         .def(
             "mass", []( const PyFlight& f, const Tdb& epoch )
             { return values_at( f, { "mass" }, { &epoch, 1 } ).front().front(); }, "epoch"_a,

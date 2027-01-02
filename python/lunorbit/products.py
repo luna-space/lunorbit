@@ -219,18 +219,25 @@ def _estimated(orbit: OdResult | Prediction, universe) -> Oem:
     )
 
 
-def _orbit(orbit, universe):
-    """The message and the universe of an orbit: a flight, or with its universe a message or an estimate."""
+def _universe_of(orbit, universe):
+    """The universe of an orbit: a flight's own, or the one given with a message or an estimate."""
     if isinstance(orbit, Flight):
         if universe is not None:
             raise TypeError("a flight brings its universe: leave `universe` out")
-        universe = orbit.universe
-        return oem(orbit, center=_earth(universe), object_name="FLIGHT", originator="LUNORBIT"), universe
+        return orbit.universe
     if not isinstance(orbit, (Oem, OdResult, Prediction)):
         raise TypeError(f"the orbit is a Flight, an Oem, an OdResult or a Prediction, not {type(orbit).__name__}")
     if universe is None:
         what = "an orbit ephemeris message" if isinstance(orbit, Oem) else f"an orbit given as {type(orbit).__name__}"
         raise TypeError(f"{what} needs `universe`: the station and the Earth's orientation are its")
+    return universe
+
+
+def _orbit(orbit, universe):
+    """The message and the universe of an orbit: a flight, or with its universe a message or an estimate."""
+    universe = _universe_of(orbit, universe)
+    if isinstance(orbit, Flight):
+        return oem(orbit, center=_earth(universe), object_name="FLIGHT", originator="LUNORBIT"), universe
     return orbit if isinstance(orbit, Oem) else _estimated(orbit, universe), universe
 
 

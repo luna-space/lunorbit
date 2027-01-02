@@ -1,10 +1,10 @@
 # Orbit determination
 
 This page says what `lunorbit.od` computes: a batch least squares fit of one arc to a spacecraft's GNSS navigation
-fixes, the covariance of the estimate, and the prediction made from it. [Orbit determination in
-Python](../guide/od.md) shows it at work, [the API page](../api/od.md) lists its names and [the run file's
-reference](../reference/run.md) its keys. The dynamics are any of [the forces](forces.md); their derivatives are on
-[the partials' page](partials.md).
+fixes, to ground stations' tracking or to both, the covariance of the estimate, and the prediction made from it. [Orbit
+determination in Python](../guide/od.md) and [Orbits from ground stations](../guide/tracking.md) show it at work, [the
+API page](../api/od.md) lists its names and [the run file's reference](../reference/run.md) its keys. The dynamics are
+any of [the forces](forces.md); their derivatives are on [the partials' page](partials.md).
 
 Units are km, km/s, s, rad and kg, and kN for a thrust.
 
@@ -31,6 +31,71 @@ $$
 An operator's ephemeris can take the place of fixes. `od.fixes_of` turns the states of an orbit ephemeris message in
 GCRF, EME2000 or ITRF, or those of a flight, to ITRF. EME2000 is turned by the constant frame bias (Kaplan 2005).
 
+## Ground stations' tracking
+
+A tracking measurement is an epoch, the one of its reception at a station, and a value with a standard deviation of its
+own (`od.Tracking`). The station is one of the universe's: a place $s$ in ITRF, from its geodetic coordinates on the
+Earth's ellipsoid, so that $S(t) = R(t)\, s$ in ICRF's axes, with the same rotation as the fixes'.
+
+**The light times.** A signal received at $t$ left the spacecraft at $t - a$; a two-way signal had left the station
+$u$ that sent it up (the same one, or the one `uplink` names) at $t - a - b$:
+
+$$
+c\, a = | r( t - a ) - S( t ) | , \qquad c\, b = | r( t - a ) - S_u( t - a - b ) | .
+$$
+
+Both are solved by Newton's method to $10^{-15}$ s, with the speed of light $c$ and straight paths.
+
+**The measurements:**
+
+| Kind | Value | Unit |
+|---|---|---|
+| `range` | $\rho = c ( a + b ) / 2$, two-way: half the way up and down | km |
+| `range_one_way` | $\rho = c\, a$, the spacecraft's clock taken as exact | km |
+| `range_rate` | $( \rho( t ) - \rho( t - T ) ) / T$ with the two-way $\rho$ and the count $T$ that ends at $t$; the derivative $\dot \rho( t )$ for $T = 0$ | km/s |
+| `azimuth`, `elevation` | the angles of $r( t - a ) - S( t )$ in the station's axes at $t$: from north towards east, above the ellipsoid's horizon | rad |
+
+A Doppler count is a `range_rate`: with an uplink at the constant frequency $f_u$ that the transponder turns round by
+the ratio $M$, the mean frequency received over the count is $f = M f_u ( 1 - 2 \dot \rho / c )$, $\dot \rho$ the mean
+rate above, without approximation.
+
+**Their derivatives** follow the spacecraft to the epoch at which the signal meets it. With $n$ and $m$ the directions
+from the receiving and the sending station, a change $\delta r$ of the position there changes the legs by
+
+$$
+\delta a = \frac{ n \cdot \delta r }{ c + n \cdot v } , \qquad
+\delta b = \frac{ m \cdot ( \delta r - v\, \delta a ) + m \cdot \dot S_u\, \delta a }{ c - m \cdot \dot S_u } ,
+$$
+
+and the arc's own derivatives carry $\delta r$ to every unknown.
+
+**The air** (`troposphere=True`). The neutral atmosphere lengthens each way by a hydrostatic and a wet part, each its
+delay at the zenith times a mapping of the elevation $E$:
+
+$$
+d( E ) = z_h\, m_h( E ) + z_w\, m_w( E ) , \qquad
+m( E ) = \frac{ 1 + \dfrac{ a }{ 1 + \dfrac{ b }{ 1 + c } } }
+               { \sin E + \dfrac{ a }{ \sin E + \dfrac{ b }{ \sin E + c } } } .
+$$
+
+The coefficients $a$, $b$, $c$ are Niell's (1996), by the station's latitude and for $m_h$ by its height and the day of
+the year. The zenith delays $z_h$ and $z_w$ follow from the climate: the pressure, the temperature and the water vapour
+at sea level with their lapse rates, by latitude and day of the year, brought to the station's height (Collins 1999).
+Together they are near 2.4 m at sea level. A two-way range gains the mean of the delays down and up, a one-way range the
+delay down, a range rate the change of its range's.
+
+The same air bends the way, so that a spacecraft is seen higher than it is, by
+
+$$
+\Delta E = ( n_0 - 1 ) \cot \Bigl( E + \frac{ 4.78 }{ E + 1.82 } \Bigr) ,
+$$
+
+with $n_0$ the refractive index at the station and the angles inside the cotangent in degrees: the plane layer's law,
+its two numbers fitted to rays traced through a spherical atmosphere. Below 2° both are held at their values there.
+
+**Biases.** A constant offset of one station's measurements of one kind (`od.Bias`) is added to the computed value. It
+is held at its value, or is an unknown with that value as its a priori and its $\sigma$.
+
 ## The unknowns
 
 The vector $q$ holds, in this order:
@@ -42,6 +107,7 @@ The vector $q$ holds, in this order:
 | The antenna's offset, by component | `antenna[R]` | 1 m |
 | The thrust of a finite burn, three components | `burn[0][T]` | 0.1 N |
 | The velocity change of an impulsive manoeuvre, three components | `dv[0][T]` | 1 cm/s |
+| A station's bias in one kind of measurement | `bias[kiruna.range]` | 10 m, 1 mm/s, 0.1 mrad |
 
 An unknown with an a priori standard deviation is scaled by it. The state keeps its own scale. Scales condition the
 numbers; the solution does not depend on them.
@@ -96,7 +162,16 @@ $$
 $$
 
 and the linearisation at the new iterate must leave out the same fixes as the one before. The results are those of that
-last linearisation. After `max_iterations` (10) without convergence the result comes back with `converged` false.
+last linearisation. After `max_iterations` (20; a run file's 10) without convergence the result comes back with
+`converged` false.
+
+Tracking may be started kilometres off. While the step of the state alone is more than $100\, \sigma$ long, the state
+alone is corrected and the other unknowns are held: a drag coefficient would take up what is the state's error. A step
+that long which raises the residuals, or whose orbit cannot be computed, is halved, six times at most. What counts is
+how far the first state's orbit runs ahead or behind by the arc's end: of 80 fits of six hours' tracking of a low orbit,
+started 10 to 50 km and as many m/s off in random directions, with the drag estimated, all 73 that were less than 2600
+km along the track off at the end converged, and none of the seven beyond 3000 km did (each came back as an error or
+with `converged` false). From such a state, fit a shorter arc first and start the long one from its result.
 
 The arc is integrated by DOP853 at tolerances of $10^{-12}$ (the default) or by the fixed-step Störmer–Cowell method;
 see [the integrators](integration.md).
@@ -122,12 +197,21 @@ $$
 
 A fix is left out whole, position and velocity together. Its residual is still reported.
 
+Tracking is judged by kind: $d = 1$, $m_1 = 0.67449$, and a median and a threshold of its own for the ranges, the range
+rates, the azimuths and the elevations, so that a wrong $\sigma$ or a bias in one kind leaves out nothing of another.
+The cap of a tenth holds for each kind too. A first state that is kilometres off makes the early decisions poor ones, so
+that the tracking's are made again at the orbit found, and the iteration goes on where they change, with
+`max_iterations` anew (three times at most).
+
 ## The initial state
 
 Without `x0` the first iterate comes from the fixes (`od.initial_state`). Those within 10 minutes of $t_0$ are rotated
 to ICRF. A polynomial in time is fitted to each axis by least squares, of degree 8 or the number of fixes less 3,
 whichever is lower; at least 6 fixes are needed. Its value and rate at $t_0$ are the state. The state alone is then
 fitted by the method above to the first 30 minutes, with the parameters at their nominal values.
+
+Tracking gives no first state by itself: with tracking alone `x0` is asked for. A TLE's, or the one a launcher reports,
+is near enough: from 2 km and 2 m/s off the iteration converges in a few steps.
 
 ## The covariance and the statistics
 
@@ -216,9 +300,19 @@ alone, without the axes' own rate.
 independent Gaussian noise per axis (the Mersenne Twister and the Box–Muller transform). `outlier_fraction` of the
 fixes are moved by `outlier_size` in a random direction. The same seed gives the same fixes.
 
+`od.simulate_tracking` takes an orbit that has been flown, an estimate, a prediction or a message, solves the light
+times on it, and measures each kind asked at the epochs where the spacecraft stands above the station's mask, for the
+whole of the count. Its noise is made in the same way.
+
 ## Accuracy
 
-Against simulated fixes of low orbits:
+The tracking measurements against an independent computation (the light times solved in 40-digit arithmetic on a Kepler
+orbit, the stations turned by the ERFA library): ranges to 0.02 mm, range rates to $3 \cdot 10^{-8}$ m/s, angles to
+$6 \cdot 10^{-12}$ rad. Their derivatives agree with central differences to $10^{-5}$ relative. The air's hydrostatic
+mapping is within 0.2 % of rays traced through a standard atmosphere from 5° of elevation up (1 % at 3°), its bending
+within 2 % from 3° up; what the climate leaves of the true weather is larger, about 5 cm at the zenith.
+
+Against simulated fixes and tracking of low orbits:
 
 | Case | Result |
 |---|---|
@@ -228,13 +322,19 @@ Against simulated fixes of low orbits:
 | 3 % outliers of 50 m among fixes of 2 m | exactly the outliers left out |
 | A burn of 3.2 cm/s in 12 hours of 1 m fixes every 30 s | $\sigma$ of 0.03, 0.009, 0.08 mm/s in R, T, N; within 1.4 $\sigma$ |
 | The prediction's $\sigma$ against 250 draws, at its start and 3.5 hours later | within 4 % and 6 % |
+| Ranges, range rates and angles of three stations over 6 hours, no noise | positions to $10^{-8}$ km |
+| 30 draws of that tracking's noise, the state's and the drag's errors in the formal covariance | a $\chi^2$ within its 99 % interval |
 
-These test the estimator. With real fixes the forces and the receiver set the accuracy, and the residuals by segment
-show it.
+These test the estimator. With real measurements the forces, the receiver and the atmosphere on the signal's path set
+the accuracy, and the residuals by segment, station and kind show it.
 
 ## Limits
 
-- The measurements are navigation fixes: no pseudoranges or carrier phases, and no receiver clock.
+- A receiver's measurements are its navigation fixes: no pseudoranges or carrier phases, and no receiver clock.
+- The air's delay is the climate's: no measured pressure, temperature or humidity. The ionosphere is not modelled; it
+  adds metres to a range in S band. The delay by the Earth's gravity (up to 2 cm), the stations' tides (0.3 m) and
+  their plates' motion since the coordinates' epoch (centimetres a year) are left out too.
+- Tracking is not in the run files. From files, CCSDS Tracking Data Messages are read, in their key-value form.
 - The estimator is a batch. There is no sequential filter and no process noise; empirical accelerations per segment
   stand in for it.
 - One arc of one spacecraft about the Earth is fitted at a time.

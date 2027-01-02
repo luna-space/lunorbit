@@ -1,0 +1,298 @@
+# Orbits from ground stations
+
+A spacecraft without a GNSS receiver, or one whose receiver is in doubt, is followed from the ground: a station
+measures how far it is (range), how fast that changes (Doppler) and where its antenna points. `lunorbit.od.estimate`
+takes these measurements in the place of navigation fixes, or beside them. The program behind this page, run from the
+repository's root:
+
+```
+PYTHONPATH=build/gate/python python examples/station_tracking.py
+```
+
+The estimation is the one of [Orbit determination in Python](od.md): the same estimate, covariance, segments,
+manoeuvres and prediction. This page has what is the stations' own. The equations are in
+[the methods](../methods/orbit-determination.md#ground-stations-tracking).
+
+Values are in the internal units throughout: km, km/s, rad and s.
+
+## 1. The stations
+
+A station is a part of the [universe](universe.md): a place on the Earth in the Earth-fixed axes, with a mask, the
+elevation below which it sees nothing. Stations come from the universe's file, or are added in Python:
+
+<!-- example: examples/station_tracking.py#stations -->
+```python
+# The flights' universe has two stations, each a place on the Earth with a mask; a third is added here.
+uni = lo.Universe.load(examples / "scenario" / "orbit" / "universe.yaml")
+uni.stations.append(lo.universe.Station(
+    name="svalbard", body="Earth", axes="itrf", latitude=math.radians(78.23), longitude=math.radians(15.39),
+    height=0.45, mask=math.radians(5.0),
+))  # fmt: skip
+
+# The truth, which the estimation does not know: another drag coefficient.
+truth = uni.copy()
+truth.dynamics["leo"].parameters[0].value = 2.6
+```
+
+## 2. What they measure
+
+Here the measurements are simulated: `simulate_tracking` takes an orbit that has been flown and gives what each station
+measures of it at the epochs asked, wherever the spacecraft stands above the station's mask. `sigma` names the kinds to
+measure, each with the standard deviation of its noise:
+
+<!-- example: examples/station_tracking.py#simulate -->
+```python
+# Twelve hours of a 500 km orbit, and what the stations measure of it every 10 s while it is above their masks:
+# ranges to 5 m, range rates counted over 1 s to 1 mm/s, angles to a hundredth of a degree, through the air. Perth's
+# ranges are all 30 m long, as a delay in its equipment would make them.
+MASS = 150.0
+START = lo.Epoch("2026-03-01T00:00:00 UTC")
+END = START + 12 * lo.HOUR
+orbit = KeplerianOrbit(
+    center="Earth", frame="equator", semi_major_axis=6878.0, eccentricity=0.001, inclination=math.radians(97.4),
+    node=math.radians(30.0), argument_of_perigee=0.0, true_anomaly=0.0,
+)  # fmt: skip
+flight = lo.propagate(truth, orbit, START, END, mass=MASS)
+angle = math.radians(0.01)
+tracking = od.simulate_tracking(
+    flight, ["kiruna", "svalbard", "perth"], lo.time.grid(START, END, step=10.0),
+    sigma={"range": 5e-3, "range_rate": 1e-6, "azimuth": angle, "elevation": angle}, count=1.0,
+    biases=[od.Bias("perth", "range", 0.030)], troposphere=True, seed=7,
+)  # fmt: skip
+print(tracking)
+for station in tracking.stations:
+    print(f"  {station}: {len(tracking.of(station=station, kind='range'))} ranges")
+```
+
+```
+Tracking(3338 measurements from kiruna, svalbard, perth, 2026-03-01T00:23:20 UTC to 2026-03-01T11:27:50 UTC)
+  kiruna: 339 ranges
+  svalbard: 418 ranges
+  perth: 78 ranges
+```
+
+The kinds are:
+
+| Kind | What it is | Unit |
+|---|---|---|
+| `range` | two-way: half the length of the signal's way up and down | km |
+| `range_one_way` | the length of the way down | km |
+| `range_rate` | the mean rate of the two-way range over the `count` seconds that end at the epoch; with a count of 0 the instant's | km/s |
+| `azimuth`, `elevation` | where the antenna points: from north towards east, above the horizon | rad |
+
+The epoch is the one at which the station receives the signal. The light's time is solved on the way up and down, so a
+range is that of a spacecraft that moved meanwhile.
+
+With `troposphere=True` the signals go through the air, which makes a range longer and an elevation higher: by about
+25 m and 0.17° at 5° of elevation, by 5 m and 0.03° at 30°. Without it they travel in a vacuum.
+
+The orbit may also be an estimate, a prediction or an orbit ephemeris message, with `universe=`: that is how to ask
+beforehand what a campaign of two passes a day would give.
+
+## 3. Your own measurements
+
+Measurements of your own are columns: the epochs, the station, the kind, the values and their standard deviations. What
+is the same for all is given once:
+
+<!-- example: examples/station_tracking.py#columns -->
+```python
+# Measurements of your own, by columns: the epochs of reception (any scale, or text), a station and a kind for all or
+# one an epoch, the values and their standard deviations [km, km/s, rad]. Two sets are joined by +.
+epochs = ["2026-03-01T04:10:00 UTC", "2026-03-01T04:10:10 UTC", "2026-03-01T04:10:20 UTC"]
+ranges = od.Tracking(epochs, "kiruna", "range", [1684.221, 1618.404, 1553.270], sigma=5e-3)
+rates = od.Tracking(epochs, "kiruna", "range_rate", [-6.6210, -6.5491, -6.4698], sigma=1e-6, count=1.0)
+mine = ranges + rates
+print(mine.kind, mine.values)
+```
+
+```
+['range', 'range', 'range', 'range_rate', 'range_rate', 'range_rate'] [1684.221  1618.404  1553.27     -6.621    -6.5491   -6.4698]
+```
+
+### From a station's file
+
+Stations deliver a pass as a CCSDS Tracking Data Message, which `load` reads (the key-value form, KVN):
+
+<!-- example: examples/station_tracking.py#message -->
+```python
+# A station's file: a CCSDS Tracking Data Message. It carries no standard deviations, and leaves to an agreement with
+# the station whether a two-way range is the whole way up and down or half of it. Its name for the station is its own.
+received = od.Tracking.load(
+    examples / "station_pass.tdm", two_way="whole", stations={"KIR-1": "kiruna"},
+    sigma={"range": 5e-3, "range_rate": 1e-6, "azimuth": angle, "elevation": angle},
+)  # fmt: skip
+print(received)
+```
+
+```
+Tracking(76 measurements from kiruna, 2026-03-01T03:33:30 UTC to 2026-03-01T03:42:30 UTC)
+```
+
+It takes `RANGE`, `DOPPLER_INTEGRATED`, `DOPPLER_INSTANTANEOUS`, `ANGLE_1` and `ANGLE_2` as azimuth and elevation, and
+`RECEIVE_FREQ` with the uplink's `TRANSMIT_FREQ` at a constant frequency, one-way, two-way or from station to station as
+the message's `PATH` says. Tags and counts are moved to the epochs used here, and corrections that the message names and
+says are not applied are applied.
+
+The standard leaves some of a message's meaning to an agreement between the agencies. Where a message needs such an
+answer and the call does not give it, the error asks for it:
+
+- `two_way`: two-way ranges and range rates are the `"whole"` way's, up and down, or `"half"` of it;
+- `delays`: the delays of the equipment that the message names are still `"included"`, and are then taken off, or the
+  station has `"removed"` them;
+- `turnaround`: the ratio by which the spacecraft's transponder multiplies the frequency, where the message has none;
+- `sigma`: the standard deviations, for each kind in the message;
+- `skip=["CLOCK_BIAS"]` leaves out a keyword that the estimate has no use for.
+
+Signal powers, weather and the like are passed over. Ambiguous ranges, range units, differenced data, relayed signals
+and ramped uplinks are refused by name. The standard asks stations not to correct for the atmosphere, so such a file
+usually wants `troposphere=True` in the estimate.
+
+### By hand
+
+A few conversions, for what stations deliver in other ways:
+
+- a two-way range given as the whole way up and down, or as a time: halve it, times 299792.458 km/s;
+- a Doppler shift counted over `count` seconds, of a carrier of frequency `f` that the spacecraft turns round
+  coherently: the range rate is `-299792.458 * shift / (2 * f)`, with `f` the frequency received from a spacecraft
+  that stands still;
+- a count tagged at its middle or its start: move the epoch to its end;
+- a signal sent up by another station: `uplink="svalbard"`, and the station is the one that received it.
+
+Ask whether the station took the air's delay and refraction off already, as many do. That decides `troposphere` in the
+next step.
+
+## 4. The estimate
+
+Tracking gives no first state by itself, so `x0` is given: the state at the arc's start about the Earth's centre, in
+ICRF. A launcher's injection report or the spacecraft's TLE is near enough. A station's equipment often has a delay that
+nobody knows exactly: `biases` estimates a constant offset for a station's measurements of one kind, with the orbit:
+
+<!-- example: examples/station_tracking.py#estimate -->
+```python
+# The first state: a few kilometres off, as an injection's or an old TLE's is. The bias of Perth's ranges is
+# estimated with the orbit, from 0 with an a priori sigma of 100 m; the air's delay and bending are modelled.
+first = orbit.state(truth, START) + np.array([2.0, -3.0, 1.0, 2e-3, -1e-3, 2e-3])
+fit = od.estimate(uni, START, END, tracking, x0=first, mass=MASS, estimated=["Cd"],
+                  biases=[od.Bias("perth", "range", sigma=0.1)], troposphere=True)
+print(f"converged: {fit.converged} in {fit.iterations} iterations, {fit.measurements} measurements used, "
+      f"{fit.edited} edited, rms {fit.rms:.3f}")
+bias, cd = fit.biases["perth.range"], fit.columns.index("Cd")
+print(f"Perth's range bias: {bias.value * 1e3:.1f} +- {bias.sigma * 1e3:.1f} m; "
+      f"Cd = {fit.parameters['Cd'][0]:.4f} +- {fit.sigma[cd]:.4f}")
+```
+
+```
+converged: True in 8 iterations, 3338 measurements used, 0 edited, rms 0.995
+Perth's range bias: 29.9 +- 0.6 m; Cd = 2.5999 +- 0.0004
+```
+
+With `troposphere=True` the measurements are taken as the antenna made them, and the delay and the bending of the air
+are modelled, from the climate of each station's latitude, height and day of the year: no weather is asked for. Leave it
+out for data that a station has corrected.
+
+`od.Bias( "perth", "range", 0.030, estimated=False )` applies a bias that is known. The estimated parameters, the
+segments, the empirical accelerations and the manoeuvres are as [the page on fixes](od.md) has them.
+
+Every measurement lies inside the arc, its signal's way included: `tracking.within( start, end )` keeps those that do.
+
+## 5. What is left
+
+`fit.tracking` has the residual of every measurement (`residuals`, in the order given), whether it was used (`used`)
+and the elevation it was seen at (`elevations`), and by station and kind their statistics:
+
+<!-- example: examples/station_tracking.py#residuals -->
+```python
+# What is left, by station and kind: the residuals' mean and RMS, and their RMS over their sigma.
+for name, s in fit.tracking.statistics.items():
+    unit, factor = {"range": ("m", 1e3), "range_rate": ("mm/s", 1e6)}.get(name.split(".")[1], ("deg", 180 / math.pi))
+    print(f"{name:20s} {s.measurements - s.edited:4d} of {s.measurements:4d}  mean {s.mean * factor:8.4f}  "
+          f"rms {s.rms * factor:7.4f} {unit:5s} normalised {s.normalised:.2f}")
+```
+
+```
+kiruna.azimuth        339 of  339  mean  -0.0000  rms  0.0099 deg   normalised 0.99
+kiruna.elevation      339 of  339  mean  -0.0002  rms  0.0096 deg   normalised 0.96
+kiruna.range          339 of  339  mean  -0.1620  rms  5.3501 m     normalised 1.07
+kiruna.range_rate     339 of  339  mean   0.0005  rms  1.0532 mm/s  normalised 1.05
+perth.azimuth          78 of   78  mean  -0.0014  rms  0.0114 deg   normalised 1.14
+perth.elevation        78 of   78  mean   0.0009  rms  0.0114 deg   normalised 1.14
+perth.range            78 of   78  mean   0.0010  rms  4.5147 m     normalised 0.90
+perth.range_rate       77 of   77  mean   0.0438  rms  1.0062 mm/s  normalised 1.01
+svalbard.azimuth      418 of  418  mean   0.0007  rms  0.0100 deg   normalised 1.00
+svalbard.elevation    418 of  418  mean   0.0005  rms  0.0095 deg   normalised 0.95
+svalbard.range        418 of  418  mean   0.1829  rms  4.7094 m     normalised 0.94
+svalbard.range_rate   417 of  417  mean   0.0071  rms  0.9653 mm/s  normalised 0.97
+```
+
+A normalised RMS of 1 says that the residuals are as large as their standard deviations say. Outliers are left out kind
+by kind: a bad set of angles leaves out no range.
+
+The truth is known here, so the error is too. What is not modelled goes into the orbit, and shows in the RMS, or it
+costs measurements:
+
+<!-- example: examples/station_tracking.py#check -->
+```python
+# Against the truth, every 5 minutes: the orbit as estimated, with the bias ignored, and with the air ignored.
+times = lo.time.grid(START, END, step=300.0)
+
+
+def error(estimate):
+    """The RMS of the position's error over the arc [m]."""
+    apart = estimate.state(times)[:, :3] - flight.state(times, center="Earth")[:, :3]
+    return np.sqrt((apart**2).sum(axis=1).mean()) * 1e3
+
+
+ignored = od.estimate(uni, START, END, tracking, x0=first, mass=MASS, estimated=["Cd"], troposphere=True)
+vacuum = od.estimate(uni, START, END, tracking, x0=first, mass=MASS, estimated=["Cd"],
+                     biases=[od.Bias("perth", "range", sigma=0.1)])
+for name, estimate in (("as estimated", fit), ("the bias ignored", ignored), ("the air ignored", vacuum)):
+    print(f"{name:16s}: position error {error(estimate):5.2f} m RMS, residuals' rms {estimate.rms:5.2f}, "
+          f"{estimate.edited} edited")
+```
+
+```
+as estimated    : position error  0.09 m RMS, residuals' rms  1.00, 0 edited
+the bias ignored: position error  0.10 m RMS, residuals' rms  1.01, 74 edited
+the air ignored : position error 36.94 m RMS, residuals' rms 36.27, 9 edited
+```
+
+Without its bias, Perth's ranges are left out as outliers, and the other measurements hold the orbit. Without the air
+there is no orbit that fits. So look at both numbers, the RMS and how many of a station's measurements were left out.
+
+## 6. Beside a receiver's fixes
+
+`estimate` takes a list: one set of fixes and any number of trackings, each measurement weighted by its own standard
+deviation. The fixes then give the first state. Here the receiver falls silent after two hours:
+
+<!-- example: examples/station_tracking.py#fixes -->
+```python
+# Beside a receiver's fixes, one a minute until it fell silent after two hours: each measurement by its own sigma, and
+# no first state to give.
+fixes = od.simulate_fixes(truth, orbit, START, lo.time.grid(START, START + 2 * lo.HOUR, step=60.0), mass=MASS,
+                          sigma_r=5e-3, velocities=False, seed=11)
+both = od.estimate(uni, START, END, [fixes, tracking], mass=MASS, estimated=["Cd"],
+                   biases=[od.Bias("perth", "range", sigma=0.1)], troposphere=True)
+alone = od.estimate(uni, START, END, fixes, mass=MASS, estimated=["Cd"])
+print(f"fixes alone {error(alone):.1f} m, with the tracking {error(both):.1f} m")
+```
+
+```
+fixes alone 64.2 m, with the tracking 0.1 m
+```
+
+## Things to know
+
+- A campaign names its stations; the universe of the `estimate` has their places. The same measurements fit in another
+  universe with the same stations' names.
+- `tracking.of( station="perth", kind="range" )` picks measurements, and `a + b` joins two sets. Two passes of a day are
+  two trackings in a list.
+- One station alone sees an orbit's plane poorly: with ranges of a single pass, give `x0_sigma`, or wait for the next
+  pass.
+- Angles of a hundredth of a degree are 200 m at 1000 km. They help a first determination and hardly change one that has
+  ranges.
+- A universe's station may have its mask by azimuth (`horizon`): the simulator follows it; the estimate takes
+  every measurement given, at any elevation.
+- The climate's delay is good to about 5 cm straight up and half a metre at 5° of elevation; below 3° no model of this
+  kind holds, so leave such measurements out. The ionosphere is not modelled: in S band it adds metres to a range by
+  day, in X band a tenth of that.
+- The estimate is of an orbit about the Earth.
